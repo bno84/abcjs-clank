@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents (and humans) working in this repo.
+Guidance for AI agents working in this repo.
 
 ## What this is
 
@@ -31,14 +31,10 @@ It uses rendering, synth playback (`SynthController`, `CreateSynth`) and timing.
 It serves its own soundfonts from a backend route.
 Don't break what it uses without coordinating a change there.
 
-## Attribution
+## Upstream and attribution
 
-- Keep the original MIT notice ("Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke") verbatim in `LICENSE.md` and in the license header of `index.js`, which build banners and consumers' bundles carry.
-- The README credits upstream and links the upstream docs (`https://codeberg.org/abcjs/abcjs-docs`, `https://docs.abcjs.net`), which still describe most of the API.
+- Keep the original MIT notice ("Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke") verbatim.
 - Keep upstream authorship intact: no history rewrites, and no squashing of upstream code into our commits.
-
-## Upstream
-
 - Remote `upstream` is `paulrosen/abcjs`. Its tags are fetched as `upstream/*`, for example `upstream/v6.7.3`, so plain `v*` tags are ours alone.
 - Backport with `git cherry-pick -x` so the upstream commit is referenced. Record backports in `CHANGELOG.md`.
 - When skipping an upstream change on purpose (for example, it touches something we removed), note why in the changelog or the commit that handles it.
@@ -60,6 +56,4 @@ Run `just oracle corpus` before and after refactors, and use `--b upstream/main`
 - Conventional commit titles, for example `fix(synth): …` or `feat(parse)!: …`. Mark breaking changes with `!` and a `BREAKING CHANGE:` footer.
 - Commit bodies: a short summary, then `### Why`, an optional `### Testing`, and an `Assisted-by: MODEL-ID` trailer for agent-assisted commits.
   Write messages with `git commit -F <file>` so the `#` headers survive.
-- Commits are made as bno84 and are signed. The identity comes from the user's git config; don't change it.
 - Update `CHANGELOG.md` (Unreleased) for user-visible changes, removals and backports.
-- Never push, tag releases or publish to npm without the maintainer's explicit go-ahead.
