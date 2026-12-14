@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to abcjs-clank are listed here.
+
+abcjs-clank forked from abcjs 6.7.3 (commit `dfdc2234`, tag `clank-fork-point`).
+For changes before the fork, see upstream's
+[RELEASE.md at 6.7.3](https://github.com/paulrosen/abcjs/blob/v6.7.3/RELEASE.md).
+
+## Unreleased
+
+### Changed
+
+- The package is renamed to `@bno84/abcjs-clank`, and the version restarts at 0.1.0.
+- `abcjs.signature` now starts with `abcjs-clank` instead of `abcjs-basic`.
+- The minified build banner names the fork and both copyright holders.
+- `dist/` is no longer committed. Run `npm run build` to create it.
+- The README, license and changelog describe the fork and credit the original authors.
+
+### Removed
+
+- The Greasemonkey plugin build (`plugin.js`, `src/plugin/`, `dist/abcjs-plugin-min.js`) and its examples.
+- The `docs/` redirect stubs, VuePress leftovers, docs submodule and deploy script.
+  The documentation now lives at <https://codeberg.org/abcjs/abcjs-docs>.
+- The Docker scaffolding and upstream's release helper script.
+- The font generator tools.
+- The `test`, `test-server` and `build:analyze` npm scripts, with their
+  devDependencies `concurrently`, `http-server`, `opener` and `webpack-bundle-analyzer`.
+- Upstream's funding, code of conduct, contributing and security files,
+  which pointed to upstream's own contacts and processes.

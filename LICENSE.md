@@ -1,4 +1,5 @@
 Copyright (c) 2009-2026 Paul Rosen and Gregory Dyke
+Copyright (c) 2026 bno84 (modifications in the abcjs-clank fork)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
