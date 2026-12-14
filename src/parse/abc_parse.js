@@ -9,7 +9,7 @@ import * as wrap from './wrap_lines.ts';
 import chordGrid from './chord-grid.ts';
 
 import Tune from '../data/abc_tune.ts';
-import TuneBuilder from './tune-builder.js';
+import TuneBuilder from './tune-builder.ts';
 
 var Parse = function() {
 	"use strict";

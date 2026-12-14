@@ -36,8 +36,12 @@ export interface Font {
 export interface RichTextPart {
 	text: string;
 	font?: Font;
-	/** Only in `%%center` text lines. */
-	center?: boolean;
+}
+
+/** The text of a `%%center` line. */
+export interface CenteredText {
+	text: RichText;
+	center: true;
 }
 
 /** Text that may change font: a plain string, or the runs between font changes. */
@@ -385,6 +389,8 @@ export interface Staff {
 	bracket?: BracePosition;
 	connectBarLines?: BracePosition;
 	barNumber?: number;
+	/** From `staffscale=` in a V: line. */
+	staffscale?: number;
 	vocalfont?: Font;
 	gchordfont?: Font;
 	tripletfont?: Font;
@@ -423,7 +429,7 @@ export interface SubtitleLine extends LineBase, Omit<LineKinds, 'subtitle'> {
 
 /** `%%text` gives a range and text; `%%center` gives centered runs. */
 export interface TextLine extends LineBase, Omit<LineKinds, 'text'> {
-	text: (CharRange & { text: RichText }) | RichTextPart[];
+	text: (CharRange & { text: RichText }) | CenteredText[];
 }
 
 export interface SeparatorLine extends LineBase, Omit<LineKinds, 'separator'> {

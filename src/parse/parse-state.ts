@@ -420,6 +420,13 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
 	restoreStartEndingHoldOvers(): void;
 }
 
+/**
+ * The slurs still open, by staff, voice and position in the chord (0 for
+ * the note, 1 and up for chord notes, 20 for grace notes): the labels, from
+ * the first one opened. Positions without open slurs are holes.
+ */
+export type OpenSlurs = Array<Array<Array<number[] | undefined> | undefined> | undefined>;
+
 /** A part (P:) waiting for the next line, or none. */
 export type PendingPart = { title: RichText; startChar: number; endChar: number } | { title?: undefined };
 
