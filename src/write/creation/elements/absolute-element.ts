@@ -1,7 +1,83 @@
 //    abc_absolute_element.js: Definition of the AbsoluteElement class.
 
+import type { MidiGracePitch, MidiPitch, NotePitch, NoteRest } from '../../../data/model.ts';
+import type { ClassCounters } from '../../helpers/classes.ts';
 import highlight from '../../interactive/highlight.js';
 import unhighlight from '../../interactive/unhighlight.js';
+import type BeamElem from './beam-element.js';
+import type RelativeElement from './relative-element.ts';
+
+/**
+ * The heights, in pitches, of the elements that are placed above or below
+ * the staff once the line is laid out.
+ */
+export interface SpecialY {
+	tempoHeightAbove: number;
+	partHeightAbove: number;
+	volumeHeightAbove: number;
+	dynamicHeightAbove: number;
+	endingHeightAbove: number;
+	chordHeightAbove: number;
+	lyricHeightAbove: number;
+
+	lyricHeightBelow: number;
+	chordHeightBelow: number;
+	volumeHeightBelow: number;
+	dynamicHeightBelow: number;
+}
+
+/**
+ * The item an absolute element is drawn for: a voice item; the staff's clef,
+ * key or meter; the tune's tempo; or a tablature item. Typed by the fields the
+ * engraver reads from all of them.
+ */
+export interface EngravedItem {
+	el_type?: string;
+	startChar?: number;
+	endChar?: number;
+	extraClass?: string;
+	/** A bar's, clef's or rest's type, or "tempo". */
+	type?: string;
+	rest?: NoteRest;
+	pitches?: NotePitch[];
+	/** A bar's ending. */
+	startEnding?: string;
+	/** The last bar of a tablature line. */
+	lastBar?: boolean;
+	// The engraver adds the vertical extent of a note's heads.
+	averagepitch?: number;
+	minpitch?: number;
+	maxpitch?: number;
+	// The synth adds the pitches it plays.
+	midiPitches?: MidiPitch[];
+	midiGraceNotePitches?: MidiGracePitch[];
+	/** The element drawn for it, set when drawn. */
+	abselem?: AbsoluteElement;
+}
+
+/**
+ * What absolute elements hold besides relative elements: the tempo element.
+ * Typed by what the absolute element reads and sets.
+ */
+export interface AbsoluteChildBase extends Partial<SpecialY> {
+	type: string;
+	top?: number | undefined;
+	bottom?: number | undefined;
+	parent?: AbsoluteElement;
+	setX(x: number): void;
+}
+
+/** A child of an absolute element. */
+export type AbsoluteChild = RelativeElement | AbsoluteChildBase;
+
+/** The kinds of absolute element; "staff-extra" ones are drawn at the start of the line. */
+export type AbsoluteElementType = 'note' | 'rest' | 'bar' | 'tempo' | 'part' | 'unsupported' | 'staff-extra clef' |
+	'staff-extra key-signature' | 'staff-extra time-signature' | 'symbol' | 'tabNumber' | '';
+
+export interface AbsoluteElementOptions {
+	/** The duration to name in the element's class, when it differs from the duration, as in triplets. */
+	durationClassOveride?: number | undefined;
+}
 
 // Everything that is placed in the SVG is first created as an absolute element. This is one unit of graphic information.
 // That is, it embodies a concept: a clef, a time signature, a bar line,etc. or most complexly:
@@ -31,7 +107,40 @@ import unhighlight from '../../interactive/unhighlight.js';
 // minspacing - spacing which must be taken on top of the width defined by the duration
 // type is a meta-type for the element. It is not necessary for drawing, but it is useful to make semantic sense of the element. For instance, it can be used in the element's class name.
 class AbsoluteElement {
-	constructor(abcelem, duration, minspacing, type, tuneNumber, options) {
+	declare tuneNumber: number;
+	declare abcelem: EngravedItem;
+	declare duration: number;
+	declare durationClass: number;
+	declare minspacing: number;
+	declare x: number;
+	declare children: AbsoluteChild[];
+	declare heads: RelativeElement[];
+	declare extra: RelativeElement[];
+	declare extraw: number;
+	declare w: number;
+	declare right: RelativeElement[];
+	declare invisible: boolean;
+	declare bottom: number | undefined;
+	declare top: number | undefined;
+	declare type: AbsoluteElementType;
+	declare extraClass?: string;
+	declare fixed: { w: number; t: number | undefined; b: number | undefined };
+	declare specialY: SpecialY;
+	declare hint?: boolean;
+
+	// Set by others.
+	/** The beam of a beamed note. */
+	declare beam?: BeamElem;
+	/** A note whose tie starts here. */
+	declare startTie?: boolean;
+	/** The SVG elements drawn for it; set when drawn, unless invisible. */
+	declare elemset?: Array<SVGElement | null>;
+	/** The centers of the note heads, in pixels; set when drawn. */
+	declare notePositions?: Array<{ x: number; y: number }>;
+	/** Which measure, voice and note this is; set when a note or rest is drawn. */
+	declare counters?: ClassCounters;
+
+	constructor(abcelem: EngravedItem, duration: number, minspacing: number, type: AbsoluteElementType, tuneNumber: number, options?: AbsoluteElementOptions) {
 		//	console.log("Absolute:",abcelem, duration, minspacing, type, tuneNumber, options);
 		if (!options)
 			options = {};
@@ -52,7 +161,7 @@ class AbsoluteElement {
 		this.top = undefined;
 		this.type = type;
 		if (abcelem.extraClass)
-			this.extraClass = abcelem.extraClass
+			this.extraClass = abcelem.extraClass;
 
 		// The following are the dimensions of the fixed part of the element.
 		// That is, the chord text will be a different height depending on lot of factors, but the 8th flag will always be in the same place.
@@ -77,11 +186,11 @@ class AbsoluteElement {
 		};
 	}
 
-	getFixedCoords() {
+	getFixedCoords(): { x: number; w: number; t: number | undefined; b: number | undefined } {
 		return { x: this.x, w: this.fixed.w, t: this.fixed.t, b: this.fixed.b };
 	}
 
-	addExtra(extra) {
+	addExtra(extra: RelativeElement): void {
 		// used for accidentals, multi-measure rest text,
 		// left-side decorations, gracenote heads,
 		// left annotations, gracenote stems.
@@ -95,20 +204,21 @@ class AbsoluteElement {
 		// 	console.log("extra", extra);
 
 		this.fixed.w = Math.max(this.fixed.w, extra.dx + extra.w);
-		if (this.fixed.t === undefined) this.fixed.t = extra.top; else this.fixed.t = Math.max(this.fixed.t, extra.top);
-		if (this.fixed.b === undefined) this.fixed.b = extra.bottom; else this.fixed.b = Math.min(this.fixed.b, extra.bottom);
+		// Extras have a pitch, so a top and bottom; without them, this gives NaN, as upstream.
+		if (this.fixed.t === undefined) this.fixed.t = extra.top; else this.fixed.t = Math.max(this.fixed.t, extra.top as number);
+		if (this.fixed.b === undefined) this.fixed.b = extra.bottom; else this.fixed.b = Math.min(this.fixed.b, extra.bottom as number);
 		if (extra.dx < this.extraw) this.extraw = extra.dx;
 		this.extra[this.extra.length] = extra;
 		this._addChild(extra);
 	}
 
-	addHead(head) {
+	addHead(head: RelativeElement): void {
 		if (head.dx < this.extraw) this.extraw = head.dx;
 		this.heads[this.heads.length] = head;
 		this.addRight(head);
 	}
 
-	addRight(right) {
+	addRight(right: RelativeElement): void {
 		// // used for clefs, note heads, bar lines, stems, key-signature accidentals, non-beamed flags, dots
 		// if (!(right.c && right.c.indexOf("clefs") >= 0) &&
 		// 	!(right.c && right.c.indexOf("noteheads") >= 0) &&
@@ -144,19 +254,19 @@ class AbsoluteElement {
 		this._addChild(right);
 	}
 
-	addFixed(elem) {
+	addFixed(elem: AbsoluteChild): void {
 		// used for elements that can't move relative to other elements after they have been placed.
 		// used for ledger lines, bar numbers, debug msgs, clef, key sigs, time sigs
 		this._addChild(elem);
 	}
 
-	addFixedX(elem) {
+	addFixedX(elem: AbsoluteChild): void {
 		// used for elements that can't move horizontally relative to other elements after they have been placed.
 		// used for parts, tempo, decorations
 		this._addChild(elem);
 	}
 
-	addCentered(elem) {
+	addCentered(elem: RelativeElement): void {
 		// // used for chord labels, lyrics
 		// if (!(elem.type === "chord" && elem.position === "above") &&
 		// 	!(elem.type === "chord" && elem.position === "below") &&
@@ -171,7 +281,7 @@ class AbsoluteElement {
 		this._addChild(elem);
 	}
 
-	setLimit(member, child) {
+	setLimit(member: keyof SpecialY, child: Partial<SpecialY>): void {
 		if (!child[member]) return;
 		if (!this.specialY[member])
 			this.specialY[member] = child[member];
@@ -179,7 +289,7 @@ class AbsoluteElement {
 			this.specialY[member] = Math.max(this.specialY[member], child[member]);
 	}
 
-	_addChild(child) {
+	_addChild(child: AbsoluteChild): void {
 		//  console.log("Relative:",child);
 
 		// MAE 30 Sep 2024 - To avoid extra space for chords if there is only a bar number on the clef
@@ -209,7 +319,7 @@ class AbsoluteElement {
 		this.setLimit('dynamicHeightBelow', child);
 	}
 
-	pushTop(top) {
+	pushTop(top: number | undefined): void {
 		if (top !== undefined) {
 			if (this.top === undefined)
 				this.top = top;
@@ -218,7 +328,7 @@ class AbsoluteElement {
 		}
 	}
 
-	pushBottom(bottom) {
+	pushBottom(bottom: number | undefined): void {
 		if (bottom !== undefined) {
 			if (this.bottom === undefined)
 				this.bottom = bottom;
@@ -227,29 +337,29 @@ class AbsoluteElement {
 		}
 	}
 
-	setX(x) {
+	setX(x: number): void {
 		this.x = x;
-		for (let i = 0; i < this.children.length; i++)
-			this.children[i].setX(x);
+		for (const child of this.children)
+			child.setX(x);
 	}
 
-	center(before, after) {
+	center(before: { x: number }, after: { x: number }): void {
 		// Used to center whole rests
 		const midpoint = (after.x - before.x) / 2 + before.x;
 		this.x = midpoint - this.w / 2;
-		for (let k = 0; k < this.children.length; k++)
-			this.children[k].setX(this.x);
+		for (const child of this.children)
+			child.setX(this.x);
 	}
 
-	setHint() {
+	setHint(): void {
 		this.hint = true;
 	}
 
-	highlight(klass, color) {
+	highlight(klass?: string, color?: string): void {
 		highlight.bind(this)(klass, color);
 	}
 
-	unhighlight(klass, color) {
+	unhighlight(klass?: string, color?: string): void {
 		unhighlight.bind(this)(klass, color);
 	}
 }

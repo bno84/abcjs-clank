@@ -1,8 +1,8 @@
 /**
  * Tablature Absolute elements factory
  */
-import AbsoluteElement from '../../write/creation/elements/absolute-element.js';
-import RelativeElement from '../../write/creation/elements/relative-element.js';
+import AbsoluteElement from '../../write/creation/elements/absolute-element.ts';
+import RelativeElement from '../../write/creation/elements/relative-element.ts';
 
 function isObject(a) { return a != null && a.constructor === Object; }
 function cloneObject(dest, src) {

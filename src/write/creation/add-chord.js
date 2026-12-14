@@ -1,4 +1,4 @@
-import RelativeElement from './elements/relative-element.js';
+import RelativeElement from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import translateChord from './translate-chord.ts';
 

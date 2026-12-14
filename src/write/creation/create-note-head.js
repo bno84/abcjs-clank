@@ -1,5 +1,5 @@
 import glyphs from './glyphs.ts';
-import RelativeElement from './elements/relative-element.js';
+import RelativeElement from './elements/relative-element.ts';
 
 var createNoteHead = function (abselem, c, pitchelem, options) {
 	if (!options) options = {};

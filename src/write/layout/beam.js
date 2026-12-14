@@ -1,4 +1,4 @@
-import RelativeElement from '../creation/elements/relative-element.js';
+import RelativeElement from '../creation/elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import getBarYAt from './get-bar-y-at.js';
 

@@ -1,6 +1,6 @@
 // abc_abstract_engraver.js: Creates a data structure suitable for printing a line of abc
 
-import AbsoluteElement from './elements/absolute-element.js';
+import AbsoluteElement from './elements/absolute-element.ts';
 import BeamElem from './elements/beam-element.js';
 import BraceElem from './elements/brace-element.js';
 import createClef from './create-clef.js';
@@ -10,7 +10,7 @@ import createTimeSignature from './create-time-signature.js';
 import Decoration from './decoration.js';
 import EndingElem from './elements/ending-element.js';
 import glyphs from './glyphs.ts';
-import RelativeElement from './elements/relative-element.js';
+import RelativeElement from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import StaffGroupElement from './elements/staff-group-element.js';
 import TempoElement from './elements/tempo-element.js';

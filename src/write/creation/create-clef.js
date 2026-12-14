@@ -1,8 +1,8 @@
 //    abc_create_clef.js
 
-import AbsoluteElement from './elements/absolute-element.js';
+import AbsoluteElement from './elements/absolute-element.ts';
 import glyphs from './glyphs.ts';
-import RelativeElement from './elements/relative-element.js';
+import RelativeElement from './elements/relative-element.ts';
 
 var createClef = function (elem, tuneNumber) {
 	var clef;

@@ -39,8 +39,83 @@
 // Others add to it: parent is the absolute element it was added to. A note head
 // gets a stemDir and highestVert, and drawing sets graphelem to what was drawn.
 
+import type { ChordPlacement, RichTextPart } from '../../../data/model.ts';
+import type { FontAndAttr } from '../../helpers/get-font-and-attr.ts';
+import type AbsoluteElement from './absolute-element.ts';
+
+/** What a relative element is, as the layout and drawRelativeElement tell them apart. */
+export type RelativeElementType = 'symbol' | 'debug' | 'lyric' | 'chord' | 'text' | 'part' | 'decoration' |
+	'barNumber' | 'multimeasure-text' | 'stem' | 'bar' | 'none' | 'ledger' | 'tabNumber';
+
+/** Where text is put relative to its note; "relative" for a chord with an explicit offset. */
+export type RelativePosition = ChordPlacement | 'relative';
+
+/** What a relative element shows: a glyph name, text, a number, or rich text for a part. Null for lines and stems. */
+export type RelativeContent = string | number | RichTextPart[] | null;
+
+/** The options, as described above. */
+export interface RelativeElementOptions {
+	scalex?: number | undefined;
+	scaley?: number | undefined;
+	type?: RelativeElementType | undefined;
+	pitch2?: number | undefined;
+	linewidth?: number | undefined;
+	klass?: string | undefined;
+	chordPos?: string | undefined;
+	anchor?: string | undefined;
+	thickness?: number | undefined;
+	stemHeight?: number | undefined;
+	dim?: FontAndAttr | undefined;
+	position?: RelativePosition | undefined;
+	voiceNumber?: number | undefined;
+	height?: number | undefined;
+	top?: number | undefined;
+	bottom?: number | undefined;
+	name?: string | undefined;
+	realWidth?: number | undefined;
+}
+
+/** A relative element after it is added to an absolute element. */
+export type PlacedRelativeElement = RelativeElement & { parent: AbsoluteElement };
+
 class RelativeElement {
-	constructor(c, dx, w, pitch, opt) {
+	declare x: number;
+	declare c: RelativeContent;
+	declare dx: number;
+	declare w: number;
+	declare pitch: number | undefined;
+	declare scalex: number;
+	declare scaley: number;
+	declare type: RelativeElementType;
+	declare pitch2: number | undefined;
+	declare linewidth: number | undefined;
+	declare klass: string | undefined;
+	declare chordPos: string | undefined;
+	declare anchor: string;
+	declare top: number | undefined;
+	declare bottom: number | undefined;
+	declare dim?: FontAndAttr;
+	declare position?: RelativePosition;
+	declare voiceNumber?: number;
+	declare height: number;
+	declare name: string | number | RichTextPart[];
+	declare realWidth: number;
+	declare centerVertically: boolean;
+	declare chordHeightAbove?: number;
+	declare chordHeightBelow?: number;
+	declare lyricHeightAbove?: number;
+	declare lyricHeightBelow?: number;
+	declare partHeightAbove?: number;
+	/** The lane of a chord or annotation, when several share a note. */
+	declare lane?: number;
+
+	// Set by others, as described above.
+	declare parent?: AbsoluteElement;
+	declare stemDir?: 'up' | 'down';
+	declare highestVert?: number;
+	declare graphelem?: SVGElement | null;
+
+	constructor(c: RelativeContent, dx: number, w: number, pitch: number | undefined, opt?: RelativeElementOptions) {
 		opt = opt || {};
 		this.x = 0;
 		this.c = c;      // character or path or string
@@ -56,18 +131,20 @@ class RelativeElement {
 		this.chordPos = opt.chordPos;
 		this.anchor = opt.anchor ? opt.anchor : 'middle';
 		this.top = pitch;
-		if (this.pitch2 !== undefined && this.pitch2 > this.top) this.top = this.pitch2;
+		// Without a pitch, these comparisons are false.
+		if (this.pitch2 !== undefined && this.pitch2 > (this.top as number)) this.top = this.pitch2;
 		this.bottom = pitch;
-		if (this.pitch2 !== undefined && this.pitch2 < this.bottom) this.bottom = this.pitch2;
+		if (this.pitch2 !== undefined && this.pitch2 < (this.bottom as number)) this.bottom = this.pitch2;
+		// A thickness or stem height comes with a pitch; without one, the result is NaN, as upstream.
 		if (opt.thickness) {
-			this.top += opt.thickness / 2;
-			this.bottom -= opt.thickness / 2;
+			this.top = (this.top as number) + opt.thickness / 2;
+			this.bottom = (this.bottom as number) - opt.thickness / 2;
 		}
 		if (opt.stemHeight) {
 			if (opt.stemHeight > 0)
-				this.top += opt.stemHeight;
+				this.top = (this.top as number) + opt.stemHeight;
 			else
-				this.bottom += opt.stemHeight;
+				this.bottom = (this.bottom as number) + opt.stemHeight;
 		}
 		if (opt.dim)
 			this.dim = opt.dim;
@@ -120,7 +197,8 @@ class RelativeElement {
 		}
 	}
 
-	getChordDim() {
+	/** The horizontal extent of a chord or annotation, or null for other elements. */
+	getChordDim(): { left: number; right: number } | null {
 		if (this.type === "debug")
 			return null;
 		if (!this.chordHeightAbove && !this.chordHeightBelow)
@@ -140,13 +218,13 @@ class RelativeElement {
 		return { left: left, right: right };
 	}
 
-	invertLane(total) {
+	invertLane(total: number): void {
 		if (this.lane === undefined)
 			this.lane = 0;
 		this.lane = total - this.lane - 1;
 	}
 
-	putChordInLane(i) {
+	putChordInLane(i: number): void {
 		this.lane = i;
 		// Add some extra space to account for the character's descenders.
 		if (this.chordHeightAbove)
@@ -155,13 +233,13 @@ class RelativeElement {
 			this.chordHeightBelow = (this.height * 1.25) * this.lane;
 	}
 
-	getLane() {
+	getLane(): number {
 		if (this.lane === undefined)
 			return 0;
 		return this.lane;
 	}
 
-	setX(x) {
+	setX(x: number): void {
 		this.x = x + this.dx;
 	}
 }

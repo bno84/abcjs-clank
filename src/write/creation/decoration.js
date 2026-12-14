@@ -4,7 +4,7 @@ import DynamicDecoration from './elements/dynamic-decoration.js';
 import CrescendoElem from './elements/crescendo-element.js';
 import GlissandoElem from './elements/glissando-element.js';
 import glyphs from './glyphs.ts';
-import RelativeElement from './elements/relative-element.js';
+import RelativeElement from './elements/relative-element.ts';
 import TieElem from './elements/tie-element.js';
 
 var Decoration = function Decoration() {

@@ -1,7 +1,7 @@
 //    abc_tempo_element.js: Definition of the TempoElement class.
 
-import AbsoluteElement from './absolute-element.js';
-import RelativeElement from './relative-element.js';
+import AbsoluteElement from './absolute-element.ts';
+import RelativeElement from './relative-element.ts';
 
 var TempoElement = function TempoElement(tempo, tuneNumber, createNoteHead) {
 	this.type = "TempoElement";
