@@ -1,7 +1,7 @@
 //    abc_engraver_controller.js: Controls the engraving process of an ABCJS abstract syntax tree as produced by ABCJS/parse
 
 import spacing from './helpers/spacing.ts';
-import AbstractEngraver from './creation/abstract-engraver.js';
+import AbstractEngraver from './creation/abstract-engraver.ts';
 import Renderer from './renderer.js';
 import FreeText from './creation/elements/free-text.ts';
 import Separator from './creation/elements/separator.ts';

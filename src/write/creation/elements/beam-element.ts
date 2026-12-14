@@ -15,6 +15,7 @@
 import type { VoiceItemNote } from '../../../data/model.ts';
 import type AbsoluteElement from './absolute-element.ts';
 import type { EngravedItem } from './absolute-element.ts';
+import type { StemDirection } from './relative-element.ts';
 
 /** One beam to draw, from the main beam to the 16th and shorter ones under it. */
 export interface BeamSegment {
@@ -28,7 +29,7 @@ export interface BeamSegment {
 }
 
 /** How the stems of a beam are forced: "grace" also means up. */
-export type BeamType = 'grace' | 'up' | 'down';
+export type BeamType = 'grace' | StemDirection;
 
 //
 // Setup phase

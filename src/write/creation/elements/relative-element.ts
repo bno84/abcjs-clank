@@ -76,7 +76,7 @@ export interface RelativeElementOptions {
 }
 
 /** Which way a stem points. */
-export type StemDirection = 'up' | 'down';
+export type StemDirection = 'up' | 'down' | 'none';
 
 /** A relative element after it is added to an absolute element. */
 export type PlacedRelativeElement = RelativeElement & { parent: AbsoluteElement };

@@ -1,6 +1,13 @@
 // abc_abstract_engraver.js: Creates a data structure suitable for printing a line of abc
 
+import type { TieAnchor } from './elements/tie-element.ts';
+import type { AccidentalSlots } from './create-note-head.ts';
+import type { PlacedRelativeElement } from './elements/relative-element.ts';
+import type { ChordItem } from './add-chord.ts';
+import type { ChordSymbol, GraceNote, LyricSyllable, MeterValue, NoteHeadType, NotePitch, NoteRest, PercMapEntry, Staff, Voice, VoiceItem, VoiceItemBar, VoiceItemNote } from '../../data/model.ts';
+import type GetTextSize from '../helpers/get-text-size.ts';
 import AbsoluteElement from './elements/absolute-element.ts';
+import type { EngravedItem } from './elements/absolute-element.ts';
 import BeamElem from './elements/beam-element.ts';
 import BraceElem from './elements/brace-element.ts';
 import createClef from './create-clef.ts';
@@ -11,9 +18,11 @@ import Decoration from './decoration.ts';
 import EndingElem from './elements/ending-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
+import type { StemDirection } from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import StaffGroupElement from './elements/staff-group-element.ts';
 import TempoElement from './elements/tempo-element.ts';
+import type { EngravedTempo } from './elements/tempo-element.ts';
 import TieElem from './elements/tie-element.ts';
 import TripletElem from './elements/triplet-element.ts';
 import VoiceElement from './elements/voice-element.ts';
@@ -22,7 +31,12 @@ import pitchesToPerc from '../../synth/pitches-to-perc.js';
 
 import parseCommon from '../../parse/abc_common.ts';
 
-function getDuration(elem) {
+/** The last of a list that is known not to be empty. */
+function lastOf<T>(list: T[]): T {
+	return list[list.length - 1] as T;
+}
+
+function getDuration(elem: { duration?: number }): number {
 	let d = 0;
 	if (elem.duration) {
 		d = elem.duration;
@@ -32,7 +46,39 @@ function getDuration(elem) {
 
 let hint = false;
 
-const chartable = {
+/** The glyph for each duration, as `-durlog`, or "nostem", "multi". */
+type GlyphTable = Record<string, string>;
+
+/** What addNoteToAbcElement made. */
+interface AddedNote {
+	noteHead: RelativeElement | undefined;
+	roomTaken: number;
+	roomTakenRight: number;
+	min: number | undefined;
+	additionalLedgers: number[];
+	dir: StemDirection;
+	symbolWidth: number;
+}
+
+/** What addRestToAbsElement made. */
+interface AddedRest {
+	noteHead: RelativeElement | undefined;
+	roomTaken: number | undefined;
+	roomTakenRight: number | undefined;
+}
+
+const chartable: {
+	rest: GlyphTable;
+	note: GlyphTable;
+	rhythm: GlyphTable;
+	x: GlyphTable;
+	harmonic: GlyphTable;
+	triangle: GlyphTable;
+	uflags: GlyphTable;
+	dflags: GlyphTable;
+	/** The head styles that a note can ask for by name. */
+	[style: string]: GlyphTable | undefined;
+} = {
 	rest: { 0: "rests.whole", 1: "rests.half", 2: "rests.quarter", 3: "rests.8th", 4: "rests.16th", 5: "rests.32nd", 6: "rests.64th", 7: "rests.128th", "multi": "rests.multimeasure" },
 	note: { "-1": "noteheads.dbl", 0: "noteheads.whole", 1: "noteheads.half", 2: "noteheads.quarter", 3: "noteheads.quarter", 4: "noteheads.quarter", 5: "noteheads.quarter", 6: "noteheads.quarter", 7: "noteheads.quarter", 'nostem': "noteheads.quarter" },
 	rhythm: { "-1": "noteheads.slash.whole", 0: "noteheads.slash.whole", 1: "noteheads.slash.whole", 2: "noteheads.slash.quarter", 3: "noteheads.slash.quarter", 4: "noteheads.slash.quarter", 5: "noteheads.slash.quarter", 6: "noteheads.slash.quarter", 7: "noteheads.slash.quarter", nostem: "noteheads.slash.nostem" },
@@ -43,8 +89,73 @@ const chartable = {
 	dflags: { 3: "flags.d8th", 4: "flags.d16th", 5: "flags.d32nd", 6: "flags.d64th" }
 };
 
+/** What the engraver reads from the tune's formatting and the controller. */
+export interface EngraverOptions {
+	bagpipes?: boolean | undefined;
+	flatbeams?: boolean | undefined;
+	graceSlurs?: boolean | undefined;
+	percmap?: Record<string, PercMapEntry> | undefined;
+	initialClef?: boolean | undefined;
+	jazzchords?: boolean | undefined;
+	accentAbove?: boolean | undefined;
+	germanAlphabet?: boolean | undefined;
+	/** The controller passes it, but the engraver does not use it. */
+	timeBasedLayout?: unknown;
+}
+
+/** The stem direction the engraver is using; "none" comes from `!stem=none!`. */
+type EngraverStemDir = StemDirection | null | undefined;
+
+/** A group of notes that are beamed together; `el_type` tells it from a voice item. */
+type BeamGroup = VoiceItemNote[] & { el_type?: undefined };
+
+/** What a voice item that is drawn needs: the item, or an array of beamed notes. */
+type VoiceElem = VoiceItem | BeamGroup;
+
 class AbstractEngraver {
-	constructor(getTextSize, tuneNumber, options) {
+	declare decoration: Decoration;
+	declare getTextSize: GetTextSize;
+	declare tuneNumber: number;
+	declare isBagpipes: boolean | undefined;
+	declare flatBeams: boolean | undefined;
+	declare graceSlurs: boolean | undefined;
+	declare percmap: Record<string, PercMapEntry> | undefined;
+	declare initialClef: boolean | undefined;
+	declare jazzchords: boolean;
+	declare accentAbove: boolean;
+	declare germanAlphabet: boolean;
+	declare slurs: Record<string, TieElem>;
+	declare ties: TieElem[];
+	declare voiceScale: number;
+	declare voiceColor: string | undefined;
+	declare slursbyvoice: Record<string, Record<string, TieElem>>;
+	declare tiesbyvoice: Record<string, TieElem[]>;
+	declare endingsbyvoice: Record<string, EndingElem | null | undefined>;
+	declare scaleByVoice: Record<string, number>;
+	declare colorByVoice: Record<string, string>;
+	declare tripletmultiplier: number;
+	declare abcline: VoiceItem[] | undefined;
+	declare accidentalSlot: undefined;
+	declare accidentalshiftx: undefined;
+	declare dotshiftx: undefined;
+	declare hasVocals: boolean;
+	declare minY: number | undefined;
+	declare partstartelem: EndingElem | null | undefined;
+	declare startlimitelem: AbsoluteElement | undefined;
+	declare stemdir: EngraverStemDir;
+	declare stemHeight: number;
+	declare tempoSet: boolean;
+	/** Set by the controller, and from the meter of a staff. */
+	declare measureLength: number;
+	declare triplet: TripletElem | null | undefined;
+	/** The head style of `!style=!`; deleted when it is normal. */
+	declare style?: NoteHeadType;
+	declare tiesSave: TieElem[];
+	declare slursSave: Record<string, TieElem>;
+	declare slursbyvoiceSave: Record<string, Record<string, TieElem>>;
+	declare tiesbyvoiceSave: Record<string, TieElem[]>;
+
+	constructor(getTextSize: GetTextSize, tuneNumber: number, options: EngraverOptions) {
 		this.decoration = new Decoration();
 		this.getTextSize = getTextSize;
 		this.tuneNumber = tuneNumber;
@@ -59,7 +170,7 @@ class AbstractEngraver {
 		this.reset();
 	}
 
-	reset() {
+	reset(): void {
 		this.slurs = {};
 		this.ties = [];
 		this.voiceScale = 1;
@@ -82,15 +193,15 @@ class AbstractEngraver {
 		this.stemdir = undefined;
 	}
 
-	setStemHeight(heightInPixels) {
+	setStemHeight(heightInPixels: number): void {
 		this.stemHeight = Math.round(heightInPixels * 10 / spacing.STEP) / 10;
 	}
 
-	getCurrentVoiceId(s, v) {
+	getCurrentVoiceId(s: number, v: number): string {
 		return "s" + s + "v" + v;
 	}
 
-	pushCrossLineElems(s, v) {
+	pushCrossLineElems(s: number, v: number): void {
 		this.slursbyvoice[this.getCurrentVoiceId(s, v)] = this.slurs;
 		this.tiesbyvoice[this.getCurrentVoiceId(s, v)] = this.ties;
 		this.endingsbyvoice[this.getCurrentVoiceId(s, v)] = this.partstartelem;
@@ -99,21 +210,20 @@ class AbstractEngraver {
 			this.colorByVoice[this.getCurrentVoiceId(s, v)] = this.voiceColor;
 	}
 
-	popCrossLineElems(s, v) {
+	popCrossLineElems(s: number, v: number): void {
 		this.slurs = this.slursbyvoice[this.getCurrentVoiceId(s, v)] || {};
 		this.ties = this.tiesbyvoice[this.getCurrentVoiceId(s, v)] || [];
 		this.partstartelem = this.endingsbyvoice[this.getCurrentVoiceId(s, v)];
-		this.voiceScale = this.scaleByVoice[this.getCurrentVoiceId(s, v)];
-		if (this.voiceScale === undefined) this.voiceScale = 1;
+		const scale = this.scaleByVoice[this.getCurrentVoiceId(s, v)];
+		this.voiceScale = scale === undefined ? 1 : scale;
 		this.voiceColor = this.colorByVoice[this.getCurrentVoiceId(s, v)];
 	}
 
-	containsLyrics(staves) {
-		for (let i = 0; i < staves.length; i++) {
-			for (let j = 0; j < staves[i].voices.length; j++) {
-				for (let k = 0; k < staves[i].voices[j].length; k++) {
-					const el = staves[i].voices[j][k];
-					if (el.lyric) {
+	containsLyrics(staves: Staff[]): void {
+		for (const staff of staves) {
+			for (const staffVoice of staff.voices) {
+				for (const el of staffVoice) {
+					if (el.el_type === 'note' && el.lyric) {
 						// We just want to see if there are vocals below the music to know where to put the dynamics.
 						if (!el.positioning || el.positioning.vocalPosition === 'below')
 							this.hasVocals = true;
@@ -124,22 +234,22 @@ class AbstractEngraver {
 		}
 	}
 
-	createABCLine(staffs, tempo, l) {
+	createABCLine(staffs: Staff[], tempo: EngravedTempo | undefined, l: number): StaffGroupElement {
 		this.minY = 2; // PER: This will be the lowest that any note reaches. It will be used to set the dynamics row.
 		// See if there are any lyrics on this line.
 		this.containsLyrics(staffs);
 		const staffgroup = new StaffGroupElement(this.getTextSize);
 		this.tempoSet = false;
-		for (let s = 0; s < staffs.length; s++) {
+		for (const [s, staff] of staffs.entries()) {
 			if (hint)
 				this.restoreState();
 			hint = false;
-			this.createABCStaff(staffgroup, staffs[s], tempo, s, l);
+			this.createABCStaff(staffgroup, staff, tempo, s, l);
 		}
 		return staffgroup;
 	}
 
-	createABCStaff(staffgroup, abcstaff, tempo, s, l) {
+	createABCStaff(staffgroup: StaffGroupElement, abcstaff: Staff, tempo: EngravedTempo | undefined, s: number, l: number): void {
 		// If the tempo is passed in, then the first element should get the tempo attached to it.
 		staffgroup.getTextSize.updateFonts(abcstaff);
 		for (let v = 0; v < abcstaff.voices.length; v++) {
@@ -150,11 +260,12 @@ class AbstractEngraver {
 			} else {
 				voice.duplicate = true; // bar lines and other duplicate info need not be created
 			}
-			if (abcstaff.title && abcstaff.title[v]) {
-				voice.header = abcstaff.title[v].replace(/\\n/g, "\n");
+			const title = abcstaff.title?.[v];
+			if (title) {
+				voice.header = title.replace(/\\n/g, "\n");
 				voice.headerPosition = 6 + staffgroup.getTextSize.baselineToCenter(voice.header, "voicefont", 'staff-extra voice-name', v, abcstaff.voices.length) / spacing.STEP;
 			}
-			if (abcstaff.clef && abcstaff.clef.type === "perc")
+			if (abcstaff.clef.type === "perc")
 				voice.isPercussion = true;
 			const clef = (!this.initialClef || l === 0) && createClef(abcstaff.clef, this.tuneNumber);
 			if (clef) {
@@ -171,7 +282,9 @@ class AbstractEngraver {
 			}
 			if (abcstaff.meter) {
 				if (abcstaff.meter.type === 'specified') {
-					this.measureLength = abcstaff.meter.value[0].num / abcstaff.meter.value[0].den;
+					// A specified meter has at least one fraction; the denominator may be missing, as in M:3.
+					const first = (abcstaff.meter.value as MeterValue[])[0] as MeterValue;
+					this.measureLength = Number(first.num) / Number(first.den);
 				} else
 					this.measureLength = 1;
 				const ts = createTimeSignature(abcstaff.meter, this.tuneNumber);
@@ -180,10 +293,12 @@ class AbstractEngraver {
 			}
 			if (voice.duplicate)
 				voice.children = []; // we shouldn't reprint the above if we're reusing the same staff. We just created them to get the right spacing.
+			// Every voice of the staff has its items; the loop is over them.
+			const voiceItems = abcstaff.voices[v] as Voice;
 			const staffLines = abcstaff.clef.stafflines || abcstaff.clef.stafflines === 0 ? abcstaff.clef.stafflines : 5;
 			staffgroup.addVoice(voice, s, staffLines);
 			const isSingleLineStaff = staffLines === 1;
-			this.createABCVoice(abcstaff.voices[v], tempo, s, v, isSingleLineStaff, voice);
+			this.createABCVoice(voiceItems, tempo, s, v, isSingleLineStaff, voice);
 			staffgroup.setStaffLimits(voice);
 			if (v === 0) {
 				// only do brace and bracket processing on the first voice, otherwise it would be done twice.
@@ -192,24 +307,24 @@ class AbstractEngraver {
 						staffgroup.brace = [];
 					staffgroup.brace.push(new BraceElem(voice, "brace"));
 				} else if (abcstaff.brace === "end" && staffgroup.brace) {
-					staffgroup.brace[staffgroup.brace.length - 1].setBottomStaff(voice);
+					lastOf(staffgroup.brace).setBottomStaff(voice);
 				} else if (abcstaff.brace === "continue" && staffgroup.brace) {
-					staffgroup.brace[staffgroup.brace.length - 1].continuing(voice);
+					lastOf(staffgroup.brace).continuing(voice);
 				}
 				if (abcstaff.bracket === "start" || (!staffgroup.bracket && abcstaff.bracket)) {
 					if (!staffgroup.bracket)
 						staffgroup.bracket = [];
 					staffgroup.bracket.push(new BraceElem(voice, "bracket"));
 				} else if (abcstaff.bracket === "end" && staffgroup.bracket) {
-					staffgroup.bracket[staffgroup.bracket.length - 1].setBottomStaff(voice);
+					lastOf(staffgroup.bracket).setBottomStaff(voice);
 				} else if (abcstaff.bracket === "continue" && staffgroup.bracket) {
-					staffgroup.bracket[staffgroup.bracket.length - 1].continuing(voice);
+					lastOf(staffgroup.bracket).continuing(voice);
 				}
 			}
 		}
 	}
 
-	createABCVoice(abcline, tempo, s, v, isSingleLineStaff, voice) {
+	createABCVoice(abcline: Voice, tempo: EngravedTempo | undefined, s: number, v: number, isSingleLineStaff: boolean, voice: VoiceElement): void {
 		this.popCrossLineElems(s, v);
 		this.stemdir = (this.isBagpipes) ? "down" : null;
 		this.abcline = abcline;
@@ -221,21 +336,25 @@ class AbstractEngraver {
 		for (const slur in this.slurs) {
 			if (Object.hasOwn(this.slurs, slur)) {
 				// this is already a slur element, but it was created for the last line, so recreate it.
-				this.slurs[slur] = new TieElem({ force: this.slurs[slur].force, voiceNumber: voiceNumber, stemDir: this.slurs[slur].stemDir, style: this.slurs[slur].dotted });
-				if (hint) this.slurs[slur].setHint();
-				voice.addOther(this.slurs[slur]);
+				const old = this.slurs[slur] as TieElem;
+				const recreated = new TieElem({ voiceNumber: voiceNumber, stemDir: old.stemDir, style: old.dotted });
+				this.slurs[slur] = recreated;
+				if (hint) recreated.setHint();
+				voice.addOther(recreated);
 			}
 		}
-		for (let i = 0; i < this.ties.length; i++) {
+		for (const [i, old] of this.ties.entries()) {
 			// this is already a tie element, but it was created for the last line, so recreate it.
-			this.ties[i] = new TieElem({ force: this.ties[i].force, stemDir: this.ties[i].stemDir, voiceNumber: voiceNumber, style: this.ties[i].dotted });
-			if (hint) this.ties[i].setHint();
-			voice.addOther(this.ties[i]);
+			const recreated = new TieElem({ stemDir: old.stemDir, voiceNumber: voiceNumber, style: old.dotted });
+			this.ties[i] = recreated;
+			if (hint) recreated.setHint();
+			voice.addOther(recreated);
 		}
 
-		for (let j = 0; j < this.abcline.length; j++) {
-			setAveragePitch(this.abcline[j]);
-			this.minY = Math.min(this.abcline[j].minpitch, this.minY);
+		for (const item of this.abcline as EngravedItem[]) {
+			setAveragePitch(item);
+			// Only notes have a pitch, so this is NaN once the line has anything else; nothing reads it.
+			this.minY = Math.min(item.minpitch as number, this.minY as number);
 		}
 
 		const isFirstStaff = (s === 0);
@@ -244,14 +363,14 @@ class AbstractEngraver {
 			const ret = getBeamGroup(this.abcline, pos);
 			const abselems = this.createABCElement(isFirstStaff, isSingleLineStaff, voice, ret.elem);
 			if (abselems) {
-				for (let i = 0; i < abselems.length; i++) {
+				for (const abselem of abselems) {
 					if (!this.tempoSet && tempo && !tempo.suppress) {
 						this.tempoSet = true;
 						const tempoElement = new AbsoluteElement(tempo, 0, 0, "tempo", this.tuneNumber, {});
 						tempoElement.addFixedX(new TempoElement(tempo, this.tuneNumber, createNoteHead));
 						voice.addChild(tempoElement);
 					}
-					voice.addChild(abselems[i]);
+					voice.addChild(abselem);
 				}
 			}
 			pos += ret.count;
@@ -260,14 +379,14 @@ class AbstractEngraver {
 		this.pushCrossLineElems(s, v);
 	}
 
-	saveState() {
+	saveState(): void {
 		this.tiesSave = parseCommon.cloneArray(this.ties);
 		this.slursSave = parseCommon.cloneHashOfHash(this.slurs);
 		this.slursbyvoiceSave = parseCommon.cloneHashOfHash(this.slursbyvoice);
 		this.tiesbyvoiceSave = parseCommon.cloneHashOfArrayOfHash(this.tiesbyvoice);
 	}
 
-	restoreState() {
+	restoreState(): void {
 		this.ties = parseCommon.cloneArray(this.tiesSave);
 		this.slurs = parseCommon.cloneHashOfHash(this.slursSave);
 		this.slursbyvoice = parseCommon.cloneHashOfHash(this.slursbyvoiceSave);
@@ -275,8 +394,8 @@ class AbstractEngraver {
 	}
 
 	// return an array of AbsoluteElement
-	createABCElement(isFirstStaff, isSingleLineStaff, voice, elem) {
-		let elemset = [];
+	createABCElement(isFirstStaff: boolean, isSingleLineStaff: boolean, voice: VoiceElement, elem: VoiceElem): AbsoluteElement[] | null {
+		let elemset: AbsoluteElement[] = [];
 		switch (elem.el_type) {
 			case undefined:
 				// it is undefined if we were passed an array in - an array means a set of notes that should be beamed together.
@@ -292,26 +411,29 @@ class AbstractEngraver {
 				break;
 			case "bar":
 				elemset[0] = this.createBarLine(voice, elem, isFirstStaff);
-				if (voice.duplicate && elemset.length > 0) elemset[0].invisible = true;
+				if (voice.duplicate) elemset[0].invisible = true;
 				//	  elemset[0].addChild(writeMeasureWidth(voice));
 				break;
 			case "meter":
 				elemset[0] = createTimeSignature(elem, this.tuneNumber);
 				this.startlimitelem = elemset[0]; // limit ties here
-				if (voice.duplicate && elemset.length > 0) elemset[0].invisible = true;
+				if (voice.duplicate) elemset[0].invisible = true;
 				break;
 			case "clef":
-				elemset[0] = createClef(elem, this.tuneNumber);
-				if (!elemset[0]) return null;
-				if (voice.duplicate && elemset.length > 0) elemset[0].invisible = true;
+				{
+					const abselem = createClef(elem, this.tuneNumber);
+					if (!abselem) return null;
+					elemset[0] = abselem;
+					if (voice.duplicate) abselem.invisible = true;
+				}
 				break;
 			case "key": {
 				const absKey = createKeySignature(elem, this.tuneNumber);
 				if (absKey) {
 					elemset[0] = absKey;
-					this.startlimitelem = elemset[0]; // limit ties here
+					this.startlimitelem = absKey; // limit ties here
+					if (voice.duplicate) absKey.invisible = true;
 				}
-				if (voice.duplicate && elemset.length > 0) elemset[0].invisible = true;
 				break;
 			}
 			case "stem":
@@ -319,7 +441,7 @@ class AbstractEngraver {
 				break;
 			case "part": {
 				const abselem = new AbsoluteElement(elem, 0, 0, 'part', this.tuneNumber);
-				const dim = this.getTextSize.calc(elem.title, 'partsfont', "part");
+				const dim = this.getTextSize.calc(elem.title as string, 'partsfont', "part");
 				abselem.addFixedX(new RelativeElement(elem.title, 0, 0, undefined, { type: "part", height: dim.height / spacing.STEP }));
 				elemset[0] = abselem;
 				break;
@@ -364,20 +486,19 @@ class AbstractEngraver {
 		return elemset;
 	}
 
-	createBeam(isSingleLineStaff, voice, elems) {
-		const abselemset = [];
+	createBeam(isSingleLineStaff: boolean, voice: VoiceElement, elems: VoiceItemNote[]): AbsoluteElement[] {
+		const abselemset: AbsoluteElement[] = [];
 
 		const beamelem = new BeamElem(this.stemHeight * this.voiceScale, this.stemdir, this.flatBeams, elems[0]);
 		if (hint) beamelem.setHint();
-		for (let i = 0; i < elems.length; i++) {
+		for (const elem of elems) {
 			// Do a first pass to figure out the stem direction before creating the notes, so that staccatos and other decorations can be placed correctly.
-			beamelem.runningDirection(elems[i])
+			beamelem.runningDirection(elem)
 		}
 		beamelem.setStemDirection()
 		const tempStemDir = this.stemdir
 		this.stemdir = beamelem.stemsUp ? 'up' : 'down'
-		for (let i = 0; i < elems.length; i++) {
-			const elem = elems[i];
+		for (const elem of elems) {
 			const abselem = this.createNote(elem, true, isSingleLineStaff, voice);
 			abselemset.push(abselem);
 			beamelem.add(abselem);
@@ -393,12 +514,12 @@ class AbstractEngraver {
 		return abselemset;
 	}
 
-	addGraceNotes(elem, voice, abselem, notehead, stemHeight, isBagpipes, roomtaken) {
+	addGraceNotes(elem: VoiceItemNote & { gracenotes: GraceNote[] }, voice: VoiceElement, abselem: AbsoluteElement, notehead: RelativeElement | undefined, stemHeight: number, isBagpipes: boolean | undefined, roomtaken: number): number {
 		const gracescale = 3 / 5;
 		const graceScaleStem = 3.5 / 5; // TODO-PER: empirically found constant.
 		stemHeight = Math.round(stemHeight * graceScaleStem);
-		let gracebeam = null;
-		let flag;
+		let gracebeam: BeamElem | null = null;
+		let flag: string | null | undefined;
 
 		if (elem.gracenotes.length > 1) {
 			gracebeam = new BeamElem(stemHeight, "grace", isBagpipes);
@@ -407,41 +528,45 @@ class AbstractEngraver {
 		}
 
 		let i;
-		const graceoffsets = [];
+		const graceoffsets: number[] = [];
 		for (i = elem.gracenotes.length - 1; i >= 0; i--) { // figure out where to place each gracenote
 			roomtaken += 10;
 			graceoffsets[i] = roomtaken;
-			if (elem.gracenotes[i].accidental) {
+			if ((elem.gracenotes[i] as GraceNote).accidental) {
 				roomtaken += 7;
 			}
 		}
 
 		for (i = 0; i < elem.gracenotes.length; i++) {
-			const gracepitch = elem.gracenotes[i].verticalPos;
+			const gracenote = elem.gracenotes[i] as GraceNote;
+			const graceoffset = graceoffsets[i] as number;
+			const gracepitch = gracenote.verticalPos;
 
-			flag = (gracebeam) ? null : chartable.uflags[(isBagpipes) ? 5 : 3];
-			const accidentalSlot = [];
-			const ret = createNoteHead(abselem, "noteheads.quarter", elem.gracenotes[i],
-				{ dir: "up", headx: -graceoffsets[i], extrax: -graceoffsets[i], flag: flag, scale: gracescale * this.voiceScale, accidentalSlot: accidentalSlot });
-			ret.notehead.highestVert = ret.notehead.pitch + stemHeight;
-			const grace = ret.notehead;
-			this.addSlursAndTies(abselem, elem.gracenotes[i], grace, voice, "up", true);
+			flag = (gracebeam) ? null : (chartable['uflags'])[(isBagpipes) ? 5 : 3];
+			const accidentalSlot: AccidentalSlots = [];
+			const ret = createNoteHead(abselem, "noteheads.quarter", gracenote,
+				{ dir: "up", headx: -graceoffset, extrax: -graceoffset, flag: flag, scale: gracescale * this.voiceScale, accidentalSlot: accidentalSlot });
+			// A glyph is given, so there is a head.
+			const grace = ret.notehead as RelativeElement;
+			grace.highestVert = (grace.pitch as number) + stemHeight;
+			this.addSlursAndTies(abselem, gracenote, grace, voice, true);
 
 			abselem.addExtra(grace);
 			// PER: added acciaccatura slash
-			if (elem.gracenotes[i].acciaccatura) {
-				const pos = elem.gracenotes[i].verticalPos + 7 * gracescale;        // the same formula that determines the flag position.
+			if (gracenote.acciaccatura) {
+				const pos = gracenote.verticalPos + 7 * gracescale;        // the same formula that determines the flag position.
 				const dAcciaccatura = gracebeam ? 5 : 6;        // just an offset to make it line up correctly.
-				abselem.addRight(new RelativeElement("flags.ugrace", -graceoffsets[i] + dAcciaccatura, 0, pos, { scalex: gracescale, scaley: gracescale }));
+				abselem.addRight(new RelativeElement("flags.ugrace", -graceoffset + dAcciaccatura, 0, pos, { scalex: gracescale, scaley: gracescale }));
 			}
 			if (gracebeam) { // give the beam the necessary info
-				let graceDuration = elem.gracenotes[i].duration / 2;
+				let graceDuration = gracenote.duration / 2;
 				if (isBagpipes) graceDuration /= 2;
 				const pseudoabselem = {
 					heads: [grace],
 					abcelem: { averagepitch: gracepitch, minpitch: gracepitch, maxpitch: gracepitch, duration: graceDuration }
 				};
-				gracebeam.add(pseudoabselem);
+				// The beam reads only the heads and the item from the elements it holds.
+				gracebeam.add(pseudoabselem as unknown as AbsoluteElement);
 			} else { // draw the stem
 				const p1 = gracepitch + 1 / 3 * gracescale;
 				const p2 = gracepitch + 7 * gracescale;
@@ -449,7 +574,7 @@ class AbstractEngraver {
 				const width = -0.6;
 				abselem.addExtra(new RelativeElement(null, dx, 0, p1, { "type": "stem", "pitch2": p2, linewidth: width }));
 			}
-			ledgerLines(abselem, gracepitch, gracepitch, false, glyphs.getSymbolWidth("noteheads.quarter"), [], true, grace.dx - 1, 0.6);
+			ledgerLines(abselem, gracepitch, gracepitch, false, glyphs.getSymbolWidth("noteheads.quarter"), [], 'up', grace.dx - 1, 0.6);
 
 			// if this is the first grace note, we might want to start a slur.
 			// there is a slur if graceSlurs is specifically set.
@@ -458,7 +583,7 @@ class AbstractEngraver {
 			const isInvisibleRest = elem.rest && (elem.rest.type === "spacer" || elem.rest.type === "invisible");
 			if (i === 0 && !isBagpipes && this.graceSlurs && !isInvisibleRest) {
 				// This is the overall slur that is under the grace notes.
-				voice.addOther(new TieElem({ anchor1: grace, anchor2: notehead, isGrace: true }));
+				voice.addOther(new TieElem({ anchor1: grace as TieAnchor, anchor2: notehead as TieAnchor | undefined, isGrace: true }));
 			}
 		}
 
@@ -469,39 +594,39 @@ class AbstractEngraver {
 		return roomtaken;
 	}
 
-	addNoteToAbcElement(abselem, elem, dot, stemdir, style, zeroDuration, durlog, nostem, voice) {
+	addNoteToAbcElement(abselem: AbsoluteElement, elem: VoiceItemNote & { pitches: NotePitch[] }, dot: number, stemdir: EngraverStemDir, style: string | undefined, zeroDuration: boolean, durlog: number, nostem: boolean, voice: VoiceElement): AddedNote {
 		let dotshiftx = 0; // room taken by chords with displaced noteheads which cause dots to shift
-		let noteHead;
+		let noteHead: RelativeElement | undefined;
 		let roomTaken = 0;
 		let roomTakenRight = 0;
-		let min;
+		let min: number | undefined;
 		let i;
-		const additionalLedgers = [];
+		const additionalLedgers: number[] = [];
 		// The accidentalSlot will hold a list of all the accidentals on this chord. Each element is a vertical place,
 		// and contains a pitch, which is the last pitch that contains an accidental in that slot. The slots are numbered
 		// from closest to the note to farther left. We only need to know the last accidental we placed because
 		// we know that the pitches are sorted by now.
-		const accidentalSlot = [];
+		const accidentalSlot: AccidentalSlots = [];
 		let symbolWidth = 0;
 
-		let dir = (elem.averagepitch >= 6) ? "down" : "up";
+		let dir: StemDirection = ((elem.averagepitch as number) >= 6) ? "down" : "up";
 		if (stemdir) dir = stemdir;
 
 		style = elem.style ? elem.style : style; // get the style of note head.
 		if (!style || style === "normal") style = "note";
-		let noteSymbol;
+		let noteSymbol: string | undefined;
 		if (zeroDuration)
-			noteSymbol = chartable[style].nostem;
+			noteSymbol = (chartable[style] as GlyphTable).nostem;
 		else
-			noteSymbol = chartable[style][-durlog];
+			noteSymbol = (chartable[style] as GlyphTable)[-durlog];
 		if (!noteSymbol)
 			console.log("noteSymbol:", style, durlog, zeroDuration);
 
 		// determine elements of chords which should be shifted
 		let p;
 		for (p = (dir === "down") ? elem.pitches.length - 2 : 1; (dir === "down") ? p >= 0 : p < elem.pitches.length; p = (dir === "down") ? p - 1 : p + 1) {
-			const prev = elem.pitches[(dir === "down") ? p + 1 : p - 1];
-			const curr = elem.pitches[p];
+			const prev = elem.pitches[(dir === "down") ? p + 1 : p - 1] as NotePitch;
+			const curr = elem.pitches[p] as NotePitch;
 			const delta = (dir === "down") ? prev.pitch - curr.pitch : curr.pitch - prev.pitch;
 			if (delta <= 1 && !prev.printer_shift) {
 				curr.printer_shift = (delta) ? "different" : "same";
@@ -509,79 +634,82 @@ class AbstractEngraver {
 					additionalLedgers.push(curr.verticalPos - (curr.verticalPos % 2));
 				}
 				if (dir === "down") {
-					roomTaken = glyphs.getSymbolWidth(noteSymbol) + 2;
+					roomTaken = glyphs.getSymbolWidth(noteSymbol as string) + 2;
 				} else {
-					dotshiftx = glyphs.getSymbolWidth(noteSymbol) + 2;
+					dotshiftx = glyphs.getSymbolWidth(noteSymbol as string) + 2;
 				}
 			}
 		}
 
 		const pp = elem.pitches.length;
-		let flag;
-		let hasStem;
+		const lastPitch = elem.pitches[pp - 1] as NotePitch;
+		let flag: string | null | undefined;
+		let hasStem: boolean | undefined;
 		for (p = 0; p < elem.pitches.length; p++) {
+			const pitch = elem.pitches[p] as NotePitch;
 
 			if (!nostem) {
 				if ((dir === "down" && p !== 0) || (dir === "up" && p !== pp - 1)) { // not the stemmed elem of the chord
 					flag = null;
 				} else {
-					flag = chartable[(dir === "down") ? "dflags" : "uflags"][-durlog];
+					flag = (chartable[(dir === "down") ? "dflags" : "uflags"])[-durlog];
 				}
 			}
-			let c;
-			if (elem.pitches[p].style) { // There is a style for the whole group of pitches, but there could also be an override for a particular pitch.
-				c = chartable[elem.pitches[p].style][-durlog];
+			let c: string | undefined;
+			if (pitch.style) { // There is a style for the whole group of pitches, but there could also be an override for a particular pitch.
+				c = (chartable[pitch.style] as GlyphTable)[-durlog];
 			} else if (voice.isPercussion && this.percmap) {
 				c = noteSymbol;
-				const percHead = this.percmap[pitchesToPerc(elem.pitches[p])];
+				const percHead = this.percmap[pitchesToPerc(pitch) as string];
 				if (percHead && percHead.noteHead) {
-					if (chartable[percHead.noteHead])
-						c = chartable[percHead.noteHead][-durlog];
+					const percTable = chartable[percHead.noteHead];
+					if (percTable)
+						c = percTable[-durlog];
 				}
 			} else
 				c = noteSymbol;
 			// The highest position for the sake of placing slurs is itself if the slur is internal. It is the highest position possible if the slur is for the whole chord.
 			// If the note is the only one in the chord, then any slur it has counts as if it were on the whole chord.
-			elem.pitches[p].highestVert = elem.pitches[p].verticalPos;
+			pitch.highestVert = pitch.verticalPos;
 			const isTopWhenStemIsDown = (stemdir === "up" || dir === "up") && p === 0;
 			const isBottomWhenStemIsUp = (stemdir === "down" || dir === "down") && p === pp - 1;
 			if (isTopWhenStemIsDown || isBottomWhenStemIsUp) { // place to put slurs if not already on pitches
 
 				if (elem.startSlur || pp === 1) {
-					elem.pitches[p].highestVert = elem.pitches[pp - 1].verticalPos;
+					pitch.highestVert = lastPitch.verticalPos;
 					if (getDuration(elem) < 1 && (stemdir === "up" || dir === "up"))
-						elem.pitches[p].highestVert += 6;        // If the stem is up, then compensate for the length of the stem
+						pitch.highestVert += 6;        // If the stem is up, then compensate for the length of the stem
 				}
 				if (elem.startSlur) {
-					if (!elem.pitches[p].startSlur) elem.pitches[p].startSlur = []; //TODO possibly redundant, provided array is not optional
+					if (!pitch.startSlur) pitch.startSlur = []; //TODO possibly redundant, provided array is not optional
 					for (i = 0; i < elem.startSlur.length; i++) {
-						addIfNotExist(elem.pitches[p].startSlur, elem.startSlur[i]);
+						addIfNotExist(pitch.startSlur, elem.startSlur[i]);
 					}
 				}
 
 				if (elem.endSlur) {
-					elem.pitches[p].highestVert = elem.pitches[pp - 1].verticalPos;
+					pitch.highestVert = lastPitch.verticalPos;
 					if (getDuration(elem) < 1 && (stemdir === "up" || dir === "up"))
-						elem.pitches[p].highestVert += 6;        // If the stem is up, then compensate for the length of the stem
-					if (!elem.pitches[p].endSlur) elem.pitches[p].endSlur = []; //TODO possibly redundant, provided array is not optional
+						pitch.highestVert += 6;        // If the stem is up, then compensate for the length of the stem
+					if (!pitch.endSlur) pitch.endSlur = []; //TODO possibly redundant, provided array is not optional
 					for (i = 0; i < elem.endSlur.length; i++) {
-						addIfNotExist(elem.pitches[p].endSlur, elem.endSlur[i]);
+						addIfNotExist(pitch.endSlur, elem.endSlur[i]);
 					}
 				}
 			}
 
 			hasStem = !nostem && durlog <= -1;
 			const chordPos = pp > 1 ? p+1 : null
-			const ret = createNoteHead(abselem, c, elem.pitches[p],
+			const ret = createNoteHead(abselem, c, pitch,
 				{ dir: dir, extrax: -roomTaken, flag: flag, dot: dot, dotshiftx: dotshiftx, scale: this.voiceScale, accidentalSlot: accidentalSlot, shouldExtendStem: !stemdir, printAccidentals: !voice.isPercussion, chordPos: chordPos });
-			symbolWidth = Math.max(glyphs.getSymbolWidth(c), symbolWidth);
+			symbolWidth = Math.max(glyphs.getSymbolWidth(c as string), symbolWidth);
 			abselem.extraw -= ret.extraLeft;
 			noteHead = ret.notehead;
 			if (noteHead) {
-				this.addSlursAndTies(abselem, elem.pitches[p], noteHead, voice, hasStem ? dir : null, false);
+				this.addSlursAndTies(abselem, pitch, noteHead, voice, false);
 
 				if (elem.gracenotes && elem.gracenotes.length > 0)
-					noteHead.bottom = noteHead.bottom - 1;	 // If there is a tie to the grace notes, leave a little more room for the note to avoid collisions.
+					noteHead.bottom = (noteHead.bottom as number) - 1;	 // If there is a tie to the grace notes, leave a little more room for the note to avoid collisions.
 				abselem.addHead(noteHead);
 			}
 			roomTaken += ret.accidentalshiftx;
@@ -591,13 +719,13 @@ class AbstractEngraver {
 		// draw stem from the furthest note to a pitch above/below the stemmed note
 		if (hasStem) {
 			const stemHeight = Math.round(70 * this.voiceScale) / 10;
-			let p1 = (dir === "down") ? elem.minpitch - stemHeight : elem.minpitch + 1 / 3;
+			let p1 = (dir === "down") ? (elem.minpitch as number) - stemHeight : (elem.minpitch as number) + 1 / 3;
 			// PER added stemdir test to make the line meet the note.
 			if (p1 > 6 && !stemdir) p1 = 6;
-			let p2 = (dir === "down") ? elem.maxpitch - 1 / 3 : elem.maxpitch + stemHeight;
+			let p2 = (dir === "down") ? (elem.maxpitch as number) - 1 / 3 : (elem.maxpitch as number) + stemHeight;
 			// PER added stemdir test to make the line meet the note.
 			if (p2 < 6 && !stemdir) p2 = 6;
-			const dx = (dir === "down" || abselem.heads.length === 0) ? 0 : abselem.heads[0].w;
+			const dx = (dir === "down" || abselem.heads.length === 0) ? 0 : (abselem.heads[0] as RelativeElement).w;
 			const width = (dir === "down") ? 1 : -1;
 			// TODO-PER-HACK: One type of note head has a different placement of the stem. This should be more generically calculated:
 			if (noteHead && noteHead.c === 'noteheads.slash.quarter') {
@@ -619,7 +747,7 @@ class AbstractEngraver {
 		return { noteHead: noteHead, roomTaken: roomTaken, roomTakenRight: roomTakenRight, min: min, additionalLedgers: additionalLedgers, dir: dir, symbolWidth: symbolWidth };
 	}
 
-	addLyric(abselem, elem, voiceNumber) {
+	addLyric(abselem: AbsoluteElement, elem: VoiceItemNote & { lyric: LyricSyllable[] }, voiceNumber: number): void {
 		let lyricStr = "";
 		elem.lyric.forEach(function (ly) {
 			const div = ly.divider === ' ' ? "" : ly.divider;
@@ -630,14 +758,16 @@ class AbstractEngraver {
 		abselem.addCentered(new RelativeElement(lyricStr, 0, lyricDim.width, undefined, { type: "lyric", position: position, height: lyricDim.height / spacing.STEP, dim: this.getTextSize.attr('vocalfont', "lyric"), voiceNumber: voiceNumber }));
 	}
 
-	createNote(elem, nostem, isSingleLineStaff, voice) { //stem presence: true for drawing stemless notehead
-		let notehead;
-		let roomtaken; // room needed to the left of the note
-		let roomtakenright; // room needed to the right of the note
+	createNote(elem: VoiceItemNote, nostem: boolean, isSingleLineStaff: boolean, voice: VoiceElement): AbsoluteElement { //stem presence: true for drawing stemless notehead
+		let notehead: RelativeElement | undefined;
+		// Room needed to the left and to the right of the note. A rest that draws no head leaves them
+		// undefined, and the sums below are then NaN, as they always were.
+		let roomtaken: number;
+		let roomtakenright: number;
 		let symbolWidth = 0;
-		let additionalLedgers = []; // PER: handle the case of [bc'], where the b doesn't have a ledger line
+		let additionalLedgers: number[] = []; // PER: handle the case of [bc'], where the b doesn't have a ledger line
 
-		let dir;
+		let dir: StemDirection | undefined;
 
 		let duration = getDuration(elem);
 		let zeroDuration = false;
@@ -649,14 +779,14 @@ class AbstractEngraver {
 
 
 		if (elem.startTriplet) {
-			this.tripletmultiplier = elem.tripletMultiplier;
+			this.tripletmultiplier = elem.tripletMultiplier as number;
 		}
 
 		let durationForSpacing = duration * this.tripletmultiplier;
 		if (elem.rest && elem.rest.type === 'multimeasure')
 			durationForSpacing = 1;
 		if (elem.rest && elem.rest.type === 'invisible-multimeasure')
-			durationForSpacing = this.measureLength * elem.rest.text;
+			durationForSpacing = this.measureLength * (elem.rest.text as number);
 		const absType = elem.rest ? "rest" : "note";
 		const abselem = new AbsoluteElement(elem, durationForSpacing, 1, absType, this.tuneNumber, { durationClassOveride: elem.duration * this.tripletmultiplier });
 		if (hint) abselem.setHint();
@@ -664,14 +794,14 @@ class AbstractEngraver {
 		if (elem.rest) {
 			if (this.measureLength === duration && elem.rest.type !== 'invisible' && elem.rest.type !== 'spacer' && elem.rest.type.indexOf('multimeasure') < 0)
 				elem.rest.type = 'whole'; // If the rest is exactly a measure, always use a whole rest
-			const ret1 = addRestToAbsElement(abselem, elem, duration, dot, voice.voicetotal > 1, this.stemdir, isSingleLineStaff, durlog, this.voiceScale);
+			const ret1 = addRestToAbsElement(abselem, elem as VoiceItemNote & { rest: NoteRest }, duration, dot, voice.voicetotal > 1, this.stemdir, isSingleLineStaff, durlog, this.voiceScale);
 			notehead = ret1.noteHead;
-			roomtaken = ret1.roomTaken;
-			roomtakenright = ret1.roomTakenRight;
+			roomtaken = ret1.roomTaken as number;
+			roomtakenright = ret1.roomTakenRight as number;
 		} else {
-			const ret2 = this.addNoteToAbcElement(abselem, elem, dot, this.stemdir, this.style, zeroDuration, durlog, nostem, voice);
+			const ret2 = this.addNoteToAbcElement(abselem, elem as VoiceItemNote & { pitches: NotePitch[] }, dot, this.stemdir, this.style, zeroDuration, durlog, nostem, voice);
 			if (ret2.min !== undefined)
-				this.minY = Math.min(ret2.min, this.minY);
+				this.minY = Math.min(ret2.min, this.minY as number);
 			notehead = ret2.noteHead;
 			roomtaken = ret2.roomTaken;
 			roomtakenright = ret2.roomTakenRight;
@@ -681,18 +811,18 @@ class AbstractEngraver {
 		}
 
 		if (elem.lyric !== undefined) {
-			this.addLyric(abselem, elem, voice.voicenumber);
+			this.addLyric(abselem, elem as VoiceItemNote & { lyric: LyricSyllable[] }, voice.voicenumber);
 		}
 
 		if (elem.gracenotes !== undefined) {
-			roomtaken += this.addGraceNotes(elem, voice, abselem, notehead, this.stemHeight * this.voiceScale, this.isBagpipes, roomtaken);
+			roomtaken += this.addGraceNotes(elem as VoiceItemNote & { gracenotes: GraceNote[] }, voice, abselem, notehead, this.stemHeight * this.voiceScale, this.isBagpipes, roomtaken);
 		}
 
 		if (elem.decoration) {
 			// TODO-PER: nostem is true if this is beamed. In that case we don't know where to place the decoration yet so just make a guess. This should be refactored to not place decorations until after the beams are determined.
 			// This should probably be combined with moveDecorations()
-			const bottom = nostem && dir !== 'up' ? Math.min(-3, abselem.bottom - 6) : abselem.bottom
-			this.decoration.createDecoration(voice, elem.decoration, abselem.top, (notehead) ? notehead.w : 0, abselem, roomtaken, dir, bottom, elem.positioning, this.hasVocals, this.accentAbove);
+			const bottom = nostem && dir !== 'up' ? Math.min(-3, (abselem.bottom as number) - 6) : (abselem.bottom as number)
+			this.decoration.createDecoration(voice, elem.decoration, abselem.top as number, (notehead) ? notehead.w : 0, abselem, roomtaken, dir, bottom, elem.positioning, this.hasVocals, this.accentAbove);
 		}
 
 		if (elem.barNumber) {
@@ -700,44 +830,47 @@ class AbstractEngraver {
 		}
 
 		// ledger lines
-		ledgerLines(abselem, elem.minpitch, elem.maxpitch, elem.rest, symbolWidth, additionalLedgers, dir, -2, 1);
+		ledgerLines(abselem, elem.minpitch as number, elem.maxpitch as number, !!elem.rest, symbolWidth, additionalLedgers, dir, -2, 1);
 
 		if (elem.chord !== undefined) {
-			addChord(this.getTextSize, abselem, elem, roomtaken, roomtakenright, symbolWidth, this.jazzchords, this.germanAlphabet);
+			addChord(this.getTextSize, abselem, elem as ChordItem & { chord: ChordSymbol[] }, roomtaken, roomtakenright, symbolWidth, this.jazzchords, this.germanAlphabet);
 		}
 
 		if (elem.startTriplet) {
-			this.triplet = new TripletElem(elem.startTriplet, notehead, { flatBeams: this.flatBeams }); // above is opposite from case of slurs
+			this.triplet = new TripletElem(elem.startTriplet, notehead as PlacedRelativeElement, { flatBeams: this.flatBeams }); // above is opposite from case of slurs
 		}
 
 		if (elem.endTriplet && this.triplet) {
-			this.triplet.setCloseAnchor(notehead);
+			this.triplet.setCloseAnchor(notehead as PlacedRelativeElement);
 		}
 
 		if (this.triplet && !elem.startTriplet && !elem.endTriplet && !(elem.rest && elem.rest.type === "spacer")) {
-			this.triplet.middleNote(notehead);
+			this.triplet.middleNote(notehead as RelativeElement);
 		}
 
 		return abselem;
 	}
 
-	addSlursAndTies(abselem, pitchelem, notehead, voice, dir, isGrace) {
+	addSlursAndTies(abselem: AbsoluteElement, pitchelem: NotePitch, notehead: RelativeElement, voice: VoiceElement, isGrace: boolean): void {
+		// The head gets its parent when the caller adds it to the element, right after this.
+		const anchor = notehead as TieAnchor;
 		if (pitchelem.endTie) {
 			if (this.ties.length > 0) {
 				// If there are multiple open ties, find the one that applies by matching the pitch, if possible.
 				let found = false;
-				for (let j = 0; j < this.ties.length; j++) {
-					if (this.ties[j].anchor1 && this.ties[j].anchor1.pitch === notehead.pitch) {
-						this.ties[j].setEndAnchor(notehead);
-						voice.setRange(this.ties[j])
+				for (const [j, openTie] of this.ties.entries()) {
+					if (openTie.anchor1 && openTie.anchor1.pitch === notehead.pitch) {
+						openTie.setEndAnchor(anchor);
+						voice.setRange(openTie)
 						this.ties.splice(j, 1);
 						found = true;
 						break;
 					}
 				}
 				if (!found) {
-					this.ties[0].setEndAnchor(notehead);
-					voice.setRange(this.ties[0])
+					const firstTie = this.ties[0] as TieElem;
+					firstTie.setEndAnchor(anchor);
+					voice.setRange(firstTie)
 					this.ties.splice(0, 1);
 				}
 			}
@@ -745,7 +878,7 @@ class AbstractEngraver {
 
 		const voiceNumber = voice.voicetotal < 2 ? -1 : voice.voicenumber;
 		if (pitchelem.startTie) {
-			const tie = new TieElem({ anchor1: notehead, force: (this.stemdir === "down" || this.stemdir === "up"), stemDir: this.stemdir, isGrace: isGrace, voiceNumber: voiceNumber, style: pitchelem.startTie.style });
+			const tie = new TieElem({ anchor1: anchor, force: (this.stemdir === "down" || this.stemdir === "up"), stemDir: this.stemdir, isGrace: isGrace, voiceNumber: voiceNumber, style: pitchelem.startTie.style });
 			if (hint) tie.setHint();
 
 			this.ties[this.ties.length] = tie;
@@ -756,18 +889,17 @@ class AbstractEngraver {
 			abselem.startTie = true;
 		}
 
-		let slur;
-		let slurid;
+		let slur: TieElem;
 		if (pitchelem.endSlur) {
-			for (let i = 0; i < pitchelem.endSlur.length; i++) {
-				slurid = pitchelem.endSlur[i];
-				if (this.slurs[slurid]) {
-					slur = this.slurs[slurid];
-					slur.setEndAnchor(notehead);
+			for (const slurid of pitchelem.endSlur) {
+				const open = this.slurs[slurid];
+				if (open) {
+					slur = open;
+					slur.setEndAnchor(anchor);
 					voice.setRange(slur)
-					delete this.slurs[slurid];
+					Reflect.deleteProperty(this.slurs, slurid);
 				} else {
-					slur = new TieElem({ anchor2: notehead, stemDir: this.stemdir, voiceNumber: voiceNumber });
+					slur = new TieElem({ anchor2: anchor, stemDir: this.stemdir, voiceNumber: voiceNumber });
 					if (hint) slur.setHint();
 					voice.addOther(slur);
 				}
@@ -778,15 +910,15 @@ class AbstractEngraver {
 		} else if (!isGrace) {
 			for (const s in this.slurs) {
 				if (Object.hasOwn(this.slurs, s)) {
-					this.slurs[s].addInternalNote(notehead);
+					(this.slurs[s] as TieElem).addInternalNote(notehead);
 				}
 			}
 		}
 
 		if (pitchelem.startSlur) {
-			for (let i = 0; i < pitchelem.startSlur.length; i++) {
-				slurid = pitchelem.startSlur[i].label;
-				slur = new TieElem({ anchor1: notehead, stemDir: this.stemdir, voiceNumber: voiceNumber, style: pitchelem.startSlur[i].style });
+			for (const startSlur of pitchelem.startSlur) {
+				const slurid = startSlur.label;
+				slur = new TieElem({ anchor1: anchor, stemDir: this.stemdir, voiceNumber: voiceNumber, style: startSlur.style });
 				if (hint) slur.setHint();
 				this.slurs[slurid] = slur;
 				voice.addOther(slur);
@@ -794,7 +926,7 @@ class AbstractEngraver {
 		}
 	}
 
-	addMeasureNumber(number, abselem) {
+	addMeasureNumber(number: number, abselem: AbsoluteElement): void {
 		const measureNumDim = this.getTextSize.calc(number, "measurefont", 'bar-number');
 		let dx = 0;
 		if (abselem.isClef) // If this is a clef rather than bar line, then the number shouldn't be centered because it could overlap the left side. This is an easy way to let it be centered but move it over, too.
@@ -804,11 +936,11 @@ class AbstractEngraver {
 		abselem.addFixed(new RelativeElement(number, dx, measureNumDim.width, vert + measureNumDim.height / spacing.STEP, { type: "barNumber", dim: this.getTextSize.attr("measurefont", 'bar-number') }));
 	}
 
-	createBarLine(voice, elem, isFirstStaff) {
+	createBarLine(voice: VoiceElement, elem: VoiceItemBar, isFirstStaff: boolean): AbsoluteElement {
 		// bar_thin, bar_thin_thick, bar_thin_thin, bar_thick_thin, bar_right_repeat, bar_left_repeat, bar_double_repeat
 
 		const abselem = new AbsoluteElement(elem, 0, 10, 'bar', this.tuneNumber);
-		let anchor = null; // place to attach part lines
+		let anchor: RelativeElement | null = null; // place to attach part lines
 		let dx = 0;
 
 		if (elem.barNumber) {
@@ -827,7 +959,7 @@ class AbstractEngraver {
 		if (firstdots || seconddots) {
 			for (const slur in this.slurs) {
 				if (Object.hasOwn(this.slurs, slur)) {
-					this.slurs[slur].setEndX(abselem);
+					(this.slurs[slur] as TieElem).setEndX(abselem);
 				}
 			}
 			this.startlimitelem = abselem;
@@ -896,7 +1028,7 @@ class AbstractEngraver {
 		abselem.extraw -= 5;
 
 		if (elem.chord !== undefined) {
-			addChord(this.getTextSize, abselem, elem, 0, 0, 0, false, this.germanAlphabet);
+			addChord(this.getTextSize, abselem, elem as ChordItem & { chord: ChordSymbol[] }, 0, 0, 0, false, this.germanAlphabet);
 		}
 
 		return abselem;
@@ -904,16 +1036,19 @@ class AbstractEngraver {
 	}
 }
 
-function getBeamGroup(abcline, pos) {
+function getBeamGroup(abcline: Voice, pos: number): { count: number; elem: VoiceElem } {
 	// If there are notes beamed together, they are handled as a group, so find all of them here.
-	const elem = abcline[pos];
+	const elem = abcline[pos] as VoiceItem;
 	if (elem.el_type !== 'note' || !elem.startBeam || elem.endBeam)
 		return { count: 1, elem: elem };
 
-	const group = [];
-	while (pos < abcline.length && abcline[pos].el_type === 'note') {
-		group.push(abcline[pos]);
-		if (abcline[pos].endBeam)
+	const group: VoiceItemNote[] = [];
+	while (pos < abcline.length) {
+		const item = abcline[pos] as VoiceItem;
+		if (item.el_type !== 'note')
+			break;
+		group.push(item);
+		if (item.endBeam)
 			break;
 		pos++;
 	}
@@ -931,35 +1066,37 @@ function getBeamGroup(abcline, pos) {
 // 	return new RelativeElement(width.toFixed(2), -70, 0, undefined, {type:"debug"});
 // }
 
-function setAveragePitch(elem) {
-	if (elem.pitches) {
-		sortPitch(elem);
+function setAveragePitch(elem: EngravedItem): void {
+	const pitches = elem.pitches;
+	if (pitches) {
+		sortPitch(pitches);
 		let sum = 0;
-		for (let p = 0; p < elem.pitches.length; p++) {
-			sum += elem.pitches[p].verticalPos;
+		for (const pitch of pitches) {
+			sum += pitch.verticalPos;
 		}
-		elem.averagepitch = sum / elem.pitches.length;
-		elem.minpitch = elem.pitches[0].verticalPos;
-		elem.maxpitch = elem.pitches[elem.pitches.length - 1].verticalPos;
+		elem.averagepitch = sum / pitches.length;
+		elem.minpitch = (pitches[0] as NotePitch).verticalPos;
+		elem.maxpitch = (pitches[pitches.length - 1] as NotePitch).verticalPos;
 	}
 }
 
-function sortPitch(elem) {
+function sortPitch(pitches: NotePitch[]): void {
 	let sorted;
 	do {
 		sorted = true;
-		for (let p = 0; p < elem.pitches.length - 1; p++) {
-			if (elem.pitches[p].pitch > elem.pitches[p + 1].pitch) {
+		for (let p = 0; p < pitches.length - 1; p++) {
+			const current = pitches[p] as NotePitch;
+			const next = pitches[p + 1] as NotePitch;
+			if (current.pitch > next.pitch) {
 				sorted = false;
-				const tmp = elem.pitches[p];
-				elem.pitches[p] = elem.pitches[p + 1];
-				elem.pitches[p + 1] = tmp;
+				pitches[p] = next;
+				pitches[p + 1] = current;
 			}
 		}
 	} while (!sorted);
 }
 
-function ledgerLines(abselem, minPitch, maxPitch, isRest, symbolWidth, additionalLedgers, dir, dx, scale) {
+function ledgerLines(abselem: AbsoluteElement, minPitch: number, maxPitch: number, isRest: boolean, symbolWidth: number, additionalLedgers: number[], dir: EngraverStemDir, dx: number, scale: number): void {
 	for (let i = maxPitch; i > 11; i--) {
 		if (i % 2 === 0 && !isRest) {
 			abselem.addFixed(new RelativeElement(null, dx, (symbolWidth + 4) * scale, i, { type: "ledger" }));
@@ -972,19 +1109,19 @@ function ledgerLines(abselem, minPitch, maxPitch, isRest, symbolWidth, additiona
 		}
 	}
 
-	for (let i = 0; i < additionalLedgers.length; i++) { // PER: draw additional ledgers
+	for (const additionalLedger of additionalLedgers) { // PER: draw additional ledgers
 		let ofs = symbolWidth;
 		if (dir === 'down') ofs = -ofs;
-		abselem.addFixed(new RelativeElement(null, ofs + dx, (symbolWidth + 4) * scale, additionalLedgers[i], { type: "ledger" }));
+		abselem.addFixed(new RelativeElement(null, ofs + dx, (symbolWidth + 4) * scale, additionalLedger, { type: "ledger" }));
 	}
 }
 
-function addRestToAbsElement(abselem, elem, duration, dot, isMultiVoice, stemdir, isSingleLineStaff, durlog, voiceScale) {
-	let c;
+function addRestToAbsElement(abselem: AbsoluteElement, elem: VoiceItemNote & { rest: NoteRest }, duration: number, dot: number, isMultiVoice: boolean, stemdir: EngraverStemDir, isSingleLineStaff: boolean, durlog: number, voiceScale: number): AddedRest {
+	let c: string | undefined;
 	let restpitch = 7;
-	let noteHead;
-	let roomTaken;
-	let roomTakenRight;
+	let noteHead: RelativeElement | undefined;
+	let roomTaken: number | undefined;
+	let roomTakenRight: number | undefined;
 
 	if (isMultiVoice) {
 		if (stemdir === "down") restpitch = 3;
@@ -1026,13 +1163,14 @@ function addRestToAbsElement(abselem, elem, duration, dot, isMultiVoice, stemdir
 			elem.maxpitch = restpitch;
 			break;
 		case "multimeasure": {
-			c = chartable.rest['multi'];
+			const multi = chartable.rest['multi'] as string;
+			c = multi;
 			elem.averagepitch = restpitch;
 			elem.minpitch = restpitch;
 			elem.maxpitch = restpitch;
 			dot = 0;
-			const mmWidth = glyphs.getSymbolWidth(c);
-			abselem.addHead(new RelativeElement(c, mmWidth, mmWidth * 2, 7));
+			const mmWidth = glyphs.getSymbolWidth(multi);
+			abselem.addHead(new RelativeElement(multi, mmWidth, mmWidth * 2, 7));
 			const numMeasures = new RelativeElement("" + elem.rest.text, mmWidth, mmWidth, 16, { type: "multimeasure-text" });
 			abselem.addExtra(numMeasures);
 		}
@@ -1050,7 +1188,7 @@ function addRestToAbsElement(abselem, elem, duration, dot, isMultiVoice, stemdir
 	return { noteHead: noteHead, roomTaken: roomTaken, roomTakenRight: roomTakenRight };
 }
 
-function addIfNotExist(arr, item) {
+function addIfNotExist<T>(arr: T[], item: T): void {
 	for (let i = 0; i < arr.length; i++) {
 		if (JSON.stringify(arr[i]) === JSON.stringify(item))
 			return;

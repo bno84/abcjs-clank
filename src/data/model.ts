@@ -2,13 +2,15 @@
 // and `tune.formatting`, and what the renderer, the synth and consumers walk.
 //
 // Parts of it are filled in later than parsing: `abselem` and `staffGroup` by
-// the renderer, `midiPitches` by the synth. Those are typed loosely here until
-// the modules that own them are TypeScript.
+// the renderer, `midiPitches` by the synth. `staffGroup` is typed loosely here
+// until the renderer is TypeScript.
 //
 // Drawing also renames the `el_type` of key and meter items to "keySignature"
 // and "timeSignature", and gives the staff's own clef, key and meter an
 // `el_type`. `deline()` turns the staff's meter, key and clef objects into
 // voice items, which changes them in the original lines too.
+
+import type AbsoluteElement from '../write/creation/elements/absolute-element.ts';
 
 /** Where an element is written in the ABC string: `startChar` up to, not including, `endChar`. */
 export interface CharRange {
@@ -238,8 +240,8 @@ export interface MidiGracePitch {
 
 /** Fields the renderer adds to every voice item it draws. */
 interface RenderedItem {
-	/** The drawn element; typed when the renderer is TypeScript. */
-	abselem?: unknown;
+	/** The element drawn for it. */
+	abselem?: AbsoluteElement;
 }
 
 /** A note, chord or rest. A rest has `rest` and no `pitches`. */
@@ -252,6 +254,8 @@ export interface VoiceItemNote extends CharRange, RenderedItem {
 	gracenotes?: GraceNote[];
 	chord?: ChordSymbol[];
 	decoration?: string[];
+	/** The number of the measure, when this note starts one that is numbered. */
+	barNumber?: number;
 	lyric?: LyricSyllable[];
 	startBeam?: boolean;
 	endBeam?: boolean;
@@ -271,6 +275,10 @@ export interface VoiceItemNote extends CharRange, RenderedItem {
 	extraClass?: string;
 	midiPitches?: MidiPitch[];
 	midiGraceNotePitches?: MidiGracePitch[];
+	// Set by the engraver: the mean, lowest and highest of the staff positions of the pitches.
+	averagepitch?: number;
+	minpitch?: number;
+	maxpitch?: number;
 }
 
 export interface VoiceItemBar extends CharRange, RenderedItem {
@@ -279,6 +287,7 @@ export interface VoiceItemBar extends CharRange, RenderedItem {
 	barNumber?: number;
 	chord?: ChordSymbol[];
 	decoration?: string[];
+	positioning?: NotePositioning;
 	/** The ending numbers this bar starts, as written: `"1"`, `"2,4"`, `"1-3"`. */
 	startEnding?: string;
 	endEnding?: boolean;

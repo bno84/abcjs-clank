@@ -3,17 +3,14 @@
 import type { TempoProperties } from '../../../data/model.ts';
 import AbsoluteElement from './absolute-element.ts';
 import type { EngravedItem } from './absolute-element.ts';
+import type createNoteHead from '../create-note-head.ts';
 import RelativeElement from './relative-element.ts';
 
 /** A tempo: a tempo voice item, or the tune's tempo. The element sets its type to "tempo". */
 export type EngravedTempo = TempoProperties & EngravedItem;
 
-/**
- * createNoteHead, as the tempo element calls it: for a glyph, so it returns a
- * note head. Typed here until create-note-head is TypeScript.
- */
-export type CreateNoteHead = (abselem: AbsoluteElement, c: string, pitchelem: { verticalPos: number },
-	options: { dir: 'up'; flag: string | undefined; dot: number; scale: number }) => { notehead: RelativeElement };
+/** createNoteHead, which the engraver passes in because this module cannot import it without a cycle. */
+export type CreateNoteHead = typeof createNoteHead;
 
 class TempoElement {
 	declare type: 'TempoElement';
@@ -74,7 +71,7 @@ class TempoElement {
 
 		const ret = createNoteHead(absElem, note, { verticalPos: 0 }, // This is just temporary: we'll offset the vertical positioning when we get the actual vertical spot.
 			{ dir: "up", flag: flag, dot: dot, scale: temposcale });
-		const tempoNote = ret.notehead;
+		const tempoNote = ret.notehead as RelativeElement; // the glyph is always given, so there is a head
 		absElem.addHead(tempoNote);
 		let stem: RelativeElement;
 		if (note !== "noteheads.whole" && note !== "noteheads.dbl") {
