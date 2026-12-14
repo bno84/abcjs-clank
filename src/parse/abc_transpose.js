@@ -27,8 +27,11 @@ const newKey = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const newKeyMinor = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 
 function keySignature(multilineVars, keyName, root, acc, localTranspose) {
-	if (multilineVars.clef.type === "perc" || multilineVars.clef.type === "none")
-		return { accidentals: keyAccidentals(keyName), root: root, acc: acc };
+	if (multilineVars.clef.type === "perc" || multilineVars.clef.type === "none") {
+		const percKey = keyAccidentals(keyName);
+		if (!percKey) return multilineVars.key; // A non-standard key, such as HP, stays as it is, as below.
+		return { accidentals: percKey, root: root, acc: acc };
+	}
 	if (!localTranspose) localTranspose = 0;
 	multilineVars.localTransposeVerticalMovement = 0;
 	multilineVars.localTransposePreferFlats = false;
