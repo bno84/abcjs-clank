@@ -1,14 +1,16 @@
+// setUpperAndLowerElements: places the elements that go above and below the staves, such as chords, lyrics, dynamics and endings, and sets the height of each staff.
+
 import spacing from '../helpers/spacing.ts';
 
-var setUpperAndLowerElements = function (renderer, staffGroup) {
+function setUpperAndLowerElements(renderer, staffGroup) {
 	// Each staff already has the top and bottom set, now we see if there are elements that are always on top and bottom, and resolve their pitch.
 	// Also, get the overall height of all the staves in this group.
-	var lastStaffBottom;
-	for (var i = 0; i < staffGroup.staffs.length; i++) {
-		var staff = staffGroup.staffs[i];
+	let lastStaffBottom;
+	for (let i = 0; i < staffGroup.staffs.length; i++) {
+		const staff = staffGroup.staffs[i];
 		// the vertical order of elements that are above is: tempo, part, volume/dynamic, ending/chord, lyric
 		// the vertical order of elements that are below is: lyric, chord, volume/dynamic
-		var positionY = {
+		const positionY = {
 			tempoHeightAbove: 0,
 			partHeightAbove: 0,
 			volumeHeightAbove: 0,
@@ -55,7 +57,7 @@ var setUpperAndLowerElements = function (renderer, staffGroup) {
 		}
 		if (staff.specialY.chordHeightBelow) {
 			positionY.chordHeightBelow = staff.bottom;
-			var hgt = staff.specialY.chordHeightBelow;
+			let hgt = staff.specialY.chordHeightBelow;
 			if (staff.specialY.chordLines.below)
 				hgt *= staff.specialY.chordLines.below;
 			staff.bottom -= (hgt + margin);
@@ -73,18 +75,18 @@ var setUpperAndLowerElements = function (renderer, staffGroup) {
 		if (renderer.showDebug && renderer.showDebug.indexOf("box") >= 0)
 			staff.positionY = positionY; // This is just being stored for debugging purposes.
 
-		for (var j = 0; j < staff.voices.length; j++) {
-			var voice = staffGroup.voices[staff.voices[j]];
-			var diff = setUpperAndLowerVoiceElements(positionY, voice, renderer.spacing);
+		for (let j = 0; j < staff.voices.length; j++) {
+			const voice = staffGroup.voices[staff.voices[j]];
+			const diff = setUpperAndLowerVoiceElements(positionY, voice, renderer.spacing);
 			staff.bottom -= diff//
 		}
 		// We might need a little space in between staves if the staves haven't been pushed far enough apart by notes or extra vertical stuff.
 		// Only try to put in extra space if this isn't the top staff.
 		if (lastStaffBottom !== undefined) {
-			var thisStaffTop = staff.top - 10;
-			var forcedSpacingBetween = lastStaffBottom + thisStaffTop;
-			var minSpacingInPitches = renderer.spacing.systemStaffSeparation / spacing.STEP;
-			var addedSpace = minSpacingInPitches - forcedSpacingBetween;
+			const thisStaffTop = staff.top - 10;
+			const forcedSpacingBetween = lastStaffBottom + thisStaffTop;
+			const minSpacingInPitches = renderer.spacing.systemStaffSeparation / spacing.STEP;
+			const addedSpace = minSpacingInPitches - forcedSpacingBetween;
 			if (addedSpace > 0)
 				staff.top += addedSpace;
 		}
@@ -97,12 +99,12 @@ var setUpperAndLowerElements = function (renderer, staffGroup) {
 		//console.log("Staff Y: ",i,heightInPitches,staff.top,staff.bottom);
 	}
 	//console.log("Staff Height: ",heightInPitches,this.height);
-};
+}
 
-var margin = 1;
+const margin = 1;
 function incTop(staff, positionY, item, count) {
 	if (staff.specialY[item]) {
-		var height = staff.specialY[item];
+		let height = staff.specialY[item];
 		if (count)
 			height *= count;
 		staff.top += height + margin;
@@ -111,12 +113,12 @@ function incTop(staff, positionY, item, count) {
 }
 
 function setUpperAndLowerVoiceElements(positionY, voice, spacing) {
-	var i;
-	var abselem;
-	var diff = 0
+	let i;
+	let abselem;
+	let diff = 0
 	for (i = 0; i < voice.children.length; i++) {
 		abselem = voice.children[i];
-		var bottom = setUpperAndLowerAbsoluteElements(positionY, abselem, spacing);
+		const bottom = setUpperAndLowerAbsoluteElements(positionY, abselem, spacing);
 		if (bottom < abselem.bottom) {
 			// We're moving things down so tell the staff that it needs to be taller
 			diff = abselem.bottom - bottom
@@ -136,14 +138,15 @@ function setUpperAndLowerVoiceElements(positionY, voice, spacing) {
 			case 'EndingElem':
 				setUpperAndLowerEndingElements(positionY, abselem);
 				break;
-			case 'TieElem':
+			case 'TieElem': {
 				// If a tie element is the highest or lowest thing then space might need to make room for it.
-				var yBounds = abselem.getYBounds()
+				const yBounds = abselem.getYBounds()
 				voice.staff.top = Math.max(voice.staff.top, yBounds[0])
 				voice.staff.top = Math.max(voice.staff.top, yBounds[1])
 				voice.staff.bottom = Math.min(voice.staff.bottom, yBounds[0])
 				voice.staff.bottom = Math.min(voice.staff.bottom, yBounds[1])
 				break;
+			}
 		}
 	}
 	return diff
@@ -154,11 +157,11 @@ function setUpperAndLowerVoiceElements(positionY, voice, spacing) {
 // hash with the vertical placement (in pitch units) for each type.
 // TODO-PER: I think this needs to be separated by "above" and "below". How do we know that for dynamics at the point where they are being defined, though? We need a pass through all the relative elements to set "above" and "below".
 function setUpperAndLowerAbsoluteElements(specialYResolved, element, spacing) {
-	var bottom = element.bottom
+	let bottom = element.bottom
 	// specialYResolved contains the actual pitch for each of the classes of elements.
-	for (var i = 0; i < element.children.length; i++) {
-		var child = element.children[i];
-		for (var key in element.specialY) { // for each class of element that needs to be placed vertically
+	for (let i = 0; i < element.children.length; i++) {
+		const child = element.children[i];
+		for (const key in element.specialY) { // for each class of element that needs to be placed vertically
 			if (Object.hasOwn(element.specialY, key)) {
 				if (child[key]) { // If this relative element has defined a height for this class of element
 					child.pitch = specialYResolved[key];
@@ -206,11 +209,11 @@ function setUpperAndLowerTempoElement(positionY, element) {
 	element.top = positionY.tempoHeightAbove;
 	element.bottom = positionY.tempoHeightAbove;
 	if (element.note) {
-		var tempoPitch = element.pitch - element.totalHeightInPitches + 1; // The pitch we receive is the top of the allotted area: change that to practically the bottom.
+		const tempoPitch = element.pitch - element.totalHeightInPitches + 1; // The pitch we receive is the top of the allotted area: change that to practically the bottom.
 		element.note.top = tempoPitch;
 		element.note.bottom = tempoPitch;
-		for (var i = 0; i < element.note.children.length; i++) {
-			var child = element.note.children[i];
+		for (let i = 0; i < element.note.children.length; i++) {
+			const child = element.note.children[i];
 			child.top += tempoPitch;
 			child.bottom += tempoPitch;
 			child.pitch += tempoPitch;

@@ -1,10 +1,12 @@
+// layoutTriplet: places the number and the bracket of a triplet.
+
 import getBarYAt from './get-bar-y-at.js';
 
 function layoutTriplet(element) {
 	// TODO end and beginning of line (PER: P.S. I'm not sure this can happen: I think the parser will always specify both the start and end points.)
 	if (element.anchor1 && element.anchor2) {
 		element.hasBeam = !!element.anchor1.parent.beam && element.anchor1.parent.beam === element.anchor2.parent.beam;
-		var beam = element.anchor1.parent.beam;
+		const beam = element.anchor1.parent.beam;
 		// if hasBeam is true, then the first and last element in the triplet have the same beam.
 		// We also need to check if the beam doesn't contain other notes so that `(3 dcdcc` will do a bracket.
 		if (element.hasBeam && (beam.elems[0] !== element.anchor1.parent || beam.elems[beam.elems.length - 1] !== element.anchor2.parent))
@@ -12,7 +14,7 @@ function layoutTriplet(element) {
 
 		if (element.hasBeam) {
 			// If there is a beam then we don't need to draw anything except the text. The beam could either be above or below.
-			var left = isAbove(beam) ? element.anchor1.x + element.anchor1.w : element.anchor1.x;
+			const left = isAbove(beam) ? element.anchor1.x + element.anchor1.w : element.anchor1.x;
 			element.yTextPos = heightAtMidpoint(left, element.anchor2.x, beam);
 			element.yTextPos += isAbove(beam) ? 3 : -2; // This creates some space between the beam and the number.
 			element.xTextPos = xAtMidpoint(left, element.anchor2.x);
@@ -28,7 +30,7 @@ function layoutTriplet(element) {
 			// Below: The bracket is never higher than the 'C' line, and is 4 pitches below.
 
 			// To decide if the bracket goes above or below, go in the direction of the most stems. If there are the same number it will put the bracket above.
-			var up = stemDirectionUp(element)
+			const up = stemDirectionUp(element)
 			element.up = up
 			element.startNote = up ? Math.max(element.anchor1.parent.top, 9) + 4 : Math.min(element.anchor1.parent.bottom, 0) - 2
 			element.endNote = up ? Math.max(element.anchor2.parent.top, 9) + 4 : Math.min(element.anchor2.parent.bottom, 0) - 2
@@ -40,8 +42,8 @@ function layoutTriplet(element) {
 				element.endNote = element.startNote;
 			if (up) {
 				// See if the middle note is really high.
-				var max = 0;
-				for (var i = 0; i < element.middleElems.length; i++) {
+				let max = 0;
+				for (let i = 0; i < element.middleElems.length; i++) {
 					max = Math.max(max, element.middleElems[i].top);
 				}
 				max += 4;
@@ -51,8 +53,8 @@ function layoutTriplet(element) {
 				}
 			} else {
 				// See if the middle note is really low.
-				var min = 0;
-				for (i = 0; i < element.middleElems.length; i++) {
+				let min = 0;
+				for (let i = 0; i < element.middleElems.length; i++) {
 					min = Math.min(min, element.middleElems[i].bottom-element.middleElems[i].height);
 				}
 				min -= 3;
@@ -86,8 +88,8 @@ function isAbove(beam) {
 }
 
 function stemDirectionUp(element) {
-	var up = 0
-	var down = 0
+	let up = 0
+	let down = 0
 	if (element.anchor1) {
 		if (element.anchor1.stemDir === 'up') up++
 		if (element.anchor1.stemDir === 'down') down++
@@ -97,8 +99,8 @@ function stemDirectionUp(element) {
 		if (element.anchor2.stemDir === 'down') down++
 	}
 	if (element.middleElems) {
-		for (var i = 0; i < element.middleElems.length; i++) {
-			var elem = element.middleElems[i]
+		for (let i = 0; i < element.middleElems.length; i++) {
+			const elem = element.middleElems[i]
 			if (elem.stemDir === 'up') up++
 			if (elem.stemDir === 'down') down++
 		}
@@ -111,7 +113,7 @@ function heightAtMidpoint(startX, endX, beam) {
 	if (beam.beams.length === 0)
 		return 0;
 	beam = beam.beams[0];
-	var midPoint = startX + (endX - startX) / 2;
+	const midPoint = startX + (endX - startX) / 2;
 	return getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, midPoint);
 }
 

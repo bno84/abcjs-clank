@@ -1,34 +1,36 @@
+// layoutBeam: works out where the beams of a beamed group go, including the extra beams of 16th notes and shorter, and adds the stems to the notes.
+
 import RelativeElement from '../creation/elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import getBarYAt from './get-bar-y-at.js';
 
-var layoutBeam = function (beam) {
+function layoutBeam(beam) {
 	if (beam.elems.length === 0 || beam.allrests) return;
 
-	var dy = calcDy(beam.stemsUp, beam.isgrace); // This is the width of the beam line.
+	const dy = calcDy(beam.stemsUp, beam.isgrace); // This is the width of the beam line.
 
 	// create the main beam
-	var firstElement = beam.elems[0];
-	var lastElement = beam.elems[beam.elems.length - 1];
-	var minStemHeight = 0; // The following is to leave space for "!///!" marks.
-	var referencePitch = beam.stemsUp ? firstElement.abcelem.maxpitch : firstElement.abcelem.minpitch;
+	const firstElement = beam.elems[0];
+	const lastElement = beam.elems[beam.elems.length - 1];
+	let minStemHeight = 0; // The following is to leave space for "!///!" marks.
+	const referencePitch = beam.stemsUp ? firstElement.abcelem.maxpitch : firstElement.abcelem.minpitch;
 	minStemHeight = minStem(firstElement, beam.stemsUp, referencePitch, minStemHeight);
 	minStemHeight = minStem(lastElement, beam.stemsUp, referencePitch, minStemHeight);
 	minStemHeight = Math.max(beam.stemHeight, minStemHeight + 3); // TODO-PER: The 3 is the width of a 16th beam. The actual height of the beam should be used instead.
-	var yPos = calcYPos(beam.average, beam.elems.length, minStemHeight, beam.stemsUp, firstElement.abcelem.averagepitch, lastElement.abcelem.averagepitch, beam.isflat, beam.min, beam.max, beam.isgrace);
-	var xPos = calcXPos(beam.stemsUp, firstElement, lastElement);
+	const yPos = calcYPos(beam.average, beam.elems.length, minStemHeight, beam.stemsUp, firstElement.abcelem.averagepitch, lastElement.abcelem.averagepitch, beam.isflat, beam.min, beam.max, beam.isgrace);
+	const xPos = calcXPos(beam.stemsUp, firstElement, lastElement);
 	beam.addBeam({ startX: xPos[0], endX: xPos[1], startY: yPos[0], endY: yPos[1], dy: dy });
 
 	// create the rest of the beams (in the case of 1/16th notes, etc.
-	var beams = createAdditionalBeams(beam.elems, beam.stemsUp, beam.beams[0], beam.isgrace, dy);
-	for (var i = 0; i < beams.length; i++)
+	const beams = createAdditionalBeams(beam.elems, beam.stemsUp, beam.beams[0], beam.isgrace, dy);
+	for (let i = 0; i < beams.length; i++)
 		beam.addBeam(beams[i]);
 
 	// Now that the main beam is defined, we know how tall the stems should be, so create them and attach them to the original notes.
 	createStems(beam.elems, beam.stemsUp, beam.beams[0], dy, beam.mainNote);
-};
+}
 
-var getDurlog = function (duration) {
+function getDurlog(duration) {
 	// TODO-PER: This is a hack to prevent a Chrome lockup. Duration should have been defined already,
 	// but there's definitely a case where it isn't. [Probably something to do with triplets.]
 	if (duration === undefined) {
@@ -36,7 +38,7 @@ var getDurlog = function (duration) {
 	}
 	//        console.log("getDurlog: " + duration);
 	return Math.floor(Math.log(duration) / Math.log(2));
-};
+}
 
 //
 // private functions
@@ -44,8 +46,8 @@ var getDurlog = function (duration) {
 function minStem(element, stemsUp, referencePitch, minStemHeight) {
 	if (!element.children)
 		return minStemHeight;
-	for (var i = 0; i < element.children.length; i++) {
-		var elem = element.children[i];
+	for (let i = 0; i < element.children.length; i++) {
+		const elem = element.children[i];
 		if (stemsUp && elem.top !== undefined && elem.c === "flags.ugrace")
 			minStemHeight = Math.max(minStemHeight, elem.top - referencePitch);
 		else if (!stemsUp && elem.bottom !== undefined && elem.c === "flags.ugrace")
@@ -57,8 +59,8 @@ function minStem(element, stemsUp, referencePitch, minStemHeight) {
 function calcSlant(leftAveragePitch, rightAveragePitch, numStems, isFlat) {
 	if (isFlat)
 		return 0;
-	var slant = leftAveragePitch - rightAveragePitch;
-	var maxSlant = numStems / 2;
+	let slant = leftAveragePitch - rightAveragePitch;
+	const maxSlant = numStems / 2;
 
 	if (slant > maxSlant) slant = maxSlant;
 	if (slant < -maxSlant) slant = -maxSlant;
@@ -66,29 +68,29 @@ function calcSlant(leftAveragePitch, rightAveragePitch, numStems, isFlat) {
 }
 
 function calcDy(asc, isGrace) {
-	var dy = (asc) ? spacing.STEP : -spacing.STEP;
+	let dy = (asc) ? spacing.STEP : -spacing.STEP;
 	if (isGrace) dy = dy * 0.4;
 	return dy;
 }
 
 function calcXPos(asc, firstElement, lastElement) {
-	var starthead = firstElement.heads[asc ? 0 : firstElement.heads.length - 1];
-	var endhead = lastElement.heads[asc ? 0 : lastElement.heads.length - 1];
-	var startX = starthead.x;
+	const starthead = firstElement.heads[asc ? 0 : firstElement.heads.length - 1];
+	const endhead = lastElement.heads[asc ? 0 : lastElement.heads.length - 1];
+	let startX = starthead.x;
 	if (asc) startX += starthead.w - 0.6;
-	var endX = endhead.x;
+	let endX = endhead.x;
 	endX += (asc) ? endhead.w : 0.6;
 	return [startX, endX];
 }
 
 function calcYPos(average, numElements, stemHeight, asc, firstAveragePitch, lastAveragePitch, isFlat, minPitch, maxPitch, isGrace) {
-	var barpos = stemHeight - 2; // (isGrace)? 5:7;
-	var barminpos = stemHeight - 2;
-	var pos = Math.round(asc ? Math.max(average + barpos, maxPitch + barminpos) : Math.min(average - barpos, minPitch - barminpos));
+	const barpos = stemHeight - 2; // (isGrace)? 5:7;
+	const barminpos = stemHeight - 2;
+	const pos = Math.round(asc ? Math.max(average + barpos, maxPitch + barminpos) : Math.min(average - barpos, minPitch - barminpos));
 
-	var slant = calcSlant(firstAveragePitch, lastAveragePitch, numElements, isFlat);
-	var startY = pos + Math.floor(slant / 2);
-	var endY = pos + Math.floor(-slant / 2);
+	const slant = calcSlant(firstAveragePitch, lastAveragePitch, numElements, isFlat);
+	let startY = pos + Math.floor(slant / 2);
+	let endY = pos + Math.floor(-slant / 2);
 
 	// If the notes are too high or too low, make the beam go down to the middle
 	if (!isGrace) {
@@ -105,22 +107,22 @@ function calcYPos(average, numElements, stemHeight, asc, firstAveragePitch, last
 }
 
 function createStems(elems, asc, beam, dy, mainNote) {
-	for (var i = 0; i < elems.length; i++) {
-		var elem = elems[i];
+	for (let i = 0; i < elems.length; i++) {
+		const elem = elems[i];
 		if (elem.abcelem.rest)
 			continue;
 		// TODO-PER: This is odd. If it is a regular beam then elems is an array of AbsoluteElements, if it is a grace beam then it is an array of objects , so we directly attach the element to the parent. We tell it if is a grace note because they are passed in as a generic object instead of an AbsoluteElement.
-		var isGrace = elem.addExtra ? false : true;
-		var parent = isGrace ? mainNote : elem;
-		var furthestHead = elem.heads[(asc) ? 0 : elem.heads.length - 1];
-		var ovalDelta = 1 / 5;//(isGrace)?1/3:1/5;
-		var pitch = furthestHead.pitch + ((asc) ? ovalDelta : -ovalDelta);
-		var dx = asc ? furthestHead.w : 0; // down-pointing stems start on the left side of the note, up-pointing stems start on the right side, so we offset by the note width.
+		const isGrace = elem.addExtra ? false : true;
+		const parent = isGrace ? mainNote : elem;
+		const furthestHead = elem.heads[(asc) ? 0 : elem.heads.length - 1];
+		const ovalDelta = 1 / 5;//(isGrace)?1/3:1/5;
+		let pitch = furthestHead.pitch + ((asc) ? ovalDelta : -ovalDelta);
+		let dx = asc ? furthestHead.w : 0; // down-pointing stems start on the left side of the note, up-pointing stems start on the right side, so we offset by the note width.
 		if (!isGrace)
 			dx += furthestHead.dx;
-		var x = furthestHead.x + dx; // this is now the actual x location in pixels.
-		var bary = getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, x);
-		var lineWidth = (asc) ? -0.6 : 0.6;
+		const x = furthestHead.x + dx; // this is now the actual x location in pixels.
+		let bary = getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, x);
+		const lineWidth = (asc) ? -0.6 : 0.6;
 		if (!asc)
 			bary -= (dy / 2) / spacing.STEP;	// TODO-PER: This is just a fudge factor so the down-pointing stems don't overlap.
 		if (isGrace)
@@ -132,7 +134,7 @@ function createStems(elems, asc, beam, dy, mainNote) {
 			else
 				pitch -= 1;
 		}
-		var stem = new RelativeElement(null, dx, 0, pitch, {
+		const stem = new RelativeElement(null, dx, 0, pitch, {
 			"type": "stem",
 			"pitch2": bary,
 			linewidth: lineWidth
@@ -146,7 +148,7 @@ function createStems(elems, asc, beam, dy, mainNote) {
 
 // Helper function to find the next non-rest element in the array
 function findNextNonRest(elems, startIndex) {
-	for (var k = startIndex + 1; k < elems.length; k++) {
+	for (let k = startIndex + 1; k < elems.length; k++) {
 		if (!elems[k].abcelem.rest) {
 			return k;
 		}
@@ -156,7 +158,7 @@ function findNextNonRest(elems, startIndex) {
 
 // Helper function to find the previous non-rest element in the array
 function findPrevNonRest(elems, startIndex) {
-	for (var k = startIndex - 1; k >= 0; k--) {
+	for (let k = startIndex - 1; k >= 0; k--) {
 		if (!elems[k].abcelem.rest) {
 			return k;
 		}
@@ -165,22 +167,22 @@ function findPrevNonRest(elems, startIndex) {
 }
 
 function createAdditionalBeams(elems, asc, beam, isGrace, dy) {
-	var beams = [];
-	var auxBeams = [];  // auxbeam will be {x, y, durlog, single} auxbeam[0] should match with durlog=-4 (16th) (j=-4-durlog)
-	for (var i = 0; i < elems.length; i++) {
-		var elem = elems[i];
+	const beams = [];
+	let auxBeams = [];  // auxbeam will be {x, y, durlog, single} auxbeam[0] should match with durlog=-4 (16th) (j=-4-durlog)
+	for (let i = 0; i < elems.length; i++) {
+		const elem = elems[i];
 		if (elem.abcelem.rest)
 			continue;
-		var furthestHead = elem.heads[(asc) ? 0 : elem.heads.length - 1];
-		var x = furthestHead.x + ((asc) ? furthestHead.w : 0);
-		var bary = getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, x);
+		const furthestHead = elem.heads[(asc) ? 0 : elem.heads.length - 1];
+		const x = furthestHead.x + ((asc) ? furthestHead.w : 0);
+		const bary = getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, x);
 
-		var sy = (asc) ? -1.5 : 1.5;
+		let sy = (asc) ? -1.5 : 1.5;
 		if (isGrace) sy = sy * 2 / 3; // This makes the second beam on grace notes closer to the first one.
-		var duration = elem.abcelem.duration; // get the duration via abcelem because of triplets
+		let duration = elem.abcelem.duration; // get the duration via abcelem because of triplets
 		if (duration === 0) duration = 0.25; // if this is stemless, then we use quarter note as the duration.
-		for (var durlog = getDurlog(duration); durlog < -3; durlog++) {
-			var index = -4 - durlog;
+		for (let durlog = getDurlog(duration); durlog < -3; durlog++) {
+			const index = -4 - durlog;
 			if (auxBeams[index]) {
 				auxBeams[index].single = false;
 			} else {
@@ -196,7 +198,7 @@ function createAdditionalBeams(elems, asc, beam, isGrace, dy) {
 				while (prevElemIndex >= 0 && elems[prevElemIndex].type === 'rest')
 					prevElemIndex--
 
-				var xPos = calcXPos(asc, elems[prevElemIndex], elem);
+				const xPos = calcXPos(asc, elems[prevElemIndex], elem);
 				if (auxBeams[index].split[auxBeams[index].split.length - 1] >= xPos[0]) {
 					// the reduction in beams leaves a note unattached so create a small flag for it.
 					xPos[0] += elem.w;
@@ -206,20 +208,20 @@ function createAdditionalBeams(elems, asc, beam, isGrace, dy) {
 			}
 		}
 
-		for (var j = auxBeams.length - 1; j >= 0; j--) {
+		for (let j = auxBeams.length - 1; j >= 0; j--) {
 			// Find the next non-rest element to check if we should end the beam
-			var nextNonRestIndex = findNextNonRest(elems, i);
-			var shouldEndBeam = (nextNonRestIndex === -1) ||
+			const nextNonRestIndex = findNextNonRest(elems, i);
+			const shouldEndBeam = (nextNonRestIndex === -1) ||
 				(nextNonRestIndex < elems.length && getDurlog(elems[nextNonRestIndex].abcelem.duration) > (-j - 4));
 
 			if (shouldEndBeam) {
-				var auxBeamEndX = x;
-				var auxBeamEndY = bary + sy * (j + 1);
+				let auxBeamEndX = x;
+				let auxBeamEndY = bary + sy * (j + 1);
 
 				if (auxBeams[j].single) {
-					var prevNonRestIndex = findPrevNonRest(elems, i);
-					var isFirstNote = (prevNonRestIndex === -1);
-					var isLastNote = (nextNonRestIndex === -1);
+					const prevNonRestIndex = findPrevNonRest(elems, i);
+					const isFirstNote = (prevNonRestIndex === -1);
+					const isLastNote = (nextNonRestIndex === -1);
 
 					if (isFirstNote) {
 						// This is the first note in the group, always draw the beam to the right
@@ -229,8 +231,8 @@ function createAdditionalBeams(elems, asc, beam, isGrace, dy) {
 						auxBeamEndX = x - 5;
 					} else {
 						// This is a middle note, check the note durations of the notes to the left and right (skipping rests)
-						var prevDuration = elems[prevNonRestIndex].abcelem.duration;
-						var nextDuration = elems[nextNonRestIndex].abcelem.duration;
+						const prevDuration = elems[prevNonRestIndex].abcelem.duration;
+						const nextDuration = elems[nextNonRestIndex].abcelem.duration;
 						if (prevDuration === nextDuration) {
 							// The notes on either side are the same duration, alternate which side the beam goes to
 							auxBeamEndX = i%2 === 0 ? x + 5 : x - 5;
@@ -241,9 +243,9 @@ function createAdditionalBeams(elems, asc, beam, isGrace, dy) {
 					}
 					auxBeamEndY = getBarYAt(beam.startX, beam.startY, beam.endX, beam.endY, auxBeamEndX) + sy * (j + 1);
 				}
-				var b = { startX: auxBeams[j].x, endX: auxBeamEndX, startY: auxBeams[j].y, endY: auxBeamEndY, dy: dy }
+				const b = { startX: auxBeams[j].x, endX: auxBeamEndX, startY: auxBeams[j].y, endY: auxBeamEndY, dy: dy }
 				if (auxBeams[j].split !== undefined) {
-					var split = auxBeams[j].split;
+					const split = auxBeams[j].split;
 					if (b.endX <= split[split.length - 1]) {
 						// the reduction in beams leaves the last note by itself, so create a little flag for it
 						split[split.length - 1] -= elem.w;

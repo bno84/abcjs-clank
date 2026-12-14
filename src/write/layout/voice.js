@@ -1,14 +1,16 @@
+// layoutVoice: lays out the beams, the triplets and the chords of a voice.
+
 import layoutBeam from './beam.js';
 import getBarYAt from './get-bar-y-at.js';
 import layoutTriplet from './triplet.js';
 
-var layoutVoice = function (voice) {
-	for (var i = 0; i < voice.beams.length; i++) {
+function layoutVoice(voice) {
+	for (let i = 0; i < voice.beams.length; i++) {
 		if (voice.beams[i].type === 'BeamElem') {
 			layoutBeam(voice.beams[i]);
 			moveDecorations(voice.beams[i]);
 			// The above will change the top and bottom of the abselem children, so see if we need to expand our range.
-			for (var j = 0; j < voice.beams[i].elems.length; j++) {
+			for (let j = 0; j < voice.beams[i].elems.length; j++) {
 				voice.adjustRange(voice.beams[i].elems[j]);
 			}
 		}
@@ -16,8 +18,8 @@ var layoutVoice = function (voice) {
 	voice.staff.specialY.chordLines = setLaneForChord(voice.children);
 
 	// Now we can layout the triplets
-	for (i = 0; i < voice.otherchildren.length; i++) {
-		var child = voice.otherchildren[i];
+	for (let i = 0; i < voice.otherchildren.length; i++) {
+		const child = voice.otherchildren[i];
 		if (child.type === 'TripletElem') {
 			layoutTriplet(child);
 			voice.adjustRange(child);
@@ -25,20 +27,20 @@ var layoutVoice = function (voice) {
 	}
 	voice.staff.top = Math.max(voice.staff.top, voice.top);
 	voice.staff.bottom = Math.min(voice.staff.bottom, voice.bottom);
-};
+}
 
 function moveDecorations(beam) {
-	var padding = 1.5; // This is the vertical padding between elements, in pitches.
-	for (var ch = 0; ch < beam.elems.length; ch++) {
-		var child = beam.elems[ch];
+	const padding = 1.5; // This is the vertical padding between elements, in pitches.
+	for (let ch = 0; ch < beam.elems.length; ch++) {
+		const child = beam.elems[ch];
 		if (child.top) {
 			// We now know where the ornaments should have been placed, so move them if they would overlap.
-			var top = yAtNote(child, beam);
-			for (var i = 0; i < child.children.length; i++) {
-				var el = child.children[i];
+			let top = yAtNote(child, beam);
+			for (let i = 0; i < child.children.length; i++) {
+				const el = child.children[i];
 				if (el.klass === 'ornament' && el.position !== 'below') {
 					if (el.bottom - padding < top) {
-						var distance = top - el.bottom + padding; // Find the distance that it needs to move and add a little margin so the element doesn't touch the beam.
+						const distance = top - el.bottom + padding; // Find the distance that it needs to move and add a little margin so the element doesn't touch the beam.
 						el.bottom += distance;
 						el.top += distance;
 						el.pitch += distance;
@@ -53,10 +55,10 @@ function moveDecorations(beam) {
 function placeInLane(rightMost, relElem) {
 	// These items are centered so figure the coordinates accordingly.
 	// The font reports some extra space so the margin is built in.
-	var xCoords = relElem.getChordDim();
+	const xCoords = relElem.getChordDim();
 	if (xCoords) {
-		for (var i = 0; i < rightMost.length; i++) {
-			var fits = rightMost[i] < xCoords.left;
+		for (let i = 0; i < rightMost.length; i++) {
+			const fits = rightMost[i] < xCoords.left;
 			if (fits) {
 				if (i > 0)
 					relElem.putChordInLane(i);
@@ -78,11 +80,11 @@ function setLaneForChord(absElems) {
 	// 4) use as many lanes as is necessary to get everything to not touch.
 	// 5) leave a margin between items, so use another lane if the chords would have less than a character's width.
 	// 6) if the chord only has one character, allow it to be closer than if the chord has more than one character.
-	var rightMostAbove = [0];
-	var rightMostBelow = [0];
-	var i;
-	var j;
-	var relElem;
+	const rightMostAbove = [0];
+	const rightMostBelow = [0];
+	let i;
+	let j;
+	let relElem;
 	for (i = 0; i < absElems.length; i++) {
 		for (j = 0; j < absElems[i].children.length; j++) {
 			relElem = absElems[i].children[j];
@@ -105,9 +107,9 @@ function setLaneForChord(absElems) {
 }
 
 function setLane(absElems, numLanesAbove, numLanesBelow) {
-	for (var i = 0; i < absElems.length; i++) {
-		for (var j = 0; j < absElems[i].children.length; j++) {
-			var relElem = absElems[i].children[j];
+	for (let i = 0; i < absElems.length; i++) {
+		for (let j = 0; j < absElems[i].children.length; j++) {
+			const relElem = absElems[i].children[j];
 			if (relElem.chordHeightAbove) {
 				relElem.invertLane(numLanesAbove);
 			}

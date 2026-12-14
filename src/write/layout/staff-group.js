@@ -1,14 +1,16 @@
+// layoutStaffGroup: lays out the elements of the voices of one line from left to right, so that elements that happen at the same time line up.
+
 import layoutVoiceElements from './voice-elements.js';
 
 function checkLastBarX(voices) {
-	var maxX = 0;
-	for (var i = 0; i < voices.length; i++) {
-		var curVoice = voices[i];
+	let maxX = 0;
+	for (let i = 0; i < voices.length; i++) {
+		const curVoice = voices[i];
 		if (curVoice.children.length > 0) {
-			var lastChild = curVoice.children.length - 1;
-			var maxChild = curVoice.children[lastChild];
+			const lastChild = curVoice.children.length - 1;
+			const maxChild = curVoice.children[lastChild];
 			if (maxChild.abcelem.el_type === 'bar') {
-				var barX = maxChild.children[0].x;
+				const barX = maxChild.children[0].x;
 				if (barX > maxX) {
 					maxX = barX;
 				} else {
@@ -19,22 +21,22 @@ function checkLastBarX(voices) {
 	}
 }
 
-var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdge) {
-	var epsilon = 0.0000001; // Fudging for inexactness of floating point math.
-	var spacingunits = 0; // number of times we will have ended up using the spacing distance (as opposed to fixed width distances)
-	var minspace = 1000; // a big number to start off with - used to find out what the smallest space between two notes is -- GD 2014.1.7
+function layoutStaffGroup(spacing, minPadding, debug, staffGroup, leftEdge) {
+	const epsilon = 0.0000001; // Fudging for inexactness of floating point math.
+	let spacingunits = 0; // number of times we will have ended up using the spacing distance (as opposed to fixed width distances)
+	let minspace = 1000; // a big number to start off with - used to find out what the smallest space between two notes is -- GD 2014.1.7
 
-	var x = leftEdge;
+	let x = leftEdge;
 	staffGroup.startx = x;
-	var i;
+	let i;
 
-	var currentduration;
+	let currentduration;
 	if (debug) console.log("init layout", spacing);
 	for (i = 0; i < staffGroup.voices.length; i++) {
 		layoutVoiceElements.beginLayout(x, staffGroup.voices[i]);
 	}
 
-	var spacingunit = 0; // number of spacingunits coming from the previously laid out element to this one
+	let spacingunit = 0; // number of spacingunits coming from the previously laid out element to this one
 	while (!finished(staffGroup.voices)) {
 		// find first duration level to be laid out among candidates across voices
 		currentduration = null; // candidate smallest duration level
@@ -45,10 +47,10 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 
 
 		// isolate voices at current duration level
-		var currentvoices = [];
-		var othervoices = [];
+		const currentvoices = [];
+		const othervoices = [];
 		for (i = 0; i < staffGroup.voices.length; i++) {
-			var durationIndex = getDurationIndex(staffGroup.voices[i]);
+			const durationIndex = getDurationIndex(staffGroup.voices[i]);
 			// PER: Because of the inexactness of JS floating point math, we just get close.
 			if (durationIndex - currentduration > epsilon) {
 				othervoices.push(staffGroup.voices[i]);
@@ -61,7 +63,7 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 
 		// among the current duration level find the one which needs starting furthest right
 		spacingunit = 0; // number of spacingunits coming from the previously laid out element to this one
-		var spacingduration = 0;
+		let spacingduration = 0;
 		for (i = 0; i < currentvoices.length; i++) {
 			//console.log("greatest spacing unit", x, layoutVoiceElements.getNextX(currentvoices[i]), layoutVoiceElements.getSpacingUnits(currentvoices[i]), currentvoices[i].spacingduration);
 			if (layoutVoiceElements.getNextX(currentvoices[i]) > x) {
@@ -74,19 +76,19 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 		minspace = Math.min(minspace, spacingunit);
 		if (debug) console.log("currentduration: ", currentduration, spacingunits, minspace);
 
-		var lastTopVoice = undefined;
+		let lastTopVoice = undefined;
 		for (i = 0; i < currentvoices.length; i++) {
-			var v = currentvoices[i];
+			const v = currentvoices[i];
 			if (v.voicenumber === 0)
 				lastTopVoice = i;
-			var topVoice = (lastTopVoice !== undefined && currentvoices[lastTopVoice].voicenumber !== v.voicenumber) ? currentvoices[lastTopVoice] : undefined;
+			let topVoice = (lastTopVoice !== undefined && currentvoices[lastTopVoice].voicenumber !== v.voicenumber) ? currentvoices[lastTopVoice] : undefined;
 			if (!isSameStaff(v, topVoice))
 				topVoice = undefined;
-			var voicechildx = layoutVoiceElements.layoutOneItem(x, spacing, v, minPadding, topVoice);
-			var dx = voicechildx - x;
+			const voicechildx = layoutVoiceElements.layoutOneItem(x, spacing, v, minPadding, topVoice);
+			const dx = voicechildx - x;
 			if (dx > 0) {
 				x = voicechildx; //update x
-				for (var j = 0; j < i; j++) { // shift over all previously laid out elements
+				for (let j = 0; j < i; j++) { // shift over all previously laid out elements
 					layoutVoiceElements.shiftRight(dx, currentvoices[j]);
 				}
 			}
@@ -100,7 +102,7 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 
 		// update indexes of currently laid out elems
 		for (i = 0; i < currentvoices.length; i++) {
-			var voice = currentvoices[i];
+			const voice = currentvoices[i];
 			layoutVoiceElements.updateIndices(voice);
 		}
 	} // finished laying out
@@ -121,11 +123,11 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 	staffGroup.setWidth(x);
 
 	return { spacingUnits: spacingunits, minSpace: minspace };
-};
+}
 
 
 function finished(voices) {
-	for (var i = 0; i < voices.length; i++) {
+	for (let i = 0; i < voices.length; i++) {
 		if (!layoutVoiceElements.layoutEnded(voices[i])) return false;
 	}
 	return true;

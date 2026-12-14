@@ -1,10 +1,12 @@
+// getLeftEdgeOfStaff: the x where the staff starts, after the room for the voice names and the braces. It also places the braces.
+
 function getLeftEdgeOfStaff(renderer, getTextSize, voices, brace, bracket) {
-	var x = renderer.padding.left;
+	let x = renderer.padding.left;
 
 	// find out how much space will be taken up by voice headers
-	var voiceheaderw = 0;
-	var i;
-	var size;
+	let voiceheaderw = 0;
+	let i;
+	let size;
 	for (i = 0; i < voices.length; i++) {
 		if (voices[i].header) {
 			size = getTextSize.calc(voices[i].header, 'voicefont', '');
@@ -16,12 +18,12 @@ function getLeftEdgeOfStaff(renderer, getTextSize, voices, brace, bracket) {
 
 	if (voiceheaderw) {
 		// Give enough spacing to the right - we use the width of an A for the amount of spacing.
-		var sizeW = getTextSize.calc("A", 'voicefont', '');
+		const sizeW = getTextSize.calc("A", 'voicefont', '');
 		voiceheaderw += sizeW.width;
 	}
 	x += voiceheaderw;
 
-	var ofs = 0;
+	let ofs = 0;
 	ofs = setBraceLocation(brace, x, ofs);
 	ofs = setBraceLocation(bracket, x, ofs);
 	return x + ofs;
@@ -29,9 +31,9 @@ function getLeftEdgeOfStaff(renderer, getTextSize, voices, brace, bracket) {
 
 function addBraceSize(voiceheaderw, brace, getTextSize) {
 	if (brace) {
-		for (var i = 0; i < brace.length; i++) {
+		for (let i = 0; i < brace.length; i++) {
 			if (brace[i].header) {
-				var size = getTextSize.calc(brace[i].header, 'voicefont', '');
+				const size = getTextSize.calc(brace[i].header, 'voicefont', '');
 				voiceheaderw = Math.max(voiceheaderw, size.width);
 			}
 		}
@@ -41,7 +43,7 @@ function addBraceSize(voiceheaderw, brace, getTextSize) {
 
 function setBraceLocation(brace, x, ofs) {
 	if (brace) {
-		for (var i = 0; i < brace.length; i++) {
+		for (let i = 0; i < brace.length; i++) {
 			setLocation(x, brace[i]);
 			ofs = Math.max(ofs, brace[i].getWidth());
 		}
