@@ -11,67 +11,21 @@ import chordGrid from './chord-grid.ts';
 import Tune from '../data/abc_tune.ts';
 import TuneBuilder from './tune-builder.ts';
 
-var Parse = function() {
-	"use strict";
-	var tune = new Tune();
-	var tuneBuilder = new TuneBuilder(tune);
-	var tokenizer;
-	var wordsContinuation = '';
-	var symbolContinuation = '';
+function addPositioning(el, type, value) {
+	if (!el.positioning) el.positioning = {};
+	el.positioning[type] = value;
+}
 
-	this.getTune = function() {
-		var t = {
-			formatting: tune.formatting,
-			lines: tune.lines,
-			media: tune.media,
-			metaText: tune.metaText,
-			metaTextInfo: tune.metaTextInfo,
-			version: tune.version,
+function addFont(el, type, value) {
+	if (!el.fonts) el.fonts = {};
+	el.fonts[type] = value;
+}
 
-			addElementToEvents: tune.addElementToEvents,
-			addUsefulCallbackInfo: tune.addUsefulCallbackInfo,
-			getTotalTime: tune.getTotalTime,
-			getTotalBeats: tune.getTotalBeats,
-			getBarLength: tune.getBarLength,
-			getBeatLength: tune.getBeatLength,
-			getBeatsPerMeasure: tune.getBeatsPerMeasure,
-			getBpm: tune.getBpm,
-			getMeter: tune.getMeter,
-			getMeterFraction: tune.getMeterFraction,
-			getPickupLength: tune.getPickupLength,
-			getKeySignature: tune.getKeySignature,
-			getElementFromChar: tune.getElementFromChar,
-			makeVoicesArray: tune.makeVoicesArray,
-			millisecondsPerMeasure: tune.millisecondsPerMeasure,
-			setupEvents: tune.setupEvents,
-			setTiming: tune.setTiming,
-			setUpAudio: tune.setUpAudio,
-			deline: tune.deline,
-			findSelectableElement: tune.findSelectableElement,
-			getSelectableArray: tune.getSelectableArray,
-		};
-		if (tune.lineBreaks)
-			t.lineBreaks = tune.lineBreaks;
-		if (tune.visualTranspose)
-			t.visualTranspose = tune.visualTranspose;
-		if (tune.chordGrid)
-			t.chordGrid = tune.chordGrid
-		return t;
-	};
-
-	function addPositioning(el, type, value) {
-		if (!el.positioning) el.positioning = {};
-		el.positioning[type] = value;
-	}
-
-	function addFont(el, type, value) {
-		if (!el.fonts) el.fonts = {};
-		el.fonts[type] = value;
-	}
-
-	var multilineVars = {
+function createMultilineVars() {
+	// reset() sets the fields before anything reads them.
+	return {
 		reset: function() {
-			for (var property in this) {
+			for (const property in this) {
 				if (Object.hasOwn(this, property) && typeof this[property] !== "function") {
 					delete this[property];
 				}
@@ -128,7 +82,7 @@ var Parse = function() {
 				if (this.differentFont("gchordfont", defaultFonts)) addFont(el, 'gchordfont', this.gchordfont);
 				if (this.differentFont("vocalfont", defaultFonts)) addFont(el, 'vocalfont', this.vocalfont);
 				if (this.differentFont("tripletfont", defaultFonts)) addFont(el, 'tripletfont', this.tripletfont);
-			} else if (elType === 'bar') {
+			} else {
 				if (this.dynamicPosition !== 'auto') addPositioning(el, 'dynamicPosition', this.dynamicPosition);
 				if (this.chordPosition !== 'auto') addPositioning(el, 'chordPosition', this.chordPosition);
 				if (this.ornamentPosition !== 'auto') addPositioning(el, 'ornamentPosition', this.ornamentPosition);
@@ -138,110 +92,205 @@ var Parse = function() {
 			}
 		},
 		duplicateStartEndingHoldOvers: function() {
+			const inTie = [];
+			const inTieChord = {};
 			this.endingHoldOver = {
-				inTie: [],
-				inTieChord: {}
+				inTie: inTie,
+				inTieChord: inTieChord
 			};
-			for (var i = 0; i < this.inTie.length; i++) {
-				this.endingHoldOver.inTie.push([]);
-				if (this.inTie[i]) { // if a voice is suppressed there might be a gap in the array.
-					for (var j = 0; j < this.inTie[i].length; j++) {
-						this.endingHoldOver.inTie[i].push(this.inTie[i][j]);
+			for (let i = 0; i < this.inTie.length; i++) {
+				const holdOver = [];
+				inTie.push(holdOver);
+				const voiceTies = this.inTie[i];
+				if (voiceTies) { // if a voice is suppressed there might be a gap in the array.
+					for (const tie of voiceTies) {
+						holdOver.push(tie);
 					}
 				}
 			}
-			for (var key in this.inTieChord) {
+			for (const key in this.inTieChord) {
 				if (Object.hasOwn(this.inTieChord, key))
-					this.endingHoldOver.inTieChord[key] = this.inTieChord[key];
+					inTieChord[key] = this.inTieChord[key];
 			}
 		},
 		restoreStartEndingHoldOvers: function() {
-			if (!this.endingHoldOver.inTie)
+			const holdOver = this.endingHoldOver;
+			if (!holdOver.inTie)
 				return;
 			this.inTie = [];
 			this.inTieChord = {};
-			for (var i = 0; i < this.endingHoldOver.inTie.length; i++) {
-				this.inTie.push([]);
-				for (var j = 0; j < this.endingHoldOver.inTie[i].length; j++) {
-					this.inTie[i].push(this.endingHoldOver.inTie[i][j]);
+			for (const voiceTies of holdOver.inTie) {
+				const ties = [];
+				this.inTie.push(ties);
+				for (const tie of voiceTies) {
+					ties.push(tie);
 				}
 			}
-			for (var key in this.endingHoldOver.inTieChord) {
-				if (Object.hasOwn(this.endingHoldOver.inTieChord, key))
-					this.inTieChord[key] = this.endingHoldOver.inTieChord[key];
+			const inTieChord = holdOver.inTieChord ?? {}; // set with inTie
+			for (const key in inTieChord) {
+				if (Object.hasOwn(inTieChord, key))
+					this.inTieChord[key] = inTieChord[key];
 			}
 		},
 	};
+}
 
-	var addWarning = function(str) {
+function encode(str) {
+	let ret = str.replaceAll('\x12', ' ');
+	ret = ret.replace(/&/g, '&amp;');
+	ret = ret.replace(/</g, '&lt;');
+	return ret.replace(/>/g, '&gt;');
+}
+
+function appendLastMeasure(voice, nextVoice) {
+	voice.push({
+		el_type: 'hint'
+	});
+	for (const element of nextVoice) {
+		const hint = Object.assign({},element);
+		voice.push(hint);
+		if (element.el_type === 'bar')
+				return;
+	}
+}
+
+function addHintMeasure(staff, nextStaff) {
+	for (let i = 0; i < staff.length; i++) {
+		const stave = staff[i];
+		const nextStave = nextStaff[i];
+		if (nextStave) { // Be sure there is the same number of staves on the next line.
+			for (let j = 0; j < nextStave.voices.length; j++) {
+				const nextVoice = nextStave.voices[j];
+				const voice = stave.voices[j];
+				if (voice) { // Be sure there are the same number of voices on the previous line.
+					appendLastMeasure(voice, nextVoice);
+				}
+			}
+		}
+	}
+}
+
+class Parse {
+	tune = new Tune();
+	tuneBuilder = new TuneBuilder(this.tune);
+	// Set by parse().
+	tokenizer;
+	header;
+	music;
+	// The text of a w: or s: line that continues on the next line.
+	wordsContinuation = '';
+	symbolContinuation = '';
+	multilineVars = createMultilineVars();
+
+	/** The parsed tune, with the tune's methods. */
+	getTune() {
+		const tune = this.tune;
+				const t = {
+			formatting: tune.formatting,
+			lines: tune.lines,
+			media: tune.media,
+			metaText: tune.metaText,
+			metaTextInfo: tune.metaTextInfo,
+			version: tune.version,
+
+			addElementToEvents: tune.addElementToEvents,
+			addUsefulCallbackInfo: tune.addUsefulCallbackInfo,
+			getTotalTime: tune.getTotalTime,
+			getTotalBeats: tune.getTotalBeats,
+			getBarLength: tune.getBarLength,
+			getBeatLength: tune.getBeatLength,
+			getBeatsPerMeasure: tune.getBeatsPerMeasure,
+			getBpm: tune.getBpm,
+			getMeter: tune.getMeter,
+			getMeterFraction: tune.getMeterFraction,
+			getPickupLength: tune.getPickupLength,
+			getKeySignature: tune.getKeySignature,
+			getElementFromChar: tune.getElementFromChar,
+			makeVoicesArray: tune.makeVoicesArray,
+			millisecondsPerMeasure: tune.millisecondsPerMeasure,
+			setupEvents: tune.setupEvents,
+			setTiming: tune.setTiming,
+			setUpAudio: tune.setUpAudio,
+			deline: tune.deline,
+			findSelectableElement: tune.findSelectableElement,
+			getSelectableArray: tune.getSelectableArray,
+		};
+				// A tune keeps the line breaks and chord grid of the tune parsed before it
+		// when it has none of its own (see UPSTREAM-BUGS.md).
+		if (tune.lineBreaks)
+			t.lineBreaks = tune.lineBreaks;
+		if (tune.visualTranspose)
+			t.visualTranspose = tune.visualTranspose;
+		if (tune.chordGrid)
+			t.chordGrid = tune.chordGrid
+		return t;
+	}
+
+	addWarning(str) {
+		const multilineVars = this.multilineVars;
 		if (!multilineVars.warnings)
 			multilineVars.warnings = [];
 		multilineVars.warnings.push(str);
-	};
+	}
 
-	var addWarningObject = function(warningObject) {
+	addWarningObject(warningObject) {
+		const multilineVars = this.multilineVars;
 		if (!multilineVars.warningObjects)
 			multilineVars.warningObjects = [];
 		multilineVars.warningObjects.push(warningObject);
-	};
+	}
 
-	var encode = function(str) {
-		var ret = str.replaceAll('\x12', ' ');
-		ret = ret.replace(/&/g, '&amp;');
-		ret = ret.replace(/</g, '&lt;');
-		return ret.replace(/>/g, '&gt;');
-	};
-
-	var warn = function(str, line, col_num) {
+	// Some directive warnings give no line and column: then the column is NaN,
+	// as upstream (see UPSTREAM-BUGS.md).
+	warn = (str, line, col_num) => {
 		if (!line) line = " ";
-		var bad_char = line[col_num];
+		const col = col_num;
+		let bad_char = line[col];
 		if (bad_char === ' ' || !bad_char)
 			bad_char = "SPACE";
-		var clean_line = encode(line.substring(col_num - 64, col_num)) + '<span style="text-decoration:underline;font-size:1.3em;font-weight:bold;">' + bad_char + '</span>' + encode(line.substring(col_num + 1).substring(0,64));
-		addWarning("Music Line:" + tokenizer.lineIndex + ":" + (col_num+1) + ': ' + str + ":  " + clean_line);
-		addWarningObject({message:str, line:line, startChar: multilineVars.iChar + col_num, column: col_num});
+		const clean_line = encode(line.substring(col - 64, col)) + '<span style="text-decoration:underline;font-size:1.3em;font-weight:bold;">' + bad_char + '</span>' + encode(line.substring(col + 1).substring(0,64));
+		this.addWarning("Music Line:" + this.tokenizer.lineIndex + ":" + (col+1) + ': ' + str + ":  " + clean_line);
+		this.addWarningObject({message:str, line:line, startChar: this.multilineVars.iChar + col, column: col});
 	};
 
-	var header;
-	var music;
+	/** The warnings of the last tune parsed, if any. */
+	getWarnings() {
+		return this.multilineVars.warnings;
+	}
 
-	this.getWarnings = function() {
-		return multilineVars.warnings;
-	};
-	var addWords = function(line, words) {
+	addWords(line, words) {
 		if (words.indexOf('\x12') >= 0) {
-			wordsContinuation += words
+			this.wordsContinuation += words
 			return
 		}
-		words = wordsContinuation + words
-		wordsContinuation = ''
+		words = this.wordsContinuation + words
+		this.wordsContinuation = ''
 
-		if (!line) { warn("Can't add words before the first line of music", line, 0); return; }
+		if (!line) { this.warn("Can't add words before the first line of music", undefined, 0); return; }
 		words = parseCommon.strip(words);
 		if (words[words.length-1] !== '-')
 			words = words + ' ';	// Just makes it easier to parse below, since every word has a divider after it.
-		var word_list = [];
+		const word_list = [];
 		// first make a list of words from the string we are passed. A word is divided on either a space or dash.
-		var last_divider = 0;
-		var replace = false;
-		var addWord = function(i) {
-			var word = parseCommon.strip(words.substring(last_divider, i));
+		let last_divider = 0;
+		let replace = false;
+		const addWord = (i) => {
+			let word = parseCommon.strip(words.substring(last_divider, i));
 			word = word.replace(/\\([-_*|~])/g, '$1')
 			last_divider = i+1;
 			if (word.length > 0) {
 				if (replace)
 					word = word.replace(/~/g, ' ');
-				var div = words[i];
-				if (div !== '_' && div !== '-')
-					div = ' ';
-				word_list.push({syllable: tokenizer.translateString(word), divider: div});
+				const char = words[i];
+				const div = char === '_' || char === '-' ? char : ' ';
+				word_list.push({syllable: this.tokenizer.translateString(word), divider: div});
 				replace = false;
 				return true;
 			}
 			return false;
 		};
-		var escNext = false;
-		for (var i = 0; i < words.length; i++) {
+		let escNext = false;
+		for (let i = 0; i < words.length; i++) {
 			switch (words[i]) {
 				case ' ':
 				case '\x12':
@@ -280,24 +329,27 @@ var Parse = function() {
 			escNext = words[i] === '\\'
 		}
 
-		var inSlur = false;
+		// (Upstream also checks that a note's pitches are not null, which they
+		// never are, and an inSlur flag that is always false.)
 		line.forEach(function(el) {
-			if (word_list.length !== 0) {
-				if (word_list[0].skip) {
-					switch (word_list[0].to) {
-						case 'next': if (el.el_type === 'note' && el.pitches !== null && !inSlur) word_list.shift(); break;
-						case 'slur': if (el.el_type === 'note' && el.pitches !== null) word_list.shift(); break;
+			const word = word_list[0];
+			if (word !== undefined) {
+				if (word.skip) {
+					switch (word.to) {
+						case 'next': if (el.el_type === 'note') word_list.shift(); break;
+						case 'slur': if (el.el_type === 'note') word_list.shift(); break;
 						case 'bar': if (el.el_type === 'bar') word_list.shift(); break;
 					}
 					if (el.el_type !== 'bar') {
+						// Every item but bars gets an empty syllable, not only notes.
 						if (el.lyric === undefined)
 							el.lyric = [{syllable: "", divider: " "}];
 						else
 							el.lyric.push({syllable: "", divider: " "});
 					}
 				} else {
-					if (el.el_type === 'note' && el.rest === undefined && !inSlur) {
-						var lyric = word_list.shift();
+					if (el.el_type === 'note' && el.rest === undefined) {
+						const lyric = word_list.shift(); // the word checked above
 						if (lyric.syllable)
 							lyric.syllable = lyric.syllable.replace(/ +/g,'\xA0');
 						if (el.lyric === undefined)
@@ -308,41 +360,40 @@ var Parse = function() {
 				}
 			}
 		});
-	};
+	}
 
-	var addSymbols = function(line, words) {
+	addSymbols(line, words) {
 		if (words.indexOf('\x12') >= 0) {
-			symbolContinuation += words
+			this.symbolContinuation += words
 			return
 		}
-		words = symbolContinuation + words
-		symbolContinuation = ''
+		words = this.symbolContinuation + words
+		this.symbolContinuation = ''
 
 		// TODO-PER: Currently copied from w: line. This needs to be read as symbols instead.
-		if (!line) { warn("Can't add symbols before the first line of music", line, 0); return; }
+		if (!line) { this.warn("Can't add symbols before the first line of music", undefined, 0); return; }
 		words = parseCommon.strip(words);
 		if (words[words.length-1] !== '-')
 			words = words + ' ';	// Just makes it easier to parse below, since every word has a divider after it.
-		var word_list = [];
+		const word_list = [];
 		// first make a list of words from the string we are passed. A word is divided on either a space or dash.
-		var last_divider = 0;
-		var replace = false;
-		var addWord = function(i) {
-			var word = parseCommon.strip(words.substring(last_divider, i));
+		let last_divider = 0;
+		let replace = false;
+		const addWord = (i) => {
+			let word = parseCommon.strip(words.substring(last_divider, i));
 			last_divider = i+1;
 			if (word.length > 0) {
 				if (replace)
 					word = word.replace(/~/g, ' ');
-				var div = words[i];
-				if (div !== '_' && div !== '-')
-					div = ' ';
-				word_list.push({syllable: tokenizer.translateString(word), divider: div});
+				const char = words[i];
+				const div = char === '_' || char === '-' ? char : ' ';
+				word_list.push({syllable: this.tokenizer.translateString(word), divider: div});
 				replace = false;
 				return true;
 			}
 			return false;
 		};
-		for (var i = 0; i < words.length; i++) {
+		for (let i = 0; i < words.length; i++) {
 			switch (words[i]) {
 				case ' ':
 				case '\x12':
@@ -372,18 +423,20 @@ var Parse = function() {
 			}
 		}
 
-		var inSlur = false;
+		// (Upstream also checks that a note's pitches are not null, which they
+		// never are, and an inSlur flag that is always false.)
 		line.forEach(function(el) {
-			if (word_list.length !== 0) {
-				if (word_list[0].skip) {
-					switch (word_list[0].to) {
-						case 'next': if (el.el_type === 'note' && el.pitches !== null && !inSlur) word_list.shift(); break;
-						case 'slur': if (el.el_type === 'note' && el.pitches !== null) word_list.shift(); break;
+			const word = word_list[0];
+			if (word !== undefined) {
+				if (word.skip) {
+					switch (word.to) {
+						case 'next': if (el.el_type === 'note') word_list.shift(); break;
+						case 'slur': if (el.el_type === 'note') word_list.shift(); break;
 						case 'bar': if (el.el_type === 'bar') word_list.shift(); break;
 					}
 				} else {
-					if (el.el_type === 'note' && el.rest === undefined && !inSlur) {
-						var lyric = word_list.shift();
+					if (el.el_type === 'note' && el.rest === undefined) {
+						const lyric = word_list.shift(); // the word checked above
 						if (el.lyric === undefined)
 							el.lyric = [ lyric ];
 						else
@@ -392,16 +445,16 @@ var Parse = function() {
 				}
 			}
 		});
-	};
+	}
 
-	var parseLine = function(line) {
+	parseLine(line) {
 		if (parseCommon.startsWith(line, '%%')) {
-			var err = parseDirective.addDirective(line.substring(2));
-			if (err) warn(err, line, 2);
+			const err = parseDirective.addDirective(line.substring(2));
+			if (err) this.warn(err, line, 2);
 			return;
 		}
 
-		var i = line.indexOf('%');
+		const i = line.indexOf('%');
 		if (i >= 0)
 			line = line.substring(0, i);
 		line = line.replace(/\s+$/, '');
@@ -409,75 +462,47 @@ var Parse = function() {
 		if (line.length === 0)
 			return;
 
-		if (wordsContinuation) {
-			addWords(tuneBuilder.getCurrentVoice(), line.substring(2));
+		if (this.wordsContinuation) {
+			this.addWords(this.tuneBuilder.getCurrentVoice(), line.substring(2));
 			return
 		}
-		if (symbolContinuation) {
-			addSymbols(tuneBuilder.getCurrentVoice(), line.substring(2));
+		if (this.symbolContinuation) {
+			this.addSymbols(this.tuneBuilder.getCurrentVoice(), line.substring(2));
 			return
 		}
-		if (line.length < 2 || line[1] !== ':' || music.lineContinuation) {
-			music.parseMusic(line);
+		if (line.length < 2 || line[1] !== ':' || this.music.lineContinuation) {
+			this.music.parseMusic(line);
 			return
 		}
 
-		var ret = header.parseHeader(line);
+		const ret = this.header.parseHeader(line);
 		if (ret.regular)
-			music.parseMusic(line);
+			this.music.parseMusic(line);
 		if (ret.newline)
-			music.startNewLine();
+			this.music.startNewLine();
 		if (ret.words)
-			addWords(tuneBuilder.getCurrentVoice(), line.substring(2));
+			this.addWords(this.tuneBuilder.getCurrentVoice(), line.substring(2));
 		if (ret.symbols)
-			addSymbols(tuneBuilder.getCurrentVoice(), line.substring(2));
-	};
-
-	function appendLastMeasure(voice, nextVoice) {
-		voice.push({
-			el_type: 'hint'
-		});
-		for (var i = 0; i < nextVoice.length; i++) {
-			var element = nextVoice[i];
-			var hint = Object.assign({},element);
-			voice.push(hint);
-			if (element.el_type === 'bar')
-					return;
-		}
+			this.addSymbols(this.tuneBuilder.getCurrentVoice(), line.substring(2));
 	}
 
-	function addHintMeasure(staff, nextStaff) {
-		for (var i = 0; i < staff.length; i++) {
-			var stave = staff[i];
-			var nextStave = nextStaff[i];
-			if (nextStave) { // Be sure there is the same number of staves on the next line.
-				for (var j = 0; j < nextStave.voices.length; j++) {
-					var nextVoice = nextStave.voices[j];
-					var voice = stave.voices[j];
-					if (voice) { // Be sure there are the same number of voices on the previous line.
-						appendLastMeasure(voice, nextVoice);
-					}
-				}
-			}
-		}
-	}
-
-	function addHintMeasures() {
-		for (var i = 0; i < tune.lines.length; i++) {
-			var line = tune.lines[i].staff;
+	addHintMeasures() {
+		const lines = this.tune.lines;
+		for (let i = 0; i < lines.length; i++) {
+			const line = lines[i].staff;
 			if (line) {
-				var j = i+1;
-				while (j < tune.lines.length && tune.lines[j].staff === undefined)
+				let j = i+1;
+				while (j < lines.length && lines[j].staff === undefined)
 					j++;
-				if (j < tune.lines.length) {
-					var nextLine = tune.lines[j].staff;
+				const nextLine = lines[j]?.staff;
+				if (j < lines.length && nextLine) {
 					addHintMeasure(line, nextLine);
 				}
 			}
 		}
 	}
 
-	this.parse = function(strTune, switches, startPos) {
+	parse(strTune, switches, startPos) {
 		// the switches are optional and cause a difference in the way the tune is parsed.
 		// switches.header_only : stop parsing when the header is finished
 		// switches.stop_on_warning : stop at the first warning encountered.
@@ -487,6 +512,9 @@ var Parse = function() {
 		// switches.transpose: change the key signature, chords, and notes by a number of half-steps.
 		if (!switches) switches = {};
 		if (!startPos) startPos = 0;
+		const tune = this.tune;
+		const tuneBuilder = this.tuneBuilder;
+		const multilineVars = this.multilineVars;
 		tuneBuilder.reset();
 
 		// Take care of whatever line endings come our way
@@ -494,36 +522,36 @@ var Parse = function() {
 		strTune = strTune.replace(/\r\n?/g, '\n') + '\n';
 
 		// get rid of latex commands. If a line starts with a backslash, then it is replaced by spaces to keep the character count the same.
-		var arr = strTune.split("\n\\");
+		const arr = strTune.split("\n\\");
 		if (arr.length > 1) {
-			for (var i2 = 1; i2 < arr.length; i2++) {
+			for (let i2 = 1; i2 < arr.length; i2++) {
 				while (arr[i2].length > 0 && arr[i2][0] !== "\n") {
-					arr[i2] = arr[i2].substr(1);
+					arr[i2] = arr[i2].slice(1);
 					arr[i2-1] += ' ';
 				}
 			}
 			strTune = arr.join("  "); //. the split removed two characters, so this puts them back
 		}
 		// If there is an escaped percent, then temporarily change it so it doesn't affect the processing.
-		strTune = strTune.replace(/\\%/g,"\u200B\uFF05")
+		strTune = strTune.replace(/\\%/g,"​％")
 		// take care of line continuations right away, but keep the same number of characters
 		strTune = strTune.replace(/\\([ \t]*)(%.*)*\n/g, function(all, backslash, comment){
-			var padding = comment ? Array(comment.length +1).join(' ') : "";
+			const padding = comment ? Array(comment.length +1).join(' ') : "";
 			return backslash + "\x12" + padding + '\n';
 		});
-		var lines = strTune.split('\n')
+		const lines = strTune.split('\n')
 		if (parseCommon.last(lines).length === 0)	// remove the blank line we added above.
 			lines.pop();
-		tokenizer = new Tokenizer(lines, multilineVars);
-		header = new ParseHeader(tokenizer, warn, multilineVars, tune, tuneBuilder);
-		music = new ParseMusic(tokenizer, warn, multilineVars, tune, tuneBuilder, header);
+		this.tokenizer = new Tokenizer(lines, multilineVars);
+		this.header = new ParseHeader(this.tokenizer, this.warn, multilineVars, tune, tuneBuilder);
+		this.music = new ParseMusic(this.tokenizer, this.warn, multilineVars, tune, tuneBuilder, this.header);
 
 		if (switches.print)
 			tune.media = 'print';
 		multilineVars.reset();
 		multilineVars.iChar = startPos;
 		if (switches.visualTranspose) {
-			multilineVars.globalTranspose = parseInt(switches.visualTranspose);
+			multilineVars.globalTranspose = parseInt(String(switches.visualTranspose));
 			if (multilineVars.globalTranspose === 0)
 				multilineVars.globalTranspose = undefined;
 			else
@@ -535,35 +563,37 @@ var Parse = function() {
 			multilineVars.lineBreaks = switches.lineBreaks;
 			//multilineVars.continueall = true;
 		}
-		header.reset(tokenizer, warn, multilineVars, tune);
+		this.header.reset(this.tokenizer, this.warn, multilineVars, tune);
 
 		try {
 			if (switches.format) {
 				parseDirective.globalFormatting(switches.format);
 			}
-			var line = tokenizer.nextLine();
+			let line = this.tokenizer.nextLine();
 			while (line) {
-				if (switches.header_only && multilineVars.is_in_header === false)
+				if (switches.header_only && !multilineVars.is_in_header)
+					// caught below
 					throw "normal_abort";
 				if (switches.stop_on_warning && multilineVars.warnings)
+					// caught below
 					throw "normal_abort";
 
-				var wasInHeader = multilineVars.is_in_header;
-				parseLine(line);
+				const wasInHeader = multilineVars.is_in_header;
+				this.parseLine(line);
 				if (wasInHeader && !multilineVars.is_in_header) {
 					tuneBuilder.setRunningFont("annotationfont", multilineVars.annotationfont);
 					tuneBuilder.setRunningFont("gchordfont", multilineVars.gchordfont);
 					tuneBuilder.setRunningFont("tripletfont", multilineVars.tripletfont);
 					tuneBuilder.setRunningFont("vocalfont", multilineVars.vocalfont);
 				}
-				line = tokenizer.nextLine();
+				line = this.tokenizer.nextLine();
 			}
 
-			if (wordsContinuation) {
-				addWords(tuneBuilder.getCurrentVoice(), '');
+			if (this.wordsContinuation) {
+				this.addWords(tuneBuilder.getCurrentVoice(), '');
 			}
-			if (symbolContinuation) {
-				addSymbols(tuneBuilder.getCurrentVoice(), '');
+			if (this.symbolContinuation) {
+				this.addSymbols(tuneBuilder.getCurrentVoice(), '');
 			}
 			multilineVars.openSlurs = tuneBuilder.cleanUp(multilineVars.barsperstaff, multilineVars.staffnonote, multilineVars.openSlurs);
 
@@ -572,15 +602,15 @@ var Parse = function() {
 				throw err;
 		}
 
-		var ph = 11*72;
-		var pl = 8.5*72;
+		let ph = 11*72;
+		let pl = 8.5*72;
 		switch (multilineVars.papersize) {
 			//case "letter": ph = 11*72; pl = 8.5*72; break;
 			case "legal": ph = 14*72; pl = 8.5*72; break;
 			case "A4": ph = 11.7*72; pl = 8.3*72; break;
 		}
 		if (multilineVars.landscape) {
-			var x = ph;
+			const x = ph;
 			ph = pl;
 			pl = x;
 		}
@@ -590,7 +620,7 @@ var Parse = function() {
 			tune.formatting.pageheight = ph;
 
 		if (switches.hint_measures) {
-			addHintMeasures();
+			this.addHintMeasures();
 		}
 
 		wrap.wrapLines(tune, multilineVars.lineBreaks, multilineVars.barNumbers);
@@ -598,20 +628,21 @@ var Parse = function() {
 			try {
 				tune.chordGrid = chordGrid(tune)
 			} catch(err) {
+				// chordGrid throws Errors.
 				switch (err.message) {
 					case "notCommonTime":
-						warn("Chord grid only works for 2/2 and 4/4 time.", 0,0)
+						this.warn("Chord grid only works for 2/2 and 4/4 time.", undefined, 0)
 						break;
 					case "noChords":
-						warn("No chords are found in the tune.", 0,0)
+						this.warn("No chords are found in the tune.", undefined, 0)
 						break;
 					default:
-						warn(err.message, 0,0)
+						this.warn(err.message, undefined, 0)
 				}
 
 			}
 		}
-	};
-};
+	}
+}
 
 export default Parse;
