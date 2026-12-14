@@ -8,10 +8,15 @@ For changes before the fork, see upstream's
 
 ## Unreleased
 
+## 0.1.0 (2026-12-14)
+
+The first version of the fork: upstream 6.7.3, stripped down, with new test tooling.
+
 ### Added
 
 - A headless browser test runner (`pnpm test`) with a known-failure baseline in `tests/known-failures.txt`, and GitHub Actions CI.
 - An oracle (`pnpm oracle`, `pnpm corpus`) that renders ABC with two versions of the library, such as the working tree and the fork point, and reports per channel what differs, with a regression corpus in `tests/oracle-corpus/`.
+- The timing, svg-per-line and synth tests, which only the removed manual pages loaded, now run in the suite.
 
 ### Changed
 
@@ -27,7 +32,8 @@ For changes before the fork, see upstream's
 
 - **BREAKING:** the deprecated animation API, `abcjs.startAnimation`, `abcjs.pauseAnimation` and `abcjs.stopAnimation` (`src/api/abc_animation.js`).
   Use `TimingCallbacks` instead.
-- **BREAKING:** `parseOnly` (deprecated upstream; use `renderAbc("*", abc)`).
+- **BREAKING:** `parseOnly`, deprecated upstream.
+  Use `renderAbc("*", abc)` for the first tune, or pass one `"*"` per tune to get them all, for example `renderAbc(Array(numberOfTunes(abc)).fill("*"), abc)`.
 - **BREAKING:** the interactive editor, `abcjs.Editor` and `abcjs.EditArea` (`src/edit/`), with their types.
 - **BREAKING:** the `abcjs.test` export, which exposed the internal `Parse` and `EngraverController`.
 - The demo pages in `examples/` and the manual test pages in `tests/` other than `tests/all.html`.
@@ -39,7 +45,7 @@ For changes before the fork, see upstream's
   The documentation now lives at <https://codeberg.org/abcjs/abcjs-docs>.
 - The Docker scaffolding and upstream's release helper script.
 - The font generator tools.
-- The `test`, `test-server` and `build:analyze` npm scripts, with their
+- Upstream's browser-opening `test` script, and the `test-server` and `build:analyze` scripts, with their
   devDependencies `concurrently`, `http-server`, `opener` and `webpack-bundle-analyzer`.
 - Upstream's funding, code of conduct, contributing and security files,
   which pointed to upstream's own contacts and processes.
