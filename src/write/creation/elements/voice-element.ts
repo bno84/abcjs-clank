@@ -27,8 +27,55 @@
 // whether the bar lines connect to the staffs above and below (barfrom,
 // barto), isPercussion and color. The layout sets startx and w.
 
+import type AbsoluteElement from './absolute-element.ts';
+import type { SpecialY } from './absolute-element.ts';
+import type BeamElem from './beam-element.ts';
+import type CrescendoElem from './crescendo-element.ts';
+import type DynamicDecoration from './dynamic-decoration.ts';
+import type EndingElem from './ending-element.ts';
+import type GlissandoElem from './glissando-element.ts';
+import type { StaffGroupStaff } from './staff-group-element.ts';
+import type TieElem from './tie-element.ts';
+import type TripletElem from './triplet-element.ts';
+
+/** The elements of a voice that span notes, drawn after the notes and beams. */
+export type VoiceOtherChild = TieElem | TripletElem | CrescendoElem | DynamicDecoration | GlissandoElem | EndingElem;
+
+/**
+ * What a voice reads from a child to find its range: an absolute element's
+ * extent and specialY, or the same fields at the top level of other children.
+ */
+export interface VoiceRangeChild extends Partial<SpecialY> {
+	type: string;
+	top?: number | undefined;
+	bottom?: number | undefined;
+	specialY?: SpecialY;
+}
+
 class VoiceElement {
-	constructor(voicenumber, voicetotal) {
+	declare children: AbsoluteElement[];
+	declare beams: Array<BeamElem | 'bar'>;
+	declare otherchildren: Array<VoiceOtherChild | 'bar'>;
+	declare w: number;
+	declare duplicate: boolean;
+	declare voicenumber: number;
+	declare voicetotal: number;
+	declare bottom: number;
+	declare top: number;
+	declare specialY: SpecialY;
+	declare staff: StaffGroupStaff;
+
+	// Set by the engraver.
+	declare header?: string;
+	declare headerPosition?: number;
+	declare barfrom?: boolean;
+	declare barto?: boolean;
+	declare isPercussion?: boolean;
+	declare color?: string;
+	// Set by the layout.
+	declare startx?: number;
+
+	constructor(voicenumber: number, voicetotal: number) {
 		this.children = [];
 		this.beams = [];
 		this.otherchildren = []; // ties, slurs, triplets
@@ -54,13 +101,15 @@ class VoiceElement {
 		};
 	}
 
-	addChild(absElem) {
+	addChild(absElem: AbsoluteElement): void {
 		// This is always passed an AbsoluteElement
 		if (absElem.type === 'bar') {
 			let firstItem = true;
-			for (let i = 0; firstItem && i < this.children.length; i++) {
-				if (this.children[i].type.indexOf("staff-extra") < 0 && this.children[i].type !== "tempo")
+			for (const child of this.children) {
+				if (child.type.indexOf("staff-extra") < 0 && child.type !== "tempo") {
 					firstItem = false;
+					break;
+				}
 			}
 			if (!firstItem) {
 				this.beams.push("bar");
@@ -71,11 +120,11 @@ class VoiceElement {
 		this.setRange(absElem);
 	}
 
-	setLimit(member, child) {
+	setLimit(member: keyof SpecialY, child: VoiceRangeChild): void {
 		// Sometimes we get an absolute element in here and sometimes we get some type of relative element.
 		// If there is a "specialY" element, then assume it is an absolute element. If that doesn't exist, look for the
 		// same members at the top level, because that's where they are in relative elements.
-		let specialY = child.specialY;
+		let specialY: Partial<SpecialY> | undefined = child.specialY;
 		if (!specialY) specialY = child;
 		if (!specialY[member]) return;
 		if (!this.specialY[member])
@@ -84,14 +133,14 @@ class VoiceElement {
 			this.specialY[member] = Math.max(this.specialY[member], specialY[member]);
 	}
 
-	adjustRange(child) {
+	adjustRange(child: VoiceRangeChild): void {
 		if (child.bottom !== undefined)
 			this.bottom = Math.min(this.bottom, child.bottom);
 		if (child.top !== undefined)
 			this.top = Math.max(this.top, child.top);
 	}
 
-	setRange(child) {
+	setRange(child: VoiceRangeChild): void {
 		this.adjustRange(child);
 		this.setLimit('tempoHeightAbove', child);
 		this.setLimit('partHeightAbove', child);
@@ -106,16 +155,16 @@ class VoiceElement {
 		this.setLimit('dynamicHeightBelow', child);
 	}
 
-	addOther(child) {
+	addOther(child: VoiceOtherChild): void {
 		this.otherchildren.push(child);
 		this.setRange(child);
 	}
 
-	addBeam(child) {
+	addBeam(child: BeamElem): void {
 		this.beams.push(child);
 	}
 
-	setWidth(width) {
+	setWidth(width: number): void {
 		this.w = width;
 	}
 }

@@ -1,4 +1,4 @@
-import VoiceElement from '../../write/creation/elements/voice-element.js';
+import VoiceElement from '../../write/creation/elements/voice-element.ts';
 import TabAbsoluteElements from './tab-absolute-elements.js';
 import spacing from '../../write/helpers/spacing.ts';
 

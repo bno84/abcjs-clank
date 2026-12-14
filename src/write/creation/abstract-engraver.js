@@ -2,7 +2,7 @@
 
 import AbsoluteElement from './elements/absolute-element.ts';
 import BeamElem from './elements/beam-element.ts';
-import BraceElem from './elements/brace-element.js';
+import BraceElem from './elements/brace-element.ts';
 import createClef from './create-clef.js';
 import createKeySignature from './create-key-signature.js';
 import createNoteHead from './create-note-head.js';
@@ -12,11 +12,11 @@ import EndingElem from './elements/ending-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
-import StaffGroupElement from './elements/staff-group-element.js';
+import StaffGroupElement from './elements/staff-group-element.ts';
 import TempoElement from './elements/tempo-element.ts';
 import TieElem from './elements/tie-element.ts';
 import TripletElem from './elements/triplet-element.ts';
-import VoiceElement from './elements/voice-element.js';
+import VoiceElement from './elements/voice-element.ts';
 import addChord from './add-chord.js';
 import pitchesToPerc from '../../synth/pitches-to-perc.js';
 

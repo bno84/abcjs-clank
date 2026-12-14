@@ -26,10 +26,43 @@
 // TODO-PER: Where is that used? It looks like it might not be needed.
 // height: Set in the draw() method to the height actually used. Used by the calling function to know where to start the next staff group.
 // TODO-PER: This should actually be set in the layout method and passed back as a return value.
+import type GetTextSize from '../../helpers/get-text-size.ts';
 import calcHeight from '../calc-height.ts';
+import type { SpecialY } from './absolute-element.ts';
+import type BraceElem from './brace-element.ts';
+import type VoiceElement from './voice-element.ts';
+
+/** One staff of a staff group. Tablature adds staffs of its own. */
+export interface StaffGroupStaff {
+	top: number;
+	bottom: number;
+	lines: number;
+	/** The indexes of its voices in the staff group's voices. */
+	voices: number[];
+	/** The layout adds how many lanes of chords there are. */
+	specialY: SpecialY & { chordLines?: { above: number; below: number } };
+	// Set by the layout and when drawn.
+	absoluteY?: number;
+	topLine?: number;
+	bottomLine?: number;
+	/** A tablature staff. */
+	isTabStaff?: boolean;
+}
 
 class StaffGroupElement {
-	constructor(getTextSize) {
+	declare getTextSize: GetTextSize;
+	declare voices: VoiceElement[];
+	declare staffs: StaffGroupStaff[];
+	declare brace: BraceElem[] | undefined;
+	declare bracket: BraceElem[] | undefined;
+	// Set by the layout, before anything reads them.
+	declare height: number;
+	declare w: number;
+	declare startx: number;
+	/** The index of the line in the tune; set when drawn. */
+	declare line?: number;
+
+	constructor(getTextSize: GetTextSize) {
 		this.getTextSize = getTextSize;
 		this.voices = [];
 		this.staffs = [];
@@ -37,7 +70,7 @@ class StaffGroupElement {
 		this.bracket = undefined;
 	}
 
-	setLimit(member, voice) {
+	setLimit(member: keyof SpecialY, voice: VoiceElement): void {
 		if (!voice.specialY[member]) return;
 		if (!voice.staff.specialY[member])
 			voice.staff.specialY[member] = voice.specialY[member];
@@ -45,11 +78,12 @@ class StaffGroupElement {
 			voice.staff.specialY[member] = Math.max(voice.staff.specialY[member], voice.specialY[member]);
 	}
 
-	addVoice(voice, staffnumber, stafflines) {
+	addVoice(voice: VoiceElement, staffnumber: number, stafflines: number): void {
 		const voiceNum = this.voices.length;
 		this.voices[voiceNum] = voice;
-		if (this.staffs[staffnumber])
-			this.staffs[staffnumber].voices.push(voiceNum);
+		const staff = this.staffs[staffnumber];
+		if (staff)
+			staff.voices.push(voiceNum);
 		else {
 			// TODO-PER: how does the min/max change when stafflines is not 5?
 			this.staffs[this.staffs.length] = {
@@ -73,21 +107,22 @@ class StaffGroupElement {
 				}
 			};
 		}
-		voice.staff = this.staffs[staffnumber];
+		// The engraver adds the staffs in order, so this one exists now.
+		voice.staff = this.staffs[staffnumber] as StaffGroupStaff;
 	}
 
-	setHeight() {
+	setHeight(): void {
 		this.height = calcHeight(this);
 	}
 
-	setWidth(width) {
+	setWidth(width: number): void {
 		this.w = width;
-		for (let i = 0; i < this.voices.length; i++) {
-			this.voices[i].setWidth(width);
+		for (const voice of this.voices) {
+			voice.setWidth(width);
 		}
 	}
 
-	setStaffLimits(voice) {
+	setStaffLimits(voice: VoiceElement): void {
 		voice.staff.top = Math.max(voice.staff.top, voice.top);
 		voice.staff.bottom = Math.min(voice.staff.bottom, voice.bottom);
 		this.setLimit('tempoHeightAbove', voice);
