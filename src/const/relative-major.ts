@@ -1,5 +1,13 @@
+/** The modes that share the accidentals of a major key, and the key's distance from C. */
+interface KeyGroup {
+	/** The relative modes, spelled as written in ABC, for example `"Amin"` or `"GMix"`. */
+	modes: string[];
+	/** Semitones from C. */
+	stepsFromC: number;
+}
+
 // All these keys have the same number of accidentals
-var keys = {
+const keys: Record<string, KeyGroup> = {
 	'C': { modes: ['CMaj', 'CIon', 'Amin', 'AAeo', 'Am', 'GMix', 'DDor', 'EPhr', 'FLyd', 'BLoc'], stepsFromC: 0 },
 	'Db': { modes: ['DbMaj', 'DbIon', 'Bbmin', 'BbAeo', 'Bbm', 'AbMix', 'EbDor', 'FPhr', 'GbLyd', 'CLoc'], stepsFromC: 1 },
 	'D': { modes: ['DMaj', 'DIon', 'Bmin', 'BAeo', 'Bm', 'AMix', 'EDor', 'F#Phr', 'GLyd', 'C#Loc'], stepsFromC: 2 },
@@ -18,77 +26,71 @@ var keys = {
 	'Cb': { modes: ['CbMaj', 'CbIon', 'Abmin', 'AbAeo', 'Abm', 'GbMix', 'DbDor', 'EbPhr', 'FbLyd', 'BbLoc'], stepsFromC: 11 },
 }
 
-var modeNames = ['maj', 'ion', 'min', 'aeo', 'm', 'mix', 'dor', 'phr', 'lyd', 'loc']
-function isLegalMode(mode) {
+const modeNames = ['maj', 'ion', 'min', 'aeo', 'm', 'mix', 'dor', 'phr', 'lyd', 'loc']
+function isLegalMode(mode: string): boolean {
 	return modeNames.indexOf(mode.toLowerCase()) >= 0
 }
 
-var keyReverse = null
+// Every key and mode name, lower case, mapped to its relative major key. Built on first use.
+let keyReverse: Record<string, string> | null = null
 
-function createKeyReverse() {
-	keyReverse = {}
-	var allKeys = Object.keys(keys)
-	for (var i = 0 ; i < allKeys.length; i++) {
-		var keyObj = keys[allKeys[i]]
-		keyReverse[allKeys[i].toLowerCase()] = allKeys[i];
-		for (var j = 0; j < keyObj.modes.length; j++) {
-			var mode = keyObj.modes[j].toLowerCase()
-			keyReverse[mode] = allKeys[i];
-		}
+function createKeyReverse(): Record<string, string> {
+	const reverse: Record<string, string> = {}
+	for (const [major, keyObj] of Object.entries(keys)) {
+		reverse[major.toLowerCase()] = major;
+		for (const mode of keyObj.modes)
+			reverse[mode.toLowerCase()] = major;
 	}
+	return reverse
 }
 
-function relativeMajor(key) {
+function relativeMajor(key: string): string {
 	// Translate a key to its relative major. If it doesn't exist, do the best we can
 	// by just returning the original key.
 	// There are alternate spellings of these - so the search needs to be case insensitive.
 	// To make this efficient, the first time this is called the "keys" object is reversed so this search is fast in the future
-	if (!keyReverse) {
-		createKeyReverse()
-	}
+	keyReverse ??= createKeyReverse()
 	// get the key portion itself - there might be other stuff, like extra sharps and flats, or the mode written out.
-	var mode = key.toLowerCase().match(/([a-g][b#]?)(maj|ion|min|aeo|mix|dor|phr|lyd|loc|m)?/);
-	if (!mode || !mode[2])
+	const match = /([a-g][b#]?)(maj|ion|min|aeo|mix|dor|phr|lyd|loc|m)?/.exec(key.toLowerCase());
+	if (!match?.[1] || !match[2])
 		return key;
-	mode = mode[1] + mode[2]
-	var maj = keyReverse[mode]
+	const mode = match[1] + match[2]
+	const maj = keyReverse[mode]
 	if (maj)
 		return maj;
 	return key;
 }
 
-function relativeMode(majorKey, mode) {
+function relativeMode(majorKey: string, mode: string): string {
 	// The reverse of the relativeMajor. Translate it back to the original mode.
 	// If it isn't a recognized mode or it is already major, then just return the major key.
-	var group = keys[majorKey]
+	const group = keys[majorKey]
 	if (!group)
 		return majorKey;
 	if (mode === '')
 		return majorKey;
-	var match = mode.toLowerCase().match(/^(maj|ion|min|aeo|mix|dor|phr|lyd|loc|m)/);
-	if (!match)
+	const match = /^(maj|ion|min|aeo|mix|dor|phr|lyd|loc|m)/.exec(mode.toLowerCase());
+	const regMode = match?.[1]
+	if (!regMode)
 		return majorKey
-	var regMode = match[1]
-	for (var i = 0; i < group.modes.length; i++) {
-		var thisMode = group.modes[i]
-		var ind = thisMode.toLowerCase().indexOf(regMode)
+	for (const thisMode of group.modes) {
+		const ind = thisMode.toLowerCase().indexOf(regMode)
 		if (ind !== -1 && ind === thisMode.length - regMode.length)
 			return thisMode.substring(0, thisMode.length - regMode.length)
 	}
 	return majorKey;
 }
 
-function transposeKey(key, steps) {
+function transposeKey(key: string, steps: number): string {
 	// This takes a major key and adds the desired steps.
 	// It assigns each key a number that is the number of steps from C so that there can just be arithmetic.
-	var match = keys[key]
+	const match = keys[key]
 	if (!match)
 		return key;
 	while (steps < 0) steps += 12;
-	var fromC = (match.stepsFromC + steps) % 12;
-	for (var i = 0;  i < Object.keys(keys).length; i++) {
-		var k = Object.keys(keys)[i]
-		if (keys[k].stepsFromC === fromC)
+	const fromC = (match.stepsFromC + steps) % 12;
+	for (const [k, group] of Object.entries(keys)) {
+		if (group.stepsFromC === fromC)
 			return k;
 	}
 	return key;

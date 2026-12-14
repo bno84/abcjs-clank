@@ -1,5 +1,5 @@
-import keyAccidentals from '../const/key-accidentals.js';
-import { relativeMajor, transposeKey, relativeMode, isLegalMode } from '../const/relative-major.js';
+import keyAccidentals from '../const/key-accidentals.ts';
+import { relativeMajor, transposeKey, relativeMode, isLegalMode } from '../const/relative-major.ts';
 import transposeChordName from '../parse/transpose-chord.js';
 
 var strTranspose;

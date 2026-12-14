@@ -2,7 +2,7 @@
 
 import allNotes from './all-notes.js';
 import transposeChordName from './transpose-chord.js';
-import keyAccidentals from '../const/key-accidentals.js';
+import keyAccidentals from '../const/key-accidentals.ts';
 var transpose = {};
 
 var keyIndex = {
