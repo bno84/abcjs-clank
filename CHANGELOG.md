@@ -8,6 +8,10 @@ For changes before the fork, see upstream's
 
 ## Unreleased
 
+### Fixed
+
+- Multi-measure rests such as `Z4` now keep barlines and line breaks aligned across staves.
+
 ### Changed
 
 - **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.

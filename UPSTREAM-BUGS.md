@@ -18,3 +18,12 @@ Fixes in the fork are separate commits, so they can be ported.
 - Reproduce: `pnpm oracle tests/oracle-corpus/visual-layout--abcGrandStaffInlineMeter.abc --options '{"wrap":{"minSpacing":1.8,"maxSpacing":2.7,"preferredMeasuresPerLine":4},"staffwidth":500}'` reports the error on both sides, in every channel except parse and warnings.
 
 `renderAbc` throws a `TypeError` for a tune with a grand staff (`%%score {R|L}`) and inline meter changes (`[M:4/4]`) when `wrap` is set. The stack is `findLineBreaks` (`wrap_lines.js:133`), `wrapLines`, `Parse.parse`, `doLineWrapping` (`abc_tunebook_svg.js`). The failing expression is `lineBreaks[lbi]` in the loop over bars, where `lineBreaks` is undefined. The cause is not investigated.
+
+## Multi-measure rests put the staves out of sync
+
+- Status: fixed in the fork, [`59f8605d`](https://github.com/bno84/abcjs-clank/commit/59f8605d)
+- Affects: upstream 6.7.3 (`clank-fork-point`), multi-voice layout and line wrapping
+- Reproduce: `pnpm oracle tests/oracle-corpus/multimeasure-rest-alignment.abc --options '{"lineBreaks":[[3]]}'` or `pnpm test --grep "Multi-measure rest alignment"`.
+- Corpus: `multimeasure-rest-alignment`, `visual-mouse-click--abcMultiple` and `visual-tablature--kitchenSink` differ in parse, layout, svg and timing. Audio and warnings match upstream.
+
+When one staff has a `Z4` opposite four measures of notes, the engraver assigns the rest one whole note of spacing and the wrapper counts just one written bar. Later notes can land on an earlier system than their counterparts on the other staff. The fork splits the rest at barlines written in another voice before layout and wrapping. Each fragment retains the source range of the original rest. Shared stretches of silence remain compressed.
