@@ -10,16 +10,16 @@ function germanNote(note) {
 }
 
 function translateChord(chordString, jazzchords, germanAlphabet) {
-	var lines = chordString.split("\n");
+	const lines = chordString.split("\n");
 	for (let i = 0; i < lines.length; i++) {
-		let chord = lines[i];
+		const chord = lines[i];
 		// If the chord isn't in a recognizable format then just skip it.
-		let reg = chord.match(/^([ABCDEFG][♯♭]?)?([^/]+)?(\/([ABCDEFG][#b♯♭]?))?/);
+		const reg = chord.match(/^([ABCDEFG][♯♭]?)?([^/]+)?(\/([ABCDEFG][#b♯♭]?))?/);
 		if (!reg) {
 			continue;
 		}
 		let baseChord = reg[1] || "";
-		let modifier = reg[2] || "";
+		const modifier = reg[2] || "";
 		let bassNote = reg[4] || "";
 		if (germanAlphabet) {
 			baseChord = germanNote(baseChord);

@@ -27,15 +27,26 @@
  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-function str_repeat(i, m) { for (var o = []; m > 0; o[--m] = i); return(o.join('')); }
+function strRepeat(s, count) {
+	const o = [];
+	while (count > 0)
+		o[--count] = s;
+	return o.join('');
+}
 
-var sprintf = function () {
-	var i = 0, a, f = arguments[i++], o = [], m, p, c, x;
+function sprintf(format, ...args) {
+	// The arguments are numbered from the format, as `%1$s` counts them.
+	const argv = [format, ...args];
+	let i = 0;
+	let f = argv[i++];
+	const o = [];
 	while (f) {
+		let m;
 		if ((m = /^[^\x25]+/.exec(f))) o.push(m[0]);
 		else if ((m = /^\x25{2}/.exec(f))) o.push('%');
 		else if ((m = /^\x25(?:(\d+)\$)?(\+)?(0|'[^$])?(-)?(\d+)?(?:\.(\d+))?([b-fosuxX])/.exec(f))) {
-			if (((a = arguments[m[1] || i++]) == null) || (a == undefined)) throw ("Too few arguments.");
+			let a = argv[m[1] || i++];
+			if (a == null) throw ("Too few arguments.");
 			if (/[^s]/.test(m[7]) && (typeof (a) != 'number'))
 				throw ("Expecting number but found " + typeof (a));
 			switch (m[7]) {
@@ -51,15 +62,15 @@ var sprintf = function () {
 				case 'X': a = a.toString(16).toUpperCase(); break;
 			}
 			a = (/[def]/.test(m[7]) && m[2] && a > 0 ? '+' + a : a);
-			c = m[3] ? m[3] == '0' ? '0' : m[3][1] : ' ';
-			x = m[5] - String(a).length;
-			p = m[5] ? str_repeat(c, x) : '';
+			const c = m[3] ? m[3] == '0' ? '0' : m[3][1] : ' ';
+			const x = m[5] - String(a).length;
+			const p = m[5] ? strRepeat(c, x) : '';
 			o.push(m[4] ? a + p : p + a);
 		}
 		else throw ("Huh ?!");
 		f = f.substring(m[0].length);
 	}
 	return o.join('');
-};
+}
 
 export default sprintf;
