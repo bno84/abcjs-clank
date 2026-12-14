@@ -74,142 +74,140 @@ function flattenVoices(staves) {
 	let lastChord = ""
 	let nextBarEnding = ""
 	staves.forEach((staff, staffNum) => {
-		if (staff.voices) {
-			staff.voices.forEach((voice, voiceNum) => {
-				let beatNum = 0
-				let measureNum = 0
-				voice.forEach(element => {
-					if (element.el_type === 'part') {
-						if (measures.length > 0) {
-							if (staffNum === 0 && voiceNum === 0) {
-								parts.push({
-									type: "part",
-									name: partName,
-									lines: [measures]
-								})
-								measures = []
-							// } else {
-							// 	currentPartNum++
-							// 	measureNum = 0
-							// 	measures = parts[currentPartNum].lines[0]
-							}
-						}
-						partName = element.title
-					} else if (element.el_type === 'note') {
-						addDecoration(element, currentBar)
-						const intBeat = Math.floor(beatNum)
-						if (element.chord && element.chord.length > 0) {
-							const chord = element.chord[0] // Use just the first chord specified - if there are multiple ones, then ignore them
-							const chordName = chord.position === 'default' || breakSynonyms.indexOf(chord.name.toLowerCase()) >= 0 ? chord.name : ''
-							if (chordName) {
-								if (intBeat > 0 && !currentBar.chord[0]) // Be sure there is a chord for the first beat in a measure
-									currentBar.chord[0] = lastChord
-								lastChord = chordName
-								if (currentBar.chord[intBeat]) {
-									// If there is already a chord on this beat put the next chord on the next beat, but don't overwrite anything.
-									// This handles the case were a chord is misplaced slightly, for instance it is on the 1/8 before the beat.
-									if (intBeat < 4 && !currentBar.chord[intBeat + 1])
-										currentBar.chord[intBeat + 1] = chordName
-								} else
-									currentBar.chord[intBeat] = chordName
-							}
-							element.chord.forEach(ch => {
-								if (ch.position !== 'default' && breakSynonyms.indexOf(chord.name.toLowerCase()) < 0){
-									if (!currentBar.annotations)
-										currentBar.annotations = []
-									currentBar.annotations.push(ch.name)
-								}
+		staff.voices.forEach((voice, voiceNum) => {
+			let beatNum = 0
+			let measureNum = 0
+			voice.forEach(element => {
+				if (element.el_type === 'part') {
+					if (measures.length > 0) {
+						if (staffNum === 0 && voiceNum === 0) {
+							parts.push({
+								type: "part",
+								name: partName,
+								lines: [measures]
 							})
+							measures = []
+						// } else {
+						// 	currentPartNum++
+						// 	measureNum = 0
+						// 	measures = parts[currentPartNum].lines[0]
 						}
-						if (!element.rest || element.rest.type !== 'spacer') {
-							// if the duration is zero and it is a note, then it is stemless and should count as a quarter note
-							const dur = element.duration === 0 && !element.rest ? 0.25 : element.duration
-							const thisDuration = Math.floor(dur * 4)
-							if (thisDuration > 4) {
-								measureNum += Math.floor(thisDuration / 4)
-								beatNum = 0
-							} else {
-								let thisBeat = dur * 4
-								if (element.tripletMultiplier)
-									thisBeat *= element.tripletMultiplier
-								beatNum += thisBeat
-							}
-						}
-					} else if (element.el_type === 'bar') {
-						if (nextBarEnding) {
-							currentBar.ending = nextBarEnding
-							nextBarEnding = ""
-						}
-						addDecoration(element, currentBar)
-						if (element.chord) {
-							element.chord.forEach(ch => {
-								if (ch.position !== 'default') {
-									if (!currentBar.annotations)
-										currentBar.annotations = []
-									currentBar.annotations.push(ch.name)
-								}
-							})
-						}
-						if (element.type === 'bar_dbl_repeat' || element.type === 'bar_left_repeat')
-							currentBar.hasStartRepeat = true
-						if (element.type === 'bar_dbl_repeat' || element.type === 'bar_right_repeat')
-							currentBar.hasEndRepeat = true
-						if (element.startEnding)
-							nextBarEnding = element.startEnding
-						if (beatNum >= 4) {
-							if (currentBar.chord[0] === '') {
-								// If there isn't a chord change at the beginning, repeat the last chord found
-								if (currentBar.chord[1] || currentBar.chord[2] || currentBar.chord[3]) {
-									currentBar.chord[0] = findLastChord(measures)
-								}
-							}
-							if (staffNum === 0 && voiceNum === 0)
-								measures.push(currentBar)
-							else {
-								// Add the found items of interest to the original array
-								// We have the extra [0] in there because lines is an array of lines (but we just use the [0] for constructing, we split it apart at the end)
-								let index = measureNum
-								let partIndex = 0
-								while (index >= parts[partIndex].lines[0].length && partIndex < parts.length) {
-									index -= parts[partIndex].lines[0].length
-									partIndex++
-								}
-								if (partIndex < parts.length && index < parts[partIndex].lines[0].length) {
-									const bar = parts[partIndex].lines[0][index]
-									if (!bar.chord[0] && currentBar.chord[0])
-										bar.chord[0] = currentBar.chord[0]
-									if (!bar.chord[1] && currentBar.chord[1])
-										bar.chord[1] = currentBar.chord[1]
-									if (!bar.chord[2] && currentBar.chord[2])
-										bar.chord[2] = currentBar.chord[2]
-									if (!bar.chord[3] && currentBar.chord[3])
-										bar.chord[3] = currentBar.chord[3]
-									if (currentBar.annotations) {
-										if (!bar.annotations)
-											bar.annotations = currentBar.annotations
-										else
-											bar.annotations = bar.annotations.concat(currentBar.annotations)
-									}
-								}
-								measureNum++
-							}
-							currentBar = {chord: ['', '', '', '']}
-						} else
-							currentBar.chord = ['', '', '', '']
-						beatNum = 0
-					} else if (element.el_type === 'tempo') {
-						// TODO-PER: should probably report tempo, too
 					}
-				})
-				if (staffNum === 0 && voiceNum === 0) {
-					parts.push({
-						type: "part",
-						name: partName,
-						lines: [measures]
-					})
+					partName = element.title
+				} else if (element.el_type === 'note') {
+					addDecoration(element, currentBar)
+					const intBeat = Math.floor(beatNum)
+					if (element.chord && element.chord.length > 0) {
+						const chord = element.chord[0] // Use just the first chord specified - if there are multiple ones, then ignore them
+						const chordName = chord.position === 'default' || breakSynonyms.indexOf(chord.name.toLowerCase()) >= 0 ? chord.name : ''
+						if (chordName) {
+							if (intBeat > 0 && !currentBar.chord[0]) // Be sure there is a chord for the first beat in a measure
+								currentBar.chord[0] = lastChord
+							lastChord = chordName
+							if (currentBar.chord[intBeat]) {
+								// If there is already a chord on this beat put the next chord on the next beat, but don't overwrite anything.
+								// This handles the case were a chord is misplaced slightly, for instance it is on the 1/8 before the beat.
+								if (intBeat < 4 && !currentBar.chord[intBeat + 1])
+									currentBar.chord[intBeat + 1] = chordName
+							} else
+								currentBar.chord[intBeat] = chordName
+						}
+						element.chord.forEach(ch => {
+							if (ch.position !== 'default' && breakSynonyms.indexOf(chord.name.toLowerCase()) < 0){
+								if (!currentBar.annotations)
+									currentBar.annotations = []
+								currentBar.annotations.push(ch.name)
+							}
+						})
+					}
+					if (!element.rest || element.rest.type !== 'spacer') {
+						// if the duration is zero and it is a note, then it is stemless and should count as a quarter note
+						const dur = element.duration === 0 && !element.rest ? 0.25 : element.duration
+						const thisDuration = Math.floor(dur * 4)
+						if (thisDuration > 4) {
+							measureNum += Math.floor(thisDuration / 4)
+							beatNum = 0
+						} else {
+							let thisBeat = dur * 4
+							if (element.tripletMultiplier)
+								thisBeat *= element.tripletMultiplier
+							beatNum += thisBeat
+						}
+					}
+				} else if (element.el_type === 'bar') {
+					if (nextBarEnding) {
+						currentBar.ending = nextBarEnding
+						nextBarEnding = ""
+					}
+					addDecoration(element, currentBar)
+					if (element.chord) {
+						element.chord.forEach(ch => {
+							if (ch.position !== 'default') {
+								if (!currentBar.annotations)
+									currentBar.annotations = []
+								currentBar.annotations.push(ch.name)
+							}
+						})
+					}
+					if (element.type === 'bar_dbl_repeat' || element.type === 'bar_left_repeat')
+						currentBar.hasStartRepeat = true
+					if (element.type === 'bar_dbl_repeat' || element.type === 'bar_right_repeat')
+						currentBar.hasEndRepeat = true
+					if (element.startEnding)
+						nextBarEnding = element.startEnding
+					if (beatNum >= 4) {
+						if (currentBar.chord[0] === '') {
+							// If there isn't a chord change at the beginning, repeat the last chord found
+							if (currentBar.chord[1] || currentBar.chord[2] || currentBar.chord[3]) {
+								currentBar.chord[0] = findLastChord(measures)
+							}
+						}
+						if (staffNum === 0 && voiceNum === 0)
+							measures.push(currentBar)
+						else {
+							// Add the found items of interest to the original array
+							// We have the extra [0] in there because lines is an array of lines (but we just use the [0] for constructing, we split it apart at the end)
+							let index = measureNum
+							let partIndex = 0
+							while (index >= parts[partIndex].lines[0].length && partIndex < parts.length) {
+								index -= parts[partIndex].lines[0].length
+								partIndex++
+							}
+							if (partIndex < parts.length && index < parts[partIndex].lines[0].length) {
+								const bar = parts[partIndex].lines[0][index]
+								if (!bar.chord[0] && currentBar.chord[0])
+									bar.chord[0] = currentBar.chord[0]
+								if (!bar.chord[1] && currentBar.chord[1])
+									bar.chord[1] = currentBar.chord[1]
+								if (!bar.chord[2] && currentBar.chord[2])
+									bar.chord[2] = currentBar.chord[2]
+								if (!bar.chord[3] && currentBar.chord[3])
+									bar.chord[3] = currentBar.chord[3]
+								if (currentBar.annotations) {
+									if (!bar.annotations)
+										bar.annotations = currentBar.annotations
+									else
+										bar.annotations = bar.annotations.concat(currentBar.annotations)
+								}
+							}
+							measureNum++
+						}
+						currentBar = {chord: ['', '', '', '']}
+					} else
+						currentBar.chord = ['', '', '', '']
+					beatNum = 0
+				} else if (element.el_type === 'tempo') {
+					// TODO-PER: should probably report tempo, too
 				}
 			})
-		}
+			if (staffNum === 0 && voiceNum === 0) {
+				parts.push({
+					type: "part",
+					name: partName,
+					lines: [measures]
+				})
+			}
+		})
 	})
 	if (!lastChord)
 		throw new Error("noChords")
