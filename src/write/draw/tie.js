@@ -1,5 +1,5 @@
 import sprintf from './sprintf.ts';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function drawTie(renderer, params, linestartx, lineendx, selectables) {
 	layout(params, linestartx, lineendx);

@@ -1,3 +1,22 @@
+import type { CharRange, Font, FontName } from '../../data/model.ts';
+import type GetTextSize from '../helpers/get-text-size.ts';
+
+/** The properties of T that may be left out, or be undefined. */
+type Optional<T> = { [K in keyof T]?: T[K] | undefined };
+
+/** A vertical move in the rows of text. */
+export interface MoveRow { move: number }
+/** A line of text in the rows of text. */
+export interface TextRow extends Optional<{ 'dominant-baseline': string; absElemType: string; klass: string; name: string }> {
+	left: number; text: string; font: FontName | Font; anchor: string; startChar: number; endChar: number;
+}
+/** What addTextIf adds to the rows. */
+export type TextBlockRow = MoveRow | TextRow;
+/** The text to add and where it goes. */
+export interface AddTextParams extends Optional<{ text: string; marginLeft: number; marginTop: number; marginBottom: number; klass: string; anchor: string; info: CharRange; absElemType: string; 'dominant-baseline': string; inGroup: boolean; name: string; noMove: boolean }> {
+	font: FontName | Font;
+}
+
 // Adds a block of text to the rows of text in the header or footer: a vertical move to
 // params.marginTop first, then a row with the text, then a move down by the height of
 // the text and params.marginBottom. The rows are drawn by non-music.js. Nothing is added when
@@ -16,7 +35,7 @@
 //   name: the name of the text, as in "title".
 //   noMove: add the text without moving down by its height.
 // The defaults of marginLeft, klass, anchor and info are written to the params.
-function addTextIf(rows, params, getTextSize) {
+function addTextIf(rows: TextBlockRow[], params: AddTextParams, getTextSize: GetTextSize): void {
 	if (!params.text)
 		return;
 	if (!params.marginLeft) params.marginLeft = 0;
@@ -26,7 +45,7 @@ function addTextIf(rows, params, getTextSize) {
 
 	if (params.marginTop)
 		rows.push({ move: params.marginTop });
-	const attr = { left: params.marginLeft, text: params.text, font: params.font, anchor: params.anchor, startChar: params.info.startChar, endChar: params.info.endChar, 'dominant-baseline': params['dominant-baseline'] };
+	const attr: TextRow = { left: params.marginLeft, text: params.text, font: params.font, anchor: params.anchor, startChar: params.info.startChar, endChar: params.info.endChar, 'dominant-baseline': params['dominant-baseline'] };
 	if (params.absElemType)
 		attr.absElemType = params.absElemType;
 	if (!params.inGroup && params.klass)

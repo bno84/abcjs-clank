@@ -1,4 +1,4 @@
-import addTextIf from '../add-text-if.js';
+import addTextIf from '../add-text-if.ts';
 
 function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSize) {
 	var space = getTextSize.calc("i", defFont, klass);

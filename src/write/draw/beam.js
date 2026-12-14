@@ -1,5 +1,5 @@
 import printPath from './print-path.js';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function drawBeam(renderer, params) {
 	if (params.beams.length === 0) return;

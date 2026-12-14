@@ -1,4 +1,4 @@
-function roundNumber(x) {
+function roundNumber(x: number): number {
 	return parseFloat(x.toFixed(2));
 }
 

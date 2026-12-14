@@ -1,4 +1,4 @@
-import addTextIf from '../add-text-if.js';
+import addTextIf from '../add-text-if.ts';
 import richText from './rich-text.js';
 
 function TopText(metaText, metaTextInfo, formatting, lines, width, isPrint, paddingLeft, spacing, shouldAddClasses, getTextSize) {

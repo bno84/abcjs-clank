@@ -1,6 +1,6 @@
 import sprintf from './sprintf.ts';
 import printPath from './print-path.js';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function drawCrescendo(renderer, params, selectables) {
 	if (params.pitch === undefined)

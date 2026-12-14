@@ -26,7 +26,7 @@
 // TODO-PER: Where is that used? It looks like it might not be needed.
 // height: Set in the draw() method to the height actually used. Used by the calling function to know where to start the next staff group.
 // TODO-PER: This should actually be set in the layout method and passed back as a return value.
-import calcHeight from '../calc-height.js';
+import calcHeight from '../calc-height.ts';
 
 var StaffGroupElement = function (getTextSize) {
 	this.getTextSize = getTextSize;

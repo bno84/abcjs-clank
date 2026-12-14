@@ -1,6 +1,6 @@
 import sprintf from './sprintf.ts';
 import printPath from './print-path.js';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function drawGlissando(renderer, params, selectables) {
 	if (!params.anchor1 || !params.anchor2 || !params.anchor1.heads || !params.anchor2.heads || params.anchor1.heads.length === 0 || params.anchor2.heads.length === 0)

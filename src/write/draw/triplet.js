@@ -1,7 +1,7 @@
 import sprintf from './sprintf.ts';
 import renderText from './text.js';
 import printPath from './print-path.js';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function drawTriplet(renderer, params, selectables) {
 	renderer.paper.openGroup({ klass: renderer.controller.classes.generate('triplet ' + params.durationClass), "data-name": "triplet" });

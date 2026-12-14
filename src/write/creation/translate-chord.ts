@@ -1,4 +1,4 @@
-function germanNote(note) {
+function germanNote(note: string): string {
 	switch (note) {
 		case "B#": return "H#";
 		case "B♯": return "H♯";
@@ -9,10 +9,9 @@ function germanNote(note) {
 	return note;
 }
 
-function translateChord(chordString, jazzchords, germanAlphabet) {
+function translateChord(chordString: string, jazzchords?: boolean, germanAlphabet?: boolean): string {
 	const lines = chordString.split("\n");
-	for (let i = 0; i < lines.length; i++) {
-		const chord = lines[i];
+	for (const [i, chord] of lines.entries()) {
 		// If the chord isn't in a recognizable format then just skip it.
 		const reg = chord.match(/^([ABCDEFG][♯♭]?)?([^/]+)?(\/([ABCDEFG][#b♯♭]?))?/);
 		if (!reg) {

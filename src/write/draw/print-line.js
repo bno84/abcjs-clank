@@ -1,5 +1,5 @@
 import sprintf from './sprintf.ts';
-import roundNumber from './round-number.js';
+import roundNumber from './round-number.ts';
 
 function printLine(renderer, x1, x2, y, klass, name, dy) {
 	var fill = renderer.foregroundColor;

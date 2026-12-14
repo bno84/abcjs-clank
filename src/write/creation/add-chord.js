@@ -1,6 +1,6 @@
 import RelativeElement from './elements/relative-element.js';
 import spacing from '../helpers/spacing.ts';
-import translateChord from './translate-chord.js';
+import translateChord from './translate-chord.ts';
 
 var addChord = function (getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet) {
 	for (var i = 0; i < elem.chord.length; i++) {
