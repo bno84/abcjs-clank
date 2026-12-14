@@ -118,6 +118,12 @@ class AbsoluteElement {
 	declare hint?: boolean;
 
 	// Set by others.
+	/** A clef; the engraver tells it apart when it places the bar number and the staff-extra elements. */
+	declare isClef?: boolean;
+	/** A key signature. */
+	declare isKeySig?: boolean;
+	/** An extra class, set by the `mark` decoration. */
+	declare klass?: string;
 	/** The beam of a beamed note. */
 	declare beam?: BeamElem;
 	/** A note whose tie starts here. */
