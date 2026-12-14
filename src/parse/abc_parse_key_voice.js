@@ -1,5 +1,5 @@
 import parseDirective from './abc_parse_directive.js';
-import transpose from './abc_transpose.js';
+import transpose from './abc_transpose.ts';
 
 var parseKeyVoice = {};
 

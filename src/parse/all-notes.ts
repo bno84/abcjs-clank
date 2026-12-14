@@ -9,11 +9,13 @@ const allPitches = [
 	"c'''", "d'''", "e'''", "f'''", "g'''", "a'''", "b'''",
 ];
 
-function pitchIndex(noteName) {
+/** The index of a note name such as `"C,"` or `"c'"`, counted in steps from `C,,,`; -1 if it is not one. */
+function pitchIndex(noteName: string): number {
 	return allPitches.indexOf(noteName)
 }
 
-function noteName(pitchIndex) {
+/** The note name at a pitchIndex; undefined out of range. */
+function noteName(pitchIndex: number): string | undefined {
 	return allPitches[pitchIndex]
 }
 

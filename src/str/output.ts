@@ -1,7 +1,7 @@
 import keyAccidentals from '../const/key-accidentals.ts';
 import type { KeyAccidental } from '../const/key-accidentals.ts';
 import { relativeMajor, transposeKey, relativeMode, isLegalMode } from '../const/relative-major.ts';
-import transposeChordName from '../parse/transpose-chord.js';
+import transposeChordName from '../parse/transpose-chord.ts';
 import type { TuneObject } from '../data/abc_tune.ts';
 import type { KeySignature, Voice } from '../data/model.ts';
 
@@ -181,7 +181,7 @@ function transposeVoice(abc: string, voice: Voice, keyRoot: string, keyAccidenta
 		if (chords && 'startChar' in el) {
 			for (const ch of chords) {
 				if (ch.position === 'default') {
-					const prefersFlats = destinationKey.accidentals.length && destinationKey.accidentals[0]?.acc === 'flat'
+					const prefersFlats = destinationKey.accidentals[0]?.acc === 'flat'
 					let newChord = transposeChordName(ch.name, steps, prefersFlats, true)
 					newChord = newChord.replace(/♭/g, "b").replace(/♯/g, "#")
 					if (newChord !== ch.name) // If we didn't recognize the chord the input is returned unchanged and there is nothing to replace

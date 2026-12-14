@@ -1,6 +1,6 @@
 //    abc_parse_header.js: parses a the header fields from a string representing ABC Music Notation into a usable internal structure.
 
-import parseCommon from './abc_common.js';
+import parseCommon from './abc_common.ts';
 import parseDirective from './abc_parse_directive.js';
 import parseKeyVoice from './abc_parse_key_voice.js';
 

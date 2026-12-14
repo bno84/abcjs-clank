@@ -20,7 +20,7 @@ import VoiceElement from './elements/voice-element.js';
 import addChord from './add-chord.js';
 import pitchesToPerc from '../../synth/pitches-to-perc.js';
 
-import parseCommon from '../../parse/abc_common.js';
+import parseCommon from '../../parse/abc_common.ts';
 
 var getDuration = function (elem) {
 	var d = 0;

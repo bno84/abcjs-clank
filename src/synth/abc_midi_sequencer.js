@@ -1,6 +1,6 @@
 //    abc_midi_sequencer.js: Turn parsed abc into a linear series of events.
 
-import parseCommon from '../parse/abc_common.js';
+import parseCommon from '../parse/abc_common.ts';
 import Repeats from './repeats.js';
 
 /** @type {(abctune: import('../data/abc_tune.ts').TuneObject, options: import('./abc_midi_flattener.js').SynthOptions) => unknown} */

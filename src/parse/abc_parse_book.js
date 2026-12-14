@@ -1,6 +1,6 @@
 //    abc_parse_book.js: parses a string representing ABC Music Notation into a usable internal structure.
 
-import parseCommon from './abc_common.js';
+import parseCommon from './abc_common.ts';
 
 var bookParser = function(book) {
 	"use strict";

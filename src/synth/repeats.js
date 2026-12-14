@@ -1,4 +1,4 @@
-import parseCommon from '../parse/abc_common.js';
+import parseCommon from '../parse/abc_common.ts';
 
 function Repeats(voice) {
 	this.sections = [{type: 'startRepeat', index: -1}]

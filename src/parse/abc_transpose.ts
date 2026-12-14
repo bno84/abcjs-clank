@@ -1,10 +1,22 @@
-//    abc_transpose.js: Handles the automatic transposition of key signatures, chord symbols, and notes.
+//    abc_transpose.ts: Handles the automatic transposition of key signatures, chord symbols, and notes.
 
-import allNotes from './all-notes.js';
-import transposeChordName from './transpose-chord.js';
+import allNotes from './all-notes.ts';
+import transposeChordName from './transpose-chord.ts';
 import keyAccidentals from '../const/key-accidentals.ts';
+import type { KeyAccidental } from '../const/key-accidentals.ts';
+import type { AccidentalName, KeyAccidentalName, KeyRoot } from '../data/model.ts';
+import type { MultilineVars, ParseKeyAccidental, StandardKey } from './parse-state.ts';
 
-const keyIndex = {
+/** The fields of a note's pitch that `note` changes, while the music parser builds it. */
+export interface TransposablePitch {
+	/** Staff position; 0 is middle C. */
+	pitch: number;
+	/** The note as written, such as `"^F,"`. */
+	name?: string;
+	accidental?: AccidentalName | undefined;
+}
+
+const keyIndex: Record<string, number> = {
 	'C': 0,
 	'C#': 1,
 	'Db': 1,
@@ -26,7 +38,13 @@ const keyIndex = {
 const newKey = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const newKeyMinor = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 
-function keySignature(multilineVars, keyName, root, acc, localTranspose) {
+/**
+ * The key signature of `keyName`, such as `"F#Dor"`, transposed by the
+ * tune's and `localTranspose` half steps. Also sets the transposition
+ * fields of `multilineVars` that `note` and `chordName` use. A key that is
+ * not in the key table is not transposed: the current key is returned.
+ */
+function keySignature(multilineVars: MultilineVars, keyName: string, root: KeyRoot, acc: KeyAccidentalName, localTranspose?: number): StandardKey {
 	if (multilineVars.clef.type === "perc" || multilineVars.clef.type === "none") {
 		const percKey = keyAccidentals(keyName);
 		if (!percKey) return multilineVars.key; // A non-standard key, such as HP, stays as it is, as below.
@@ -47,7 +65,7 @@ function keySignature(multilineVars, keyName, root, acc, localTranspose) {
 		return { accidentals: k, root: root, acc: acc };
 	}
 
-	let baseKey = keyName[0];
+	let baseKey = keyName.charAt(0); // the key name is not empty: it is in the key table
 	if (keyName[1] === 'b' || keyName[1] === '#') {
 		baseKey += keyName[1];
 		keyName = keyName.substring(2);
@@ -55,7 +73,7 @@ function keySignature(multilineVars, keyName, root, acc, localTranspose) {
 		keyName = keyName.substring(1);
 	let thisKeyIndex = keyIndex[baseKey]
 	const recognized = thisKeyIndex !== undefined
-	if (!recognized) {
+	if (thisKeyIndex === undefined) { // not recognized
 		// Either the key sig is "none" or we don't recognize it. Either way we don't change it, and we assume key of C for the purposes of this calculation.
 		thisKeyIndex = 0
 		baseKey = "C"
@@ -64,10 +82,12 @@ function keySignature(multilineVars, keyName, root, acc, localTranspose) {
 	let index = thisKeyIndex + multilineVars.localTranspose;
 	while (index < 0) index += 12;
 	if (index > 11) index = index % 12;
-	const newKeyName = (keyName[0] === 'm' ? newKeyMinor[index] : newKey[index]);
+	const newKeyName = (keyName[0] === 'm' ? newKeyMinor[index] : newKey[index]) as string; // index is 0..11
 	const transposedKey = newKeyName + keyName;
-	const newKeySig = keyAccidentals(transposedKey);
-	if (newKeySig.length === 0 || newKeySig[0].acc === 'flat') // key of C and all keys with flats should have chords with flats
+	// Null for a few modes, such as Db locrian, which then throws below, as upstream.
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
+	const newKeySig = keyAccidentals(transposedKey)!;
+	if (newKeySig.length === 0 || newKeySig[0]?.acc === 'flat') // key of C and all keys with flats should have chords with flats
 		multilineVars.localTransposePreferFlats = true;
 	let distance = transposedKey.charCodeAt(0) - baseKey.charCodeAt(0);
 	if (multilineVars.localTranspose > 0) {
@@ -98,32 +118,39 @@ function keySignature(multilineVars, keyName, root, acc, localTranspose) {
 	else
 		multilineVars.localTransposeVerticalMovement = distance + Math.ceil(multilineVars.localTranspose / 12) * 7;
 	if (recognized)
-		return { accidentals: newKeySig, root: newKeyName[0], acc: newKeyName.length > 1 ? newKeyName[1] : "" };
+		// Every name in newKey and newKeyMinor is a letter with an optional `#` or `b`.
+		return { accidentals: newKeySig, root: newKeyName[0] as KeyRoot, acc: (newKeyName.length > 1 ? newKeyName[1] : "") as KeyAccidentalName };
 	else
 		return { accidentals: [], root: root, acc: acc };
 }
 
-function chordName(multilineVars, chord) {
-	return transposeChordName(chord, multilineVars.localTranspose, multilineVars.localTransposePreferFlats, multilineVars.freegchord)
+/** A chord symbol transposed to the current key. */
+function chordName(multilineVars: MultilineVars, chord: string): string {
+	// An unset transposition or preference is the same as 0 and false to transposeChordName.
+	return transposeChordName(chord, multilineVars.localTranspose ?? 0, multilineVars.localTransposePreferFlats ?? false, multilineVars.freegchord)
 }
 
 const pitchToLetter = [ 'c', 'd', 'e', 'f', 'g', 'a', 'b' ];
-function accidentalChange(origPitch, newPitch, accidental, origKeySig, newKeySig) {
+// A quarter tone accidental is not in the table: upstream computes with
+// undefined, which gives NaN like the `?? NaN` below, and so no accidental.
+function accidentalChange(origPitch: number, newPitch: number, accidental: AccidentalName, origKeySig: KeyAccidental[], newKeySig: StandardKey): [number, number] {
 	const origPitchLetter = pitchToLetter[(origPitch + 49) % 7]; // Make sure it is a positive pitch before normalizing.
 	let origAccidental = 0;
 	for (let i = 0; i < origKeySig.length; i++) {
-		if (origKeySig[i].note.toLowerCase() === origPitchLetter)
-			origAccidental = accidentals[origKeySig[i].acc];
+		const keyAcc = origKeySig[i] as KeyAccidental; // i is in range
+		if (keyAcc.note.toLowerCase() === origPitchLetter)
+			origAccidental = accidentals[keyAcc.acc] ?? NaN;
 	}
 
-	const currentAccidental = accidentals[accidental];
+	const currentAccidental = accidentals[accidental] ?? NaN;
 	const delta = currentAccidental - origAccidental;
 
 	const newPitchLetter = pitchToLetter[(newPitch + 49) % 7]; // Make sure it is a positive pitch before normalizing.
 	let newAccidental = 0;
 	for (let j = 0; j < newKeySig.accidentals.length; j++) {
-		if (newKeySig.accidentals[j].note.toLowerCase() === newPitchLetter)
-			newAccidental = accidentals[newKeySig.accidentals[j].acc];
+		const keyAcc = newKeySig.accidentals[j] as ParseKeyAccidental; // j is in range
+		if (keyAcc.note.toLowerCase() === newPitchLetter)
+			newAccidental = accidentals[keyAcc.acc] ?? NaN;
 	}
 	let calcAccidental = delta + newAccidental;
 	if (calcAccidental < -2) {
@@ -137,21 +164,21 @@ function accidentalChange(origPitch, newPitch, accidental, origKeySig, newKeySig
 	return [newPitch, calcAccidental];
 }
 
-const accidentals = {
+const accidentals: Partial<Record<AccidentalName, number>> = {
 	dblflat: -2,
 	flat: -1,
 	natural: 0,
 	sharp: 1,
 	dblsharp: 2
 };
-const accidentals2 = {
+const accidentals2: Record<string, AccidentalName> = {
 	"-2": "dblflat",
 	"-1": "flat",
 	"0": "natural",
 	"1": "sharp",
 	"2": "dblsharp"
 };
-const accidentals3 = {
+const accidentals3: Record<string, string> = {
 	"-2": "__",
 	"-1": "_",
 	"0": "=",
@@ -159,7 +186,8 @@ const accidentals3 = {
 	"2": "^^"
 };
 //var count = 0
-function note(multilineVars, el) {
+/** Transposes a note's pitch, name and accidental to the current key, in place. */
+function note(multilineVars: MultilineVars, el: TransposablePitch): void {
 	// the "el" that is passed in has el.name, el.accidental, and el.pitch. "pitch" is the vertical position (0=middle C)
 	// localTranspose is the number of half steps
 	// localTransposeVerticalMovement is the vertical distance to move.
@@ -171,18 +199,22 @@ function note(multilineVars, el) {
 		el.pitch = el.pitch + multilineVars.localTransposeVerticalMovement;
 		if (el.name) {
 			const actual = el.accidental ? el.name.substring(1) : el.name
-			const acc = el.accidental ? el.name[0] : ''
+			const acc = el.accidental ? el.name.charAt(0) : ''
 			const p = allNotes.pitchIndex(actual)
-			el.name = acc + allNotes.noteName(p+multilineVars.localTransposeVerticalMovement)
+			// Past the highest or lowest note, upstream writes "undefined" into the name.
+			el.name = acc + String(allNotes.noteName(p+multilineVars.localTransposeVerticalMovement))
 		}
 	}
 
 	if (el.accidental) {
-		const ret = accidentalChange(origPitch, el.pitch, el.accidental, multilineVars.globalTransposeOrigKeySig, multilineVars.targetKey);
+		// keySignature sets the original key with localTranspose, and the music parser sets the target key at each new line.
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
+		const ret = accidentalChange(origPitch, el.pitch, el.accidental, multilineVars.globalTransposeOrigKeySig!, multilineVars.targetKey!);
 		el.pitch = ret[0];
 		el.accidental = accidentals2[ret[1]];
 		if (el.name) {
-			el.name = accidentals3[ret[1]] + el.name.replace(/[_^=]/g,'');
+			// Without an accidental (NaN, see accidentalChange), upstream writes "undefined" into the name.
+			el.name = String(accidentals3[ret[1]]) + el.name.replace(/[_^=]/g,'');
 		}
 	}
 

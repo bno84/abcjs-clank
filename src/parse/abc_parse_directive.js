@@ -1,4 +1,4 @@
-import parseCommon from './abc_common.js';
+import parseCommon from './abc_common.ts';
 
 var parseDirective = {};
 

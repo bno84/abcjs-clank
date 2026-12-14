@@ -1,5 +1,5 @@
 import parseKeyVoice from './abc_parse_key_voice.js';
-import transpose from './abc_transpose.js';
+import transpose from './abc_transpose.ts';
 import { legalAccents, volumeDecorations, dynamicDecorations, accentPseudonyms, accentDynamicPseudonyms, nonDecorations, durations, pitches, rests, accMap, tripletQ } from './abc_parse_settings.js';
 
 var tokenizer;

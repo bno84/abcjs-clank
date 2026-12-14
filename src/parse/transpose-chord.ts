@@ -4,14 +4,12 @@ const sharpChordsFree = ['C', 'C#', 'D', "D#", 'E', 'F', "F#", 'G', 'G#', 'A', '
 const flatChordsFree = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /**
- * Types for the TypeScript modules that call this one, until it is TypeScript itself.
- * @param {string} chord
- * @param {number} steps
- * @param {unknown} preferFlats
- * @param {unknown} freeGCchord
- * @returns {string}
+ * Transpose a chord symbol such as `"F#m7/C#"` by `steps` half steps. The
+ * root and the bass note change; chords that are not recognized are returned
+ * as they are. `freeGCchord` spells accidentals as `#` and `b` instead of `♯`
+ * and `♭`.
  */
-function transposeChordName(chord, steps, preferFlats, freeGCchord) {
+function transposeChordName(chord: string, steps: number, preferFlats: boolean, freeGCchord: boolean): string {
 	if (!steps || (steps % 12 === 0)) // The chords are the same if it is an exact octave change.
 		return chord;
 
@@ -28,7 +26,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 	const match = chord.match(/^([A-G][b#♭♯]?)([^/]+)?\/?([A-G][b#♭♯]?)?(.+)?/)
 	if (!match)
 		return chord; // We don't recognize the format of the chord, so skip it.
-	const name = match[1]
+	const name = match[1] as string // the first group always matches
 	const extra1 = match[2]
 	const bass = match[3]
 	const extra2 = match[4]
@@ -45,13 +43,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 	index += steps
 	index = index % 12
 
-	if (preferFlats) {
-		if (freeGCchord) chord = flatChordsFree[index]
-		else chord = flatChords[index]
-	} else {
-		if (freeGCchord) chord = sharpChordsFree[index]
-		else chord = sharpChords[index]
-	}
+	chord = chordAt(index, preferFlats, freeGCchord)
 
 	const isDim = extra1 && (extra1.indexOf('dim') >= 0 || extra1.indexOf('°') >= 0)
 	//console.log(isDim, chord, extra1)
@@ -76,13 +68,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 		if (index >= 0) {
 			index += steps
 			index = index % 12
-			if (preferFlats) {
-				if (freeGCchord) chord += flatChordsFree[index]
-				else chord += flatChords[index]
-			} else {
-				if (freeGCchord) chord += sharpChordsFree[index]
-				else chord += sharpChords[index]
-			}
+			chord += chordAt(index, preferFlats, freeGCchord)
 		} else
 			chord += bass; // Don't know what to do so do nothing
 	}
@@ -91,6 +77,19 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 		chord += extra2
 
 	return chord;
+}
+
+// The note name at `index`, 0 to 11 from C, in the spelling that the options ask for.
+function chordAt(index: number, preferFlats: boolean, freeGCchord: boolean): string {
+	let names: string[]
+	if (preferFlats) {
+		if (freeGCchord) names = flatChordsFree
+		else names = flatChords
+	} else {
+		if (freeGCchord) names = sharpChordsFree
+		else names = sharpChords
+	}
+	return names[index] as string // the callers reduce the index to 0..11
 }
 
 export default transposeChordName;
