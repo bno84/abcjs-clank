@@ -2,8 +2,13 @@
 
 const svgNS = "http://www.w3.org/2000/svg";
 
+/** The attributes of an SVG element, by name. Numbers are written as their decimal string. */
 export type SvgAttributes = Record<string, string | number | undefined>;
 
+/**
+ * The attributes of a text element that decide its size, as GetFontAndAttr
+ * works them out from a font.
+ */
 export type FontAttributes = {
 	'font-size': number;
 	'font-style': string;
@@ -13,19 +18,23 @@ export type FontAttributes = {
 	'class': string;
 };
 
+/** The width and height of some text, in pixels. */
 export interface TextSize {
 	width: number;
 	height: number;
 }
 
+/** What openGroup makes of a group's attributes. */
 export interface GroupOptions {
 	klass?: string;
 	fill?: string;
 	stroke?: string;
 	'data-name'?: string;
+	/** Put the group in front of the other elements, instead of after them. */
 	prepend?: boolean;
 }
 
+/** A hollow rectangle: see Svg.rect. */
 export interface RectAttributes {
 	x: number;
 	y: number;
@@ -34,6 +43,7 @@ export interface RectAttributes {
 	'data-name'?: string;
 }
 
+/** A dotted line from (x1, y1) to (x2, y2). */
 export interface DottedLineAttributes {
 	x1: number;
 	y1: number;
@@ -42,6 +52,7 @@ export interface DottedLineAttributes {
 	stroke: string;
 }
 
+/** A filled rectangle that goes behind the music. */
 export interface RectBeneathAttributes {
 	x: number;
 	y: number;
@@ -53,15 +64,23 @@ export interface RectBeneathAttributes {
 	'fill-opacity'?: number | string;
 }
 
+/** A run of text in a rich text line, with the attributes of its own font. */
 export interface RichTextPhrase {
+	/** Written as attributes of the run's `tspan`, unless the value is the empty string. */
 	attrs: Record<string, string | number>;
 	content: string;
 }
 
+/** An attribute value as the DOM stores it. */
 function attrValue(value: string | number | undefined): string {
 	return String(value);
 }
 
+/**
+ * Sets a style property by its CSS name. The style object also answers to
+ * dashed names such as `padding-bottom` and `-ms-transform`, which
+ * CSSStyleDeclaration does not declare.
+ */
 function setStyle(style: CSSStyleDeclaration, name: string, value: string): void {
 	// Only the declared property names are known to the type.
 	(style as unknown as Record<string, string>)[name] = value;
@@ -101,9 +120,12 @@ function constructVLine(x1: number, y1: number, y2: number): string {
 
 const sizeCache = new Map<string, TextSize>();
 
+/** The SVG element that the music is drawn into, and what is needed to draw on it. */
 class Svg {
 	svg: SVGSVGElement;
+	/** The open groups, innermost first. */
 	currentGroup: SVGGElement[];
+	/** A hidden SVG in the document that text is measured in, while a size is needed. */
 	dummySvg: SVGSVGElement | null;
 
 	constructor(wrapper: HTMLElement) {
@@ -113,6 +135,7 @@ class Svg {
 		wrapper.appendChild(this.svg);
 	}
 
+	/** The element that holds the SVG, if the SVG is still in one. */
 	private parentElement(): HTMLElement | null {
 		// The SVG is added to the wrapper element. Only removing it from the page gives another parent.
 		return this.svg.parentNode as HTMLElement | null;
@@ -200,6 +223,7 @@ class Svg {
 		//	this.svg.prepend(el);
 	}
 
+	/** Sets style properties of the element that holds the SVG, by CSS name, and drops the temporary SVG. */
 	setParentStyles(attr: Record<string, string>): void {
 		// This is needed to get the size right when there is scaling involved.
 		const parent = this.parentElement();
@@ -259,6 +283,10 @@ class Svg {
 		this.svg.insertBefore(el, this.svg.firstChild);
 	}
 
+	/**
+	 * Draws text, one `tspan` per line. Added to `target`, or to the current group, or to the SVG.
+	 * A `\x03` in a line splits it into the chord name and the parts that are set smaller, as for jazz chords.
+	 */
 	text(text: string | number, attr: SvgAttributes, target?: Element | null, spanAttr?: SvgAttributes): SVGTextElement {
 		const el = document.createElementNS(svgNS, 'text');
 		el.setAttribute("stroke", "none");
@@ -348,6 +376,7 @@ class Svg {
 		return el;
 	}
 
+	/** The size of text when the browser cannot measure it: measured in the temporary SVG, or else a guess from the font size. */
 	guessWidth(text: string | number, attr: FontAttributes): TextSize {
 		const svg = this.createDummySvg();
 		const el = this.text(text, attr, svg);
@@ -381,6 +410,11 @@ class Svg {
 		return this.dummySvg;
 	}
 
+	/**
+	 * The size of text, as the browser measures it. The size of short text is
+	 * cached by the text and its attributes. Measures `el` if given, which is
+	 * left in place. Otherwise the text is drawn to measure it and removed.
+	 */
 	getTextSize(text: string | number, attr: FontAttributes, el?: SVGTextElement): TextSize {
 		if (typeof text === 'number')
 			text = '' + text;
@@ -439,6 +473,10 @@ class Svg {
 		return el;
 	}
 
+	/**
+	 * Closes the innermost group. Returns it, or null when it was empty and
+	 * has been removed, or undefined when no group was open.
+	 */
 	closeGroup(): SVGGElement | null | undefined {
 		const g = this.currentGroup.shift();
 		if (g && g.children.length === 0) {
@@ -449,6 +487,7 @@ class Svg {
 		return g;
 	}
 
+	/** Adds a path. `path` is its `d` attribute and `klass` its `class`. Undefined values are left out. */
 	path(attr: SvgAttributes): SVGPathElement {
 		const el = document.createElementNS(svgNS, "path");
 		for (const key in attr) {
@@ -465,6 +504,7 @@ class Svg {
 		return el;
 	}
 
+	/** Adds a path in front of the others. Unlike `path`, undefined values are written as "undefined". */
 	pathToBack(attr: SvgAttributes): SVGPathElement {
 		const el = document.createElementNS(svgNS, "path");
 		for (const key in attr) {
