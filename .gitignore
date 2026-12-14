@@ -6,3 +6,4 @@ tmp/*
 to-*.sh
 .eslintrc.json
 .DS_Store
+/.cache

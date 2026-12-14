@@ -40,6 +40,7 @@
     "@babel/core": "7.20.12",
     "@babel/preset-env": "7.20.2",
     "@tarp/require": "1.4.3",
+    "acorn": "8.8.2",
     "babel-loader": "9.1.2",
     "chai": "4.3.7",
     "mocha": "10.2.0",
