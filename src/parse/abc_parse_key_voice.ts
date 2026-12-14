@@ -4,7 +4,7 @@ import { peekToken, shiftToken } from './abc_tokenizer.ts';
 import type Tokenizer from './abc_tokenizer.ts';
 import type { Token } from './abc_tokenizer.ts';
 import type { ClefType, KeyAccidentalName, KeyRoot, Mode } from '../data/model.ts';
-import type { MultilineVars, ParseKey, ParseKeyAccidental, StaffInfo, StandardKey, VoiceInfo, Warn } from './parse-state.ts';
+import type { CurrentVoice, MultilineVars, ParseKey, ParseKeyAccidental, StaffInfo, StandardKey, VoiceInfo, Warn } from './parse-state.ts';
 
 /** The part of the tune builder (tune-builder.js) that this module calls. */
 interface VoiceSwitcher {
@@ -568,7 +568,8 @@ function parseKey(str: string, isInline: boolean): KeyFound	// (and clef)
 
 // parseVoice makes the voice, and parseVoice or %%score give it a staff and an index.
 function setCurrentVoice(id: string): boolean | undefined {
-	const currentVoice = multilineVars.voices[id] as VoiceInfo
+	// Every voice gets its staff and index from its V: line or %%score before it becomes current.
+	const currentVoice = multilineVars.voices[id] as CurrentVoice
 	if (multilineVars.currentVoice) {
 		if (multilineVars.currentVoice.index === currentVoice.index && multilineVars.currentVoice.staffNum === currentVoice.staffNum)
 			return // there was no change so don't reset it.
@@ -578,7 +579,7 @@ function setCurrentVoice(id: string): boolean | undefined {
 		multilineVars.key = deepCopyKey(currentVoice.key);
 	else if (multilineVars.globalKey)
 		multilineVars.key = deepCopyKey(multilineVars.globalKey);
-	return tuneBuilder.setCurrentVoice(currentVoice.staffNum as number, currentVoice.index as number, id);
+	return tuneBuilder.setCurrentVoice(currentVoice.staffNum, currentVoice.index, id);
 }
 
 /** The fields of a V: line that go to its staff. */

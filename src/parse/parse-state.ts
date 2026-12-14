@@ -7,7 +7,7 @@
 // added when those modules are converted.
 
 import type { KeyAccidental } from '../const/key-accidentals.ts';
-import type { AccidentalName, BracePosition, CharRange, Font, FontName, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, DrumMap, Mode, NoteHeadType, RichText } from '../data/model.ts';
+import type { AccidentalName, BracePosition, CharRange, DrumMap, Font, FontName, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, Mode, NoteHeadType, RichText, Tempo, TempoProperties } from '../data/model.ts';
 
 // ---- Keys and clefs as the parser keeps them ----
 
@@ -90,6 +90,12 @@ export interface VoiceInfo {
 	color?: string;
 }
 
+/** The current voice: by then, every voice has its staff and index. */
+export interface CurrentVoice extends VoiceInfo {
+	staffNum: number;
+	index: number;
+}
+
 /** A staff while parsing (`multilineVars.staves`). */
 export interface StaffInfo {
 	index: number;
@@ -137,6 +143,15 @@ export type PositionName = 'vocalPosition' | 'dynamicPosition' | 'chordPosition'
 /** The items that the parse modules append to the current voice, by `el_type`. */
 export interface AppendedItems {
 	midi: { cmd: string; params: MidiParams | DrumMap };
+	part: { title: RichText };
+	tempo: TempoProperties;
+}
+
+/** The items that change the clef, key or meter, by `el_type`. */
+export interface StartingItems {
+	clef: ParseClef;
+	key: StandardKey;
+	meter: Meter;
 }
 
 /** The header fields that hold text. */
@@ -152,7 +167,18 @@ export interface ParseTuneBuilder {
 	 * line for it yet, and drops it.
 	 */
 	appendElement<K extends keyof AppendedItems>(type: K, startChar: number | null, endChar: number | null, params: AppendedItems[K]): boolean;
+	/**
+	 * Changes the clef, key or meter: on the staff when no note or bar
+	 * came before it on the line, otherwise as an item in the voice.
+	 */
+	appendStartingElement<K extends keyof StartingItems>(type: K, startChar: number, endChar: number, params: StartingItems[K]): void;
+	/** Makes the voice current; returns whether it needs a new line. */
+	setCurrentVoice(staffNum: number, voiceNum: number, name: string): boolean;
+	/** A second title. */
+	addSubtitle(text: RichText, info: CharRange): void;
 	addMetaText(key: MetaTextField, value: RichText, info: CharRange): void;
+	/** Adds to a header field that collects its occurrences in an array. */
+	addMetaTextArray(key: 'unalignedWords' | 'notes' | 'history', value: RichText, info: CharRange): void;
 	addMetaTextObj(key: 'header' | 'footer', value: HeaderFooter, info: CharRange): void;
 	/** `%%vskip`: space above the next line. */
 	addSpacing(num: number): void;
@@ -192,7 +218,7 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
 	style?: NoteHeadType;
 	voices: Record<string, VoiceInfo>;
 	/** The voice of the music being parsed; unset before the first `V:`. */
-	currentVoice?: VoiceInfo;
+	currentVoice?: CurrentVoice;
 	staves: StaffInfo[];
 	/** The meter of the header, for staffs that are added later. */
 	origMeter: Meter | null;
@@ -238,4 +264,28 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
 	continueall?: boolean;
 	/** The decorations redefined with `%%deco`, which are ignored without a warning. */
 	ignoredDecorations: string[];
+
+	// Set by header fields (abc_parse_header.ts).
+	/** Whether there was a T: line; the later ones are subtitles. */
+	hasMainTitle: boolean;
+	/** The note length of `L:`, as a fraction of a whole note. */
+	default_length: number;
+	/** No L: line yet: the first meter sets the note length. */
+	havent_set_length: boolean;
+	/** The meter to draw at the start of the next line; null once drawn, or for no meter. */
+	meter: Meter | null;
+	/** A Q: tempo of the header, until the K: line gives its note length the meter. */
+	tempo?: Tempo;
+	/** The `U:` definitions, by character. */
+	macros: Record<string, string>;
+	/** A P: field in the music, for the next line. */
+	partForNextLine: PendingPart;
+	/** A tempo in the music, for the next line. */
+	tempoForNextLine: PendingTempo;
 }
+
+/** A part (P:) waiting for the next line, or none. */
+export type PendingPart = { title: RichText; startChar: number; endChar: number } | { title?: undefined };
+
+/** A tempo waiting for the next line, as the arguments of `appendElement`, or none. */
+export type PendingTempo = ['tempo', number, number, Tempo] | [];
