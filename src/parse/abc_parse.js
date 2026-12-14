@@ -6,7 +6,7 @@ import ParseHeader from './abc_parse_header.ts';
 import ParseMusic from './abc_parse_music.ts';
 import Tokenizer from './abc_tokenizer.ts';
 import * as wrap from './wrap_lines.ts';
-import chordGrid from './chord-grid.js';
+import chordGrid from './chord-grid.ts';
 
 import Tune from '../data/abc_tune.ts';
 import TuneBuilder from './tune-builder.js';

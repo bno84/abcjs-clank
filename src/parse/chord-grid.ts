@@ -19,7 +19,14 @@
 // 4 squares on left and not any grid on the right.
 // 16) Annotations and some decorations get printed above the cells.
 
-function chordGrid(visualObj) {
+import type { Tune } from '../data/abc_tune.ts';
+import type { ChordGridLine, ChordGridMeasure, ChordGridPart, RichText, Staff, VoiceItemBar, VoiceItemNote } from '../data/model.ts';
+
+/**
+ * Makes the chord grid of the `chordGrid` option. Throws an Error with the
+ * message "notCommonTime" or "noChords" when there is no grid to make.
+ */
+function chordGrid(visualObj: Tune): ChordGridLine[] {
 	const meter = visualObj.getMeterFraction()
 	const isCommonTime = meter.num === 4 && meter.den === 4
 	const isCutTime = meter.num === 2 && meter.den === 2
@@ -27,7 +34,7 @@ function chordGrid(visualObj) {
 		throw new Error("notCommonTime")
 	const deline = visualObj.deline()
 
-	let chartLines = []
+	let chartLines: ChordGridLine[] = []
 
 	let nonSubtitle = false
 	deline.forEach(section => {
@@ -43,7 +50,8 @@ function chordGrid(visualObj) {
 			nonSubtitle = true
 			chartLines.push({
 				type: "text",
-				text: section.text.text
+				// Centered text (`%%center`) is a list of runs, without a text of its own.
+				text: Array.isArray(section.text) ? undefined : section.text.text
 			})
 		} else if (section.staff) {
 			nonSubtitle = true
@@ -66,11 +74,11 @@ function chordGrid(visualObj) {
 
 const breakSynonyms = ['break', '(break)', 'no chord', 'n.c.', 'tacet'];
 
-function flattenVoices(staves) {
-	const parts = []
-	let partName = ""
-	let measures = []
-	let currentBar = {chord: ['', '', '', '']}
+function flattenVoices(staves: Staff[]): ChordGridPart[] {
+	const parts: ChordGridPart[] = []
+	let partName: RichText = ""
+	let measures: ChordGridMeasure[] = []
+	let currentBar: ChordGridMeasure = {chord: ['', '', '', '']}
 	let lastChord = ""
 	let nextBarEnding = ""
 	staves.forEach((staff, staffNum) => {
@@ -97,8 +105,9 @@ function flattenVoices(staves) {
 				} else if (element.el_type === 'note') {
 					addDecoration(element, currentBar)
 					const intBeat = Math.floor(beatNum)
-					if (element.chord && element.chord.length > 0) {
-						const chord = element.chord[0] // Use just the first chord specified - if there are multiple ones, then ignore them
+					const chords = element.chord
+					const chord = chords?.[0] // Use just the first chord specified - if there are multiple ones, then ignore them
+					if (chords && chord) {
 						const chordName = chord.position === 'default' || breakSynonyms.indexOf(chord.name.toLowerCase()) >= 0 ? chord.name : ''
 						if (chordName) {
 							if (intBeat > 0 && !currentBar.chord[0]) // Be sure there is a chord for the first beat in a measure
@@ -112,7 +121,7 @@ function flattenVoices(staves) {
 							} else
 								currentBar.chord[intBeat] = chordName
 						}
-						element.chord.forEach(ch => {
+						chords.forEach(ch => {
 							if (ch.position !== 'default' && breakSynonyms.indexOf(chord.name.toLowerCase()) < 0){
 								if (!currentBar.annotations)
 									currentBar.annotations = []
@@ -169,12 +178,15 @@ function flattenVoices(staves) {
 							// We have the extra [0] in there because lines is an array of lines (but we just use the [0] for constructing, we split it apart at the end)
 							let index = measureNum
 							let partIndex = 0
-							while (index >= parts[partIndex].lines[0].length && partIndex < parts.length) {
-								index -= parts[partIndex].lines[0].length
+							// As upstream, a voice with more measures than the first voice
+							// throws a TypeError: the part is read before the index is checked.
+							while (index >= firstLine(parts[partIndex] as ChordGridPart).length && partIndex < parts.length) {
+								index -= firstLine(parts[partIndex] as ChordGridPart).length
 								partIndex++
 							}
-							if (partIndex < parts.length && index < parts[partIndex].lines[0].length) {
-								const bar = parts[partIndex].lines[0][index]
+							const part = parts[partIndex]
+							const bar = part ? firstLine(part)[index] : undefined
+							if (bar) {
 								if (!bar.chord[0] && currentBar.chord[0])
 									bar.chord[0] = currentBar.chord[0]
 								if (!bar.chord[1] && currentBar.chord[1])
@@ -214,19 +226,27 @@ function flattenVoices(staves) {
 	return parts
 }
 
-function findLastChord(measures) {
-	for (let m = measures.length-1; m >= 0; m--) {
-		for (let c = measures[m].chord.length-1; c >= 0; c--) {
-			if (measures[m].chord[c])
-				return measures[m].chord[c]
-		}
-	}
+/** The measures of a part while flattenVoices builds it, before addLineBreaks splits them into lines. */
+function firstLine(part: ChordGridPart): ChordGridMeasure[] {
+	return part.lines[0] as ChordGridMeasure[]; // flattenVoices makes every part with one line
 }
 
-function collapseIdenticalEndings(chartLines) {
+function findLastChord(measures: ChordGridMeasure[]): string | undefined {
+	for (let m = measures.length-1; m >= 0; m--) {
+		const chords = (measures[m] as ChordGridMeasure).chord
+		for (let c = chords.length-1; c >= 0; c--) {
+			const chord = chords[c]
+			if (chord)
+				return chord
+		}
+	}
+	return undefined
+}
+
+function collapseIdenticalEndings(chartLines: ChordGridLine[]): void {
 	chartLines.forEach(line => {
 		if (line.type === "part") {
-			const partLine = line.lines[0]
+			const partLine = firstLine(line)
 			const ending1 = partLine.findIndex(bar => {
 				return !!bar.ending
 			})
@@ -238,8 +258,9 @@ function collapseIdenticalEndings(chartLines) {
 				if (ending2 - ending1 === partLine.length - ending2) {
 					let matches = true
 					for (let i = 0; i < ending2 - ending1 && matches; i++) {
-						const measureLhs = partLine[ending1+i]
-						const measureRhs = partLine[ending2+i]
+						// Both endings are in the part: ending2 + i is before its end.
+						const measureLhs = partLine[ending1+i] as ChordGridMeasure
+						const measureRhs = partLine[ending2+i] as ChordGridMeasure
 						if (measureLhs.chord[0] !== measureRhs.chord[0])
 							matches = false
 						if (measureLhs.chord[1] !== measureRhs.chord[1])
@@ -264,7 +285,7 @@ function collapseIdenticalEndings(chartLines) {
 						}
 					}
 					if (matches) {
-						delete partLine[ending1].ending
+						delete (partLine[ending1] as ChordGridMeasure).ending
 						partLine.splice(ending2, partLine.length - ending2)
 					}
 				}
@@ -273,11 +294,11 @@ function collapseIdenticalEndings(chartLines) {
 	})
 }
 
-function addLineBreaks(chartLines) {
+function addLineBreaks(chartLines: ChordGridLine[]): void {
 	chartLines.forEach(line => {
 		if (line.type === "part") {
-			const newLines = []
-			const oldLines = line.lines[0]
+			const newLines: ChordGridMeasure[][] = []
+			const oldLines = firstLine(line)
 			let is12bar = false
 			const firstEndRepeat = oldLines.findIndex(l => {
 				return !!l.hasEndRepeat
@@ -299,13 +320,15 @@ function addLineBreaks(chartLines) {
 			}
 			// TODO-PER: The following probably doesn't handle all cases. Rethink it.
 			for (let i = 0; i < newLines.length; i++) {
-				if (newLines[i][0].ending) {
+				// None of the new lines is empty.
+				const newLine = newLines[i] as ChordGridMeasure[]
+				if ((newLine[0] as ChordGridMeasure).ending) {
 					const prevLine = Math.max(0, i-1)
-					const toAdd = newLines[prevLine].length - newLines[i].length
-					const thisLine = []
+					const toAdd = (newLines[prevLine] as ChordGridMeasure[]).length - newLine.length
+					const thisLine: ChordGridMeasure[] = []
 					for (let j = 0; j < toAdd; j++)
 						thisLine.push({noBorder: true, chord: ['', '', '', '']})
-					newLines[i] = thisLine.concat(newLines[i])
+					newLines[i] = thisLine.concat(newLine)
 				}
 			}
 			line.lines = newLines
@@ -313,9 +336,9 @@ function addLineBreaks(chartLines) {
 	})
 }
 
-function addPercents(chartLines) {
+function addPercents(chartLines: ChordGridLine[]): void {
 	chartLines.forEach(part => {
-		if (part.lines) {
+		if (part.type === "part") {
 			let lastMeasureSingle = false
 			let lastChord = ""
 			part.lines.forEach(line => {
@@ -333,11 +356,11 @@ function addPercents(chartLines) {
 						} else if (!chords[1] && !chords[2] && !chords[3]) {
 							// if there is a single chord for this measure
 							lastMeasureSingle = true
-							lastChord = chords[0]
+							lastChord = chords[0] as string // the measure has a chord, and it is this one
 						} else {
 							// if the measure is complicated - in that case the next measure won't get %
 							lastMeasureSingle = false
-							lastChord = chords[3] || chords[2] || chords[1]
+							lastChord = (chords[3] || chords[2] || chords[1]) as string // one of them is set
 						}
 					}
 				})
@@ -346,11 +369,11 @@ function addPercents(chartLines) {
 	})
 }
 
-function addDecoration(element, currentBar) {
+function addDecoration(element: VoiceItemNote | VoiceItemBar, currentBar: ChordGridMeasure): void {
 	if (element.decoration) {
 		// Some decorations are interesting to rhythm players
-		for (let i = 0; i < element.decoration.length; i++) {
-			switch (element.decoration[i]) {
+		for (const decoration of element.decoration) {
+			switch (decoration) {
 				case 'fermata':
 				case 'segno':
 				case 'coda':
@@ -365,7 +388,7 @@ function addDecoration(element, currentBar) {
 				case "fine":
 					if (!currentBar.annotations)
 						currentBar.annotations = []
-					currentBar.annotations.push(element.decoration[i])
+					currentBar.annotations.push(decoration)
 					break;
 			}
 		}

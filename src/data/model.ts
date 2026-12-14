@@ -297,7 +297,7 @@ export interface VoiceItemTempo extends TempoProperties, CharRange, RenderedItem
 /** A part label (`P:` in the tune body). */
 export interface VoiceItemPart extends CharRange, RenderedItem {
 	el_type: 'part';
-	title: string;
+	title: RichText;
 }
 
 /** A `%%MIDI` directive in the tune body. */
@@ -464,6 +464,50 @@ export interface LineBreakSectionOther {
 
 export type LineBreakSection = LineBreakSectionMusic | LineBreakSectionOther;
 
+// ---- The chord grid from the `chordGrid` option ----
+
+/** A measure of the chord grid. */
+export interface ChordGridMeasure {
+	/**
+	 * The chords on the four beats: "" for none, "%" for the chord of the
+	 * measure before. A chord after the fourth beat of an overfull measure
+	 * is put after them. Undefined where a measure that starts without a
+	 * chord has none to repeat.
+	 */
+	chord: Array<string | undefined>;
+	/** Annotations, and decorations such as "fermata", "segno" and "D.C.". */
+	annotations?: string[];
+	hasStartRepeat?: boolean;
+	hasEndRepeat?: boolean;
+	/** The ending that starts in this measure, as written: `"1"`, `"2"`. */
+	ending?: string;
+	/** An empty place that moves a second ending under its first ending. */
+	noBorder?: boolean;
+}
+
+/** A part of the tune, by its `P:` name, and its measures in lines of the grid. */
+export interface ChordGridPart {
+	type: 'part';
+	/** "" for the music before the first part. */
+	name: RichText;
+	lines: ChordGridMeasure[][];
+}
+
+/** A subtitle after the start of the tune. */
+export interface ChordGridSubtitle {
+	type: 'subtitle';
+	subtitle: RichText;
+}
+
+/** A text line (`%%text`). */
+export interface ChordGridText {
+	type: 'text';
+	/** Undefined for centered text (`%%center`). */
+	text: RichText | undefined;
+}
+
+export type ChordGridLine = ChordGridPart | ChordGridSubtitle | ChordGridText;
+
 // ---- Header fields and formatting ----
 
 export interface HeaderFooter {
@@ -606,7 +650,7 @@ export interface TuneData {
 	/** With the `lineBreaks` option, which `wrap` sets: where the lines were broken. */
 	lineBreaks?: LineBreakSection[];
 	visualTranspose?: number;
-	/** With the `chordGrid` option; typed when the parser is TypeScript. */
-	chordGrid?: unknown;
+	/** With the `chordGrid` option: the chords of the tune, for a chord chart. */
+	chordGrid?: ChordGridLine[];
 	warnings?: string[];
 }
