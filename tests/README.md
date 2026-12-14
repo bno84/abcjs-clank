@@ -14,14 +14,14 @@ where `test-name` is any part of the test name. All the tests that match will be
 ## Running headless
 
 ```shell
-npm test                      # or, with only podman and just: just test
+npm test                      # or, in the dev container: just test
 npm test -- --grep triplet    # just some tests
 npm test -- --json            # machine-readable result
 ```
 
 `tools/run-tests.mjs` serves the repository root, runs `tests/all.html` in
-headless Chromium and prints a summary. The first run of `just test` builds the
-dev image (`just image`). Outside the container, `npx playwright install chromium` is needed once.
+headless Chromium and prints a summary. The first `just` command builds the
+dev image; rebuild it with `just image`. Outside the container, `npx playwright install chromium` is needed once.
 
 ### Known failures
 

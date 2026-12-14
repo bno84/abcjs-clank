@@ -35,10 +35,11 @@ There are two ways to work on this repo:
 
 - **Node.js 24 and npm** on your machine. Use the `npm` commands below.
   The tests also need a Playwright Chromium: `npx playwright install --with-deps chromium`.
-- **[Podman](https://podman.io/) and [just](https://just.systems/)**, without Node on the host.
-  The `justfile` builds a dev container (`tools/Containerfile`) with Node and Chromium, and runs every command in it.
-  Run `just` to list the recipes.
-  The oracle (`just oracle`, see [tools/oracle/README.md](tools/oracle/README.md)) is only wired up through `just` for now.
+- **[Podman](https://podman.io/), [podman-compose](https://github.com/containers/podman-compose) and [just](https://just.systems/)**, without Node on the host.
+  `compose.yaml` defines a `dev` container (`tools/Containerfile`) with Node and Chromium, and the `justfile` runs the npm scripts in it.
+  Run `just` to list the recipes, and `just image` after changing the Containerfile or the Playwright version.
+
+The oracle compares rendering between two versions (`npm run oracle`, or `just oracle`); see [tools/oracle/README.md](tools/oracle/README.md).
 
 ## Building
 

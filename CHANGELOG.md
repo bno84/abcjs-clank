@@ -10,8 +10,8 @@ For changes before the fork, see upstream's
 
 ### Added
 
-- A headless browser test runner (`npm test`, `just test`) with a known-failure baseline in `tests/known-failures.txt`, a podman dev image, and GitHub Actions CI.
-- An oracle (`just oracle`) that renders ABC with two versions of the library, such as the working tree and the fork point, and reports per channel what differs, with a regression corpus in `tests/oracle-corpus/`.
+- A headless browser test runner (`npm test`, `just test`) with a known-failure baseline in `tests/known-failures.txt`, a dev container (`compose.yaml`) driven by a small `justfile`, and GitHub Actions CI.
+- An oracle (`npm run oracle`, `just oracle`) that renders ABC with two versions of the library, such as the working tree and the fork point, and reports per channel what differs, with a regression corpus in `tests/oracle-corpus/`.
 
 ### Changed
 

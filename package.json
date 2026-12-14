@@ -9,7 +9,8 @@
     "build": "npm run build:basic && npm run webpack",
     "build:basic": "npm run webpack -- --mode development --config-name basic",
     "build:basic-min": "npm run webpack -- --mode production --config-name basic",
-    "test": "node tools/run-tests.mjs"
+    "test": "node tools/run-tests.mjs",
+    "oracle": "node tools/oracle/oracle.mjs"
   },
   "repository": {
     "type": "git",
