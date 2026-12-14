@@ -768,7 +768,8 @@ function parseVoice(line, i, e) {
 				case 'middle':
 				case 'm':
 					addNextTokenToStaffInfo('verticalPos');
-					staffInfo.verticalPos = parseMiddle(staffInfo.verticalPos).mid;
+					if (typeof staffInfo.verticalPos === 'string') // without a value, keep the clef's
+						staffInfo.verticalPos = parseMiddle(staffInfo.verticalPos).mid;
 					break;
 				case 'gchords':
 				case 'gch':

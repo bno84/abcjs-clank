@@ -43,4 +43,13 @@ describe("Parser Key and Voice", function() {
 			.map(function(el) { return el.pitches[0].name; });
 		chai.assert.deepEqual(names, ["^^G", "_c", "^G", "d"]);
 	});
+
+	it("ignores middle= without a value in a voice", function() {
+		var tune = parse("X:1\nK:C\nV:1 middle=\nC|\n");
+		chai.assert.equal(tune.lines[0].staff[0].clef.verticalPos, 0);
+		tune = parse("X:1\nK:C\nV:1 clef=bass m\nC|\n");
+		chai.assert.equal(tune.lines[0].staff[0].clef.type, "bass");
+		chai.assert.equal(tune.lines[0].staff[0].clef.verticalPos, -12);
+		chai.assert.equal(tune.warnings.length, 1);
+	});
 });
