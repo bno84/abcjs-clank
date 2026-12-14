@@ -314,28 +314,6 @@ declare module 'abcjs' {
 		lineEndCallback?: LineEndCallback;
 	}
 
-	// Editor
-
-	export interface EditorSynth {
-		synthControl?: SynthObjectController;
-		el: Selector;
-		cursorControl?: CursorControl;
-		options?: SynthOptions & SynthVisualOptions;
-	}
-
-	export interface EditorOptions {
-		canvas_id?: Selector;
-		paper_id?: Selector;
-		generate_warnings?: boolean;
-		warnings_id?: Selector;
-		onchange?: OnChange;
-		selectionChangeCallback?: SelectionChangeCallback;
-		redrawCallback?: RedrawCallback;
-		abcjsParams?: AbcVisualParams;
-		indicate_changed?: boolean;
-		synth?: EditorSynth;
-	}
-
 	// Audio
 	export interface NoteMapTrackItem {
 		pitch: number;
@@ -1264,13 +1242,6 @@ declare module 'abcjs' {
 
 	export type LineEndCallback = (info : LineEndInfo, event: NoteTimingEvent, details: LineEndDetails) => void;
 
-	// Editor
-	export type OnChange = (editor: Editor) => void;
-
-	export type SelectionChangeCallback = (startChar: number, endChar: number) => void;
-
-	export type RedrawCallback = (isBefore: boolean) => void;
-
 	// Audio
 	export interface CursorControl {
 		beatSubDivision?: number
@@ -1307,26 +1278,6 @@ declare module 'abcjs' {
 		currentMillisecond(): number;
 
 		noteTimings: Array<NoteTimingEvent>;
-	}
-
-	//
-	// Editor
-	//
-	export class EditArea {
-		constructor(target: Selector);
-	}
-
-	export class Editor {
-		constructor(target: Selector | EditArea, options: EditorOptions);
-		paramChanged(options: AbcVisualParams): void;
-		synthParamChanged(options: SynthOptions): void;
-		setNotDirty(): void;
-		isDirty(): boolean;
-		pause(shouldPause: boolean): void;
-		millisecondsPerMeasure(): number;
-		pauseMidi(shouldPause: boolean): void;
-		fireChanged():void;
-		getTunes():TuneObjectArray;
 	}
 
 	//
