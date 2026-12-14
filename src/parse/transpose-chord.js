@@ -3,6 +3,14 @@ var flatChords = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 
 var sharpChordsFree = ['C', 'C#', 'D', "D#", 'E', 'F', "F#", 'G', 'G#', 'A', 'A#', 'B'];
 var flatChordsFree = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
+/**
+ * Types for the TypeScript modules that call this one, until it is TypeScript itself.
+ * @param {string} chord
+ * @param {number} steps
+ * @param {unknown} preferFlats
+ * @param {unknown} freeGCchord
+ * @returns {string}
+ */
 function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 	if (!steps || (steps % 12 === 0)) // The chords are the same if it is an exact octave change.
 		return chord;

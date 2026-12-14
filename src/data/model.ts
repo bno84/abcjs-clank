@@ -4,6 +4,11 @@
 // Parts of it are filled in later than parsing: `abselem` and `staffGroup` by
 // the renderer, `midiPitches` by the synth. Those are typed loosely here until
 // the modules that own them are TypeScript.
+//
+// Drawing also renames the `el_type` of key and meter items to "keySignature"
+// and "timeSignature", and gives the staff's own clef, key and meter an
+// `el_type`. `deline()` turns the staff's meter, key and clef objects into
+// voice items, which changes them in the original lines too.
 
 /** Where an element is written in the ABC string: `startChar` up to, not including, `endChar`. */
 export interface CharRange {
@@ -271,12 +276,14 @@ export interface VoiceItemClef extends ClefProperties, CharRange, RenderedItem {
 	el_type: 'clef';
 }
 
+/** A key change; "keySignature" once drawn. */
 export interface VoiceItemKey extends KeySignature, CharRange, RenderedItem {
-	el_type: 'key';
+	el_type: 'key' | 'keySignature';
 }
 
+/** A meter change; "timeSignature" once drawn. */
 export interface VoiceItemMeter extends Meter, CharRange, RenderedItem {
-	el_type: 'meter';
+	el_type: 'meter' | 'timeSignature';
 }
 
 export interface VoiceItemTempo extends TempoProperties, CharRange, RenderedItem {
@@ -352,11 +359,18 @@ export type Voice = VoiceItem[];
 
 export type BracePosition = 'start' | 'continue' | 'end';
 
+/** What drawing or `deline()` adds to a staff's clef, key and meter (see the top of this file). */
+interface StaffItem<T extends string> {
+	el_type?: T;
+	startChar?: number;
+	endChar?: number;
+}
+
 export interface Staff {
-	clef: ClefProperties;
-	key: KeySignature;
+	clef: ClefProperties & StaffItem<'clef'>;
+	key: KeySignature & StaffItem<'key' | 'keySignature'>;
 	/** Only on the first line and where the meter changes. */
-	meter?: Meter;
+	meter?: Meter & StaffItem<'meter' | 'timeSignature'>;
 	voices: Voice[];
 	/** The voice names to print at the start of the staff, one per voice. */
 	title?: string[];
