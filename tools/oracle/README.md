@@ -106,4 +106,4 @@ To drop such an entry on purpose, delete its `.abc` file and its `SOURCES.tsv` l
   Look at the first diff, or `--dump` and diff the files.
 - Text measurement depends on the browser and its fonts. Both sides render in the same browser,
   so a comparison is fair, but don't compare raw output across machines.
-- The sides are loaded from source, not from `dist/`; build problems are out of scope.
+- The sides are loaded from source; the package has no build output.

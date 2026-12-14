@@ -13,15 +13,14 @@ For changes before the fork, see upstream's
 - **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.
   `require('@bno84/abcjs-clank')` no longer works. Use `import abcjs from '@bno84/abcjs-clank'`; the default export is the same `abcjs` object as before.
   Its top-level members are also named exports, for example `import { renderAbc, synth } from '@bno84/abcjs-clank'`.
-- **BREAKING:** Vite builds `dist/` instead of webpack and Babel, for modern browsers instead of ES5.
-  `pnpm build` writes `dist/abcjs-basic.mjs` (ES module), and `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js` (UMD, global `ABCJS`).
-  The UMD global is now the module namespace: its members are unchanged, and it also has `ABCJS.default`. The AMD module is anonymous instead of named `abcjs`.
-- `package.json` has `exports` for the package root, `abcjs-audio.css`, `dist/*` and `package.json`, and a `files` list instead of `.npmignore`. `prepack` builds `dist/`.
+- **BREAKING:** no `dist/` bundles. The package ships only its ESM source (`index.js` and `src/`) until a TypeScript step needs a build.
+  Import it with a bundler or an ESM-aware runtime. The UMD global `ABCJS`, `abcjs-basic.mjs`, `abcjs-basic.js` and `abcjs-basic-min.js` are gone, and so is the `dist/*` export.
+- `package.json` has `exports` for the package root, `abcjs-audio.css` and `package.json`, and a `files` list instead of `.npmignore`.
 - The tests load `index.js` as a native module instead of through `@tarp/require`, and the oracle bundles each side with esbuild, so it compares ESM and CommonJS versions alike.
 
 ### Removed
 
-- The devDependencies `webpack`, `webpack-cli`, `babel-loader`, `@babel/core`, `@babel/preset-env`, `terser-webpack-plugin` and `@tarp/require`, with `webpack.config.js` and `.babelrc`.
+- The devDependencies `webpack`, `webpack-cli`, `babel-loader`, `@babel/core`, `@babel/preset-env`, `terser-webpack-plugin` and `@tarp/require`, with `webpack.config.js` and `.babelrc`, and `vite` with `vite.config.js` and the `build` and `prepack` scripts.
 
 ## 0.1.0 (2026-12-14)
 

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   test:
-    name: Build and browser tests
+    name: Browser tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,5 +22,4 @@ jobs:
           cache: true
           require-lockfile: true
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm build
       - run: pnpm test
