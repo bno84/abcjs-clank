@@ -7,18 +7,103 @@ import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 import TieElem from './elements/tie-element.ts';
 
-var Decoration = function Decoration() {
-	this.startDiminuendoX = undefined;
-	this.startCrescendoX = undefined;
-	this.minTop = 12;	// TODO-PER: this is assuming a 5-line staff. Pass that info in.
-	this.minBottom = 0;
-};
+class Decoration {
+	constructor() {
+		this.startDiminuendoX = undefined;
+		this.startCrescendoX = undefined;
+		this.minTop = 12;	// TODO-PER: this is assuming a 5-line staff. Pass that info in.
+		this.minBottom = 0;
+	}
 
-var closeDecoration = function (voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, accentAbove) {
-	var yPos;
-	for (var i = 0; i < decoration.length; i++) {
+	endLine(voice) {
+		if (this.startDiminuendoX) {
+			voice.addOther(new CrescendoElem(this.startDiminuendoX, lastNote(voice.children), ">", this.dynamicPositioning));
+			this.startDiminuendoX = undefined
+		}
+		if (this.startCrescendoX) {
+			voice.addOther(new CrescendoElem(this.startCrescendoX, lastNote(voice.children), "<", this.dynamicPositioning));
+			this.startCrescendoX = undefined
+		}
+	}
+
+	dynamicDecoration(voice, decoration, abselem, positioning) {
+		let diminuendo;
+		let crescendo;
+		let glissando;
+		for (let i = 0; i < decoration.length; i++) {
+			switch (decoration[i]) {
+				case "diminuendo(":
+					this.startDiminuendoX = abselem;
+					this.dynamicPositioning = positioning
+					diminuendo = undefined;
+					break;
+				case "diminuendo)":
+					if (!this.startDiminuendoX)
+						this.startDiminuendoX = firstNote(voice.children)
+					diminuendo = { start: this.startDiminuendoX, stop: abselem };
+					this.startDiminuendoX = undefined;
+					break;
+				case "crescendo(":
+					this.startCrescendoX = abselem;
+					this.dynamicPositioning = positioning
+					crescendo = undefined;
+					break;
+				case "crescendo)":
+					if (!this.startCrescendoX)
+						this.startCrescendoX = firstNote(voice.children)
+					crescendo = { start: this.startCrescendoX, stop: abselem };
+					this.startCrescendoX = undefined;
+					break;
+				case '~(':
+				case "glissando(":
+					this.startGlissandoX = abselem;
+					glissando = undefined;
+					break;
+				case '~)':
+				case "glissando)":
+					glissando = { start: this.startGlissandoX, stop: abselem };
+					this.startGlissandoX = undefined;
+					break;
+			}
+		}
+		if (diminuendo) {
+			voice.addOther(new CrescendoElem(diminuendo.start, diminuendo.stop, ">", positioning));
+		}
+		if (crescendo) {
+			voice.addOther(new CrescendoElem(crescendo.start, crescendo.stop, "<", positioning));
+		}
+		if (glissando) {
+			voice.addOther(new GlissandoElem(glissando.start, glissando.stop));
+		}
+	}
+
+	createDecoration(voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, positioning, hasVocals, accentAbove) {
+		if (!positioning)
+			positioning = { ornamentPosition: 'above', volumePosition: hasVocals ? 'above' : 'below', dynamicPosition: hasVocals ? 'above' : 'below' };
+		// These decorations don't affect the placement of other decorations
+		volumeDecoration(voice, decoration, abselem, positioning.volumePosition);
+		this.dynamicDecoration(voice, decoration, abselem, positioning.dynamicPosition);
+		compoundDecoration(decoration, pitch, width, abselem, dir);
+
+		// treat staccato, accent, and tenuto first (may need to shift other markers)
+		const yPos = closeDecoration(voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, accentAbove);
+		// yPos is an object containing 'above' and 'below'. That is the placement of the next symbol on either side.
+
+		yPos.above = Math.max(yPos.above, this.minTop);
+		yPos.below = Math.min(yPos.below, minPitch);
+		stackedDecoration(decoration, width, abselem, yPos, positioning.ornamentPosition, this.minTop, minPitch, accentAbove);
+		//if (hasOne) {
+			//			abselem.top = Math.max(yPos.above + 3, abselem.top); // TODO-PER: Not sure why we need this fudge factor.
+		//}
+		leftDecoration(decoration, abselem, roomtaken);
+	}
+}
+
+function closeDecoration(voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, accentAbove) {
+	let yPos;
+	for (let i = 0; i < decoration.length; i++) {
 		if (decoration[i] === "staccato" || decoration[i] === "tenuto" || (decoration[i] === "accent" && !accentAbove)) {
-			var symbol = "scripts." + decoration[i];
+			let symbol = "scripts." + decoration[i];
 			if (decoration[i] === "accent") symbol = "scripts.sforzato";
 			if (yPos === undefined)
 				yPos = (dir === "down") ? pitch + 2 : minPitch - 2;
@@ -42,17 +127,17 @@ var closeDecoration = function (voice, decoration, pitch, width, abselem, roomta
 				}
 			}
 			if (pitch > 9) yPos++; // take up some room of those that are above
-			var deltaX = width / 2;
+			let deltaX = width / 2;
 			if (glyphs.getSymbolAlign(symbol) !== "center") {
 				deltaX -= (glyphs.getSymbolWidth(symbol) / 2);
 			}
 			abselem.addFixedX(new RelativeElement(symbol, deltaX, glyphs.getSymbolWidth(symbol), yPos));
 		}
 		if (decoration[i] === "slide" && abselem.heads[0]) {
-			var yPos2 = abselem.heads[0].pitch;
+			let yPos2 = abselem.heads[0].pitch;
 			yPos2 -= 2; // TODO-PER: not sure what this fudge factor is.
-			var blank1 = new RelativeElement("", -roomtaken - 15, 0, yPos2 - 1);
-			var blank2 = new RelativeElement("", -roomtaken - 5, 0, yPos2 + 1);
+			const blank1 = new RelativeElement("", -roomtaken - 15, 0, yPos2 - 1);
+			const blank2 = new RelativeElement("", -roomtaken - 5, 0, yPos2 + 1);
 			abselem.addFixedX(blank1);
 			abselem.addFixedX(blank2);
 			voice.addOther(new TieElem({ anchor1: blank1, anchor2: blank2, fixedY: true }));
@@ -62,10 +147,10 @@ var closeDecoration = function (voice, decoration, pitch, width, abselem, roomta
 		yPos = pitch;
 
 	return { above: yPos, below: abselem.bottom };
-};
+}
 
-var volumeDecoration = function (voice, decoration, abselem, positioning) {
-	for (var i = 0; i < decoration.length; i++) {
+function volumeDecoration(voice, decoration, abselem, positioning) {
+	for (let i = 0; i < decoration.length; i++) {
 		switch (decoration[i]) {
 			case "p":
 			case "mp":
@@ -77,43 +162,44 @@ var volumeDecoration = function (voice, decoration, abselem, positioning) {
 			case "fff":
 			case "ffff":
 			case "sfz":
-			case "mf":
-				var elem = new DynamicDecoration(abselem, decoration[i], positioning);
+			case "mf": {
+				const elem = new DynamicDecoration(abselem, decoration[i], positioning);
 				voice.addOther(elem);
+			}
 		}
 	}
-};
+}
 
-var compoundDecoration = function (decoration, pitch, width, abselem, dir) {
+function compoundDecoration(decoration, pitch, width, abselem, dir) {
 	function highestPitch() {
 		if (abselem.heads.length === 0)
 			return 10;	// TODO-PER: I don't know if this can happen, but we'll return the top of the staff if so.
-		var pitch = abselem.heads[0].pitch;
-		for (var i = 1; i < abselem.heads.length; i++)
+		let pitch = abselem.heads[0].pitch;
+		for (let i = 1; i < abselem.heads.length; i++)
 			pitch = Math.max(pitch, abselem.heads[i].pitch);
 		return pitch;
 	}
 	function lowestPitch() {
 		if (abselem.heads.length === 0)
 			return 2;	// TODO-PER: I don't know if this can happen, but we'll return the bottom of the staff if so.
-		var pitch = abselem.heads[0].pitch;
-		for (var i = 1; i < abselem.heads.length; i++)
+		let pitch = abselem.heads[0].pitch;
+		for (let i = 1; i < abselem.heads.length; i++)
 			pitch = Math.min(pitch, abselem.heads[i].pitch);
 		return pitch;
 	}
 	function compoundDecoration(symbol, count) {
-		var placement = (dir === 'down') ? lowestPitch() + 1 : highestPitch() + 9;
+		let placement = (dir === 'down') ? lowestPitch() + 1 : highestPitch() + 9;
 		if (dir !== 'down' && count === 1)
 			placement--;
-		var deltaX = width / 2;
+		let deltaX = width / 2;
 		deltaX += (dir === 'down') ? -5 : 3;
-		for (var i = 0; i < count; i++) {
+		for (let i = 0; i < count; i++) {
 			placement -= 1;
 			abselem.addFixedX(new RelativeElement(symbol, deltaX, glyphs.getSymbolWidth(symbol), placement));
 		}
 	}
 
-	for (var i = 0; i < decoration.length; i++) {
+	for (let i = 0; i < decoration.length; i++) {
 		switch (decoration[i]) {
 			case "/": compoundDecoration("flags.ugrace", 1); break;
 			case "//": compoundDecoration("flags.ugrace", 2); break;
@@ -123,7 +209,7 @@ var compoundDecoration = function (decoration, pitch, width, abselem, dir) {
 	}
 };
 
-var stackedDecoration = function (decoration, width, abselem, yPos, positioning, minTop, minBottom, accentAbove) {
+function stackedDecoration(decoration, width, abselem, yPos, positioning, minTop, minBottom, accentAbove) {
 	function incrementPlacement(placement, height) {
 		if (placement === 'above')
 			yPos.above += height;
@@ -131,7 +217,7 @@ var stackedDecoration = function (decoration, width, abselem, yPos, positioning,
 			yPos.below -= height;
 	}
 	function getPlacement(placement) {
-		var y;
+		let y;
 		if (placement === 'above') {
 			y = yPos.above;
 			if (y < minTop)
@@ -144,30 +230,30 @@ var stackedDecoration = function (decoration, width, abselem, yPos, positioning,
 		return y;
 	}
 	function textDecoration(text, placement, anchor) {
-		var y = getPlacement(placement);
-		var textFudge = 2;
-		var textHeight = 5;
+		const y = getPlacement(placement);
+		const textFudge = 2;
+		const textHeight = 5;
 		// TODO-PER: Get the height of the current font and use that for the thickness.
-		var elem = new RelativeElement(text, width / 2, 0, y + textFudge, { type: "decoration", klass: 'ornament', thickness: 3, anchor: anchor })
+		const elem = new RelativeElement(text, width / 2, 0, y + textFudge, { type: "decoration", klass: 'ornament', thickness: 3, anchor: anchor })
 		abselem.addFixedX(elem);
 
 		incrementPlacement(placement, textHeight);
 		return elem
 	}
 	function symbolDecoration(symbol, placement) {
-		var deltaX = width / 2;
+		let deltaX = width / 2;
 		if (glyphs.getSymbolAlign(symbol) !== "center") {
 			deltaX -= (glyphs.getSymbolWidth(symbol) / 2);
 		}
-		var height = glyphs.symbolHeightInPitches(symbol) + 1; // adding a little padding so nothing touches.
-		var y = getPlacement(placement);
+		const height = glyphs.symbolHeightInPitches(symbol) + 1; // adding a little padding so nothing touches.
+		let y = getPlacement(placement);
 		y = (placement === 'above') ? y + height / 2 : y - height / 2;// Center the element vertically.
 		abselem.addFixedX(new RelativeElement(symbol, deltaX, glyphs.getSymbolWidth(symbol), y, { klass: 'ornament', thickness: glyphs.symbolHeightInPitches(symbol), position: placement }));
 
 		incrementPlacement(placement, height);
 	}
 
-	var symbolList = {
+	const symbolList = {
 		"+": "scripts.stopped",
 		"open": "scripts.open",
 		"snap": "scripts.snap",
@@ -197,8 +283,8 @@ var stackedDecoration = function (decoration, width, abselem, yPos, positioning,
 		"segno": "scripts.segno"
 	};
 
-	var hasOne = false;
-	for (var i = 0; i < decoration.length; i++) {
+	let hasOne = false;
+	for (let i = 0; i < decoration.length; i++) {
 		switch (decoration[i]) {
 			case "0":
 			case "1":
@@ -236,8 +322,8 @@ var stackedDecoration = function (decoration, width, abselem, yPos, positioning,
 				hasOne = true;
 				break;
 			case "dacoda": {
-				var saveYpos = yPos.above
-				var elem = textDecoration("Da", positioning, 'end');
+				const saveYpos = yPos.above
+				const elem = textDecoration("Da", positioning, 'end');
 				elem.dx -= 12 // bump it to the left of the coda sign
 				elem.top += 1.2 // center the text with the coda sign
 				elem.bottom += 1.2
@@ -292,16 +378,16 @@ var stackedDecoration = function (decoration, width, abselem, yPos, positioning,
 		}
 	}
 	return hasOne;
-};
+}
 
 function leftDecoration(decoration, abselem, roomtaken) {
-	for (var i = 0; i < decoration.length; i++) {
+	for (let i = 0; i < decoration.length; i++) {
 		switch (decoration[i]) {
 			case "arpeggio":
 				// The arpeggio symbol is the height of a note (that is, two Y units). This stacks as many as we need to go from the
 				// top note to the bottom note. The arpeggio should also be a little taller than the stacked notes, so there is an extra
 				// one drawn and it is offset by half of a note height (that is, one Y unit).
-				for (var j = abselem.abcelem.minpitch - 1; j <= abselem.abcelem.maxpitch; j += 2) {
+				for (let j = abselem.abcelem.minpitch - 1; j <= abselem.abcelem.maxpitch; j += 2) {
 					abselem.addExtra(
 						new RelativeElement(
 							"scripts.arpeggio",
@@ -317,70 +403,8 @@ function leftDecoration(decoration, abselem, roomtaken) {
 	}
 }
 
-Decoration.prototype.endLine = function (voice) {
-	if (this.startDiminuendoX) {
-		voice.addOther(new CrescendoElem(this.startDiminuendoX, lastNote(voice.children), ">", this.dynamicPositioning));
-		this.startDiminuendoX = undefined
-	}
-	if (this.startCrescendoX) {
-		voice.addOther(new CrescendoElem(this.startCrescendoX, lastNote(voice.children), "<", this.dynamicPositioning));
-		this.startCrescendoX = undefined
-	}
-}
-
-Decoration.prototype.dynamicDecoration = function (voice, decoration, abselem, positioning) {
-	var diminuendo;
-	var crescendo;
-	var glissando;
-	for (var i = 0; i < decoration.length; i++) {
-		switch (decoration[i]) {
-			case "diminuendo(":
-				this.startDiminuendoX = abselem;
-				this.dynamicPositioning = positioning
-				diminuendo = undefined;
-				break;
-			case "diminuendo)":
-				if (!this.startDiminuendoX)
-					this.startDiminuendoX = firstNote(voice.children)
-				diminuendo = { start: this.startDiminuendoX, stop: abselem };
-				this.startDiminuendoX = undefined;
-				break;
-			case "crescendo(":
-				this.startCrescendoX = abselem;
-				this.dynamicPositioning = positioning
-				crescendo = undefined;
-				break;
-			case "crescendo)":
-				if (!this.startCrescendoX)
-					this.startCrescendoX = firstNote(voice.children)
-				crescendo = { start: this.startCrescendoX, stop: abselem };
-				this.startCrescendoX = undefined;
-				break;
-			case '~(':
-			case "glissando(":
-				this.startGlissandoX = abselem;
-				glissando = undefined;
-				break;
-			case '~)':
-			case "glissando)":
-				glissando = { start: this.startGlissandoX, stop: abselem };
-				this.startGlissandoX = undefined;
-				break;
-		}
-	}
-	if (diminuendo) {
-		voice.addOther(new CrescendoElem(diminuendo.start, diminuendo.stop, ">", positioning));
-	}
-	if (crescendo) {
-		voice.addOther(new CrescendoElem(crescendo.start, crescendo.stop, "<", positioning));
-	}
-	if (glissando) {
-		voice.addOther(new GlissandoElem(glissando.start, glissando.stop));
-	}
-};
-
 function firstNote(els) {
-	for (var i = 0; i < els.length; i++) {
+	for (let i = 0; i < els.length; i++) {
 		if (els[i].abcelem.pitches)
 			return els[i]
 	}
@@ -391,26 +415,5 @@ function lastNote(els) {
 	// The end point doesn't need to be a note - we end at the end of the line
 	return els[els.length-1]
 }
-
-Decoration.prototype.createDecoration = function (voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, positioning, hasVocals, accentAbove) {
-	if (!positioning)
-		positioning = { ornamentPosition: 'above', volumePosition: hasVocals ? 'above' : 'below', dynamicPosition: hasVocals ? 'above' : 'below' };
-	// These decorations don't affect the placement of other decorations
-	volumeDecoration(voice, decoration, abselem, positioning.volumePosition);
-	this.dynamicDecoration(voice, decoration, abselem, positioning.dynamicPosition);
-	compoundDecoration(decoration, pitch, width, abselem, dir);
-
-	// treat staccato, accent, and tenuto first (may need to shift other markers)
-	var yPos = closeDecoration(voice, decoration, pitch, width, abselem, roomtaken, dir, minPitch, accentAbove);
-	// yPos is an object containing 'above' and 'below'. That is the placement of the next symbol on either side.
-
-	yPos.above = Math.max(yPos.above, this.minTop);
-	yPos.below = Math.min(yPos.below, minPitch);
-	stackedDecoration(decoration, width, abselem, yPos, positioning.ornamentPosition, this.minTop, minPitch, accentAbove);
-	//if (hasOne) {
-		//			abselem.top = Math.max(yPos.above + 3, abselem.top); // TODO-PER: Not sure why we need this fudge factor.
-	//}
-	leftDecoration(decoration, abselem, roomtaken);
-};
 
 export default Decoration;
