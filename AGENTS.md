@@ -43,6 +43,11 @@ Don't break what it uses without coordinating a change there.
 - Backport with `git cherry-pick -x` so the upstream commit is referenced. Record backports in `CHANGELOG.md`.
 - When skipping an upstream change on purpose (for example, it touches something we removed), note why in the changelog or the commit that handles it.
 
+## Comparing with upstream
+
+The oracle (`just oracle`, see `tools/oracle/README.md`) renders ABC with two versions, by default the working tree and `clank-fork-point`, and reports what differs in parsing, layout, SVG, audio and timing.
+Run `just oracle corpus` before and after refactors, and use `--b upstream/main` to review what upstream changed.
+
 ## Constraints
 
 - The host has no Node or npm. Build and test in containers.

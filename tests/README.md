@@ -31,3 +31,10 @@ for failures that are not listed, or when the runner errors or no tests run.
 Listed tests that now pass are reported as "fixed"; remove them from the file.
 `--update-baseline` rewrites the file from a full run; use it deliberately and
 review the diff.
+
+## Comparing versions
+
+To check that a change keeps behaviour the same as another version (by default
+the fork point), use the oracle: `just oracle corpus`. See
+[tools/oracle/README.md](../tools/oracle/README.md). Its corpus in
+`tests/oracle-corpus/` is generated from these tests and the examples.
