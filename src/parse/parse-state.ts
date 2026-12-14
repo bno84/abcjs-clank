@@ -7,7 +7,7 @@
 // added when those modules are converted.
 
 import type { KeyAccidental } from '../const/key-accidentals.ts';
-import type { AccidentalName, BracePosition, KeyAccidentalName, KeyRoot, Meter, Mode, NoteHeadType } from '../data/model.ts';
+import type { AccidentalName, BracePosition, CharRange, Font, FontName, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, DrumMap, Mode, NoteHeadType, RichText } from '../data/model.ts';
 
 // ---- Keys and clefs as the parser keeps them ----
 
@@ -111,14 +111,73 @@ export interface StaffInfo {
 	connectBarLines?: BracePosition;
 }
 
-/** Reports a parse error: the message, the line, and the column of the error in it. */
-export type Warn = (message: string, line: string, column: number) => void;
+/**
+ * Reports a parse error: the message, the line, and the column of the error
+ * in it. Some directive warnings give no line and column.
+ */
+export type Warn = (message: string, line?: string, column?: number) => void;
+
+// ---- Fonts and positions from directives ----
+
+/**
+ * The fonts that can change in the music: a directive there changes the
+ * font from that point on. In the header, it also changes the tune's font.
+ */
+export type RunningFontName = 'annotationfont' | 'gchordfont' | 'historyfont' | 'infofont' | 'measurefont' |
+	'partsfont' | 'repeatfont' | 'textfont' | 'tripletfont' | 'vocalfont' | 'wordsfont';
+
+/** The placement set by `%%vocal`, `%%dynamic`, `%%gchord`, `%%ornament` and `%%volume`. */
+export type PositionChoice = 'auto' | 'above' | 'below' | 'hidden';
+
+/** The state that keeps those placements. */
+export type PositionName = 'vocalPosition' | 'dynamicPosition' | 'chordPosition' | 'ornamentPosition' | 'volumePosition';
+
+// ---- The tune builder ----
+
+/** The items that the parse modules append to the current voice, by `el_type`. */
+export interface AppendedItems {
+	midi: { cmd: string; params: MidiParams | DrumMap };
+}
+
+/** The header fields that hold text. */
+export type MetaTextField = Exclude<keyof MetaText, 'tempo' | 'header' | 'footer' | 'decorationPlacement' | 'measurebox' | 'unalignedWords'>;
+
+/** The part of the tune builder (tune-builder.js) that the header, directive and music parsers call. */
+export interface ParseTuneBuilder {
+	/** Whether a music line has started. */
+	hasBeginMusic(): boolean;
+	/**
+	 * Adds an item to the current voice; it gets the `el_type` and, unless
+	 * they are null, the character range. Returns false when there is no
+	 * line for it yet, and drops it.
+	 */
+	appendElement<K extends keyof AppendedItems>(type: K, startChar: number | null, endChar: number | null, params: AppendedItems[K]): boolean;
+	addMetaText(key: MetaTextField, value: RichText, info: CharRange): void;
+	addMetaTextObj(key: 'header' | 'footer', value: HeaderFooter, info: CharRange): void;
+	/** `%%vskip`: space above the next line. */
+	addSpacing(num: number): void;
+	addNewPage(num: number): void;
+	addSeparator(spaceAbove: number, spaceBelow: number, lineLength: number, info: CharRange): void;
+	addText(text: RichText, info: CharRange): void;
+	addCentered(text: RichText): void;
+	changeVoiceScale(scale: number): void;
+	changeVoiceColor(color: string): void;
+	/** `%%setbarnb`: corrects the number of a bar that was just written. Returns the number to count on from. */
+	setBarNumberImmediate(barNumber: number): number;
+}
 
 // ---- The shared parse state ----
 
-export interface MultilineVars {
+/**
+ * The shared parse state. The running fonts are set when the directive
+ * parser is initialized; the other fonts only when the `format` option sets
+ * them.
+ */
+export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Record<Exclude<FontName, RunningFontName>, Font>>, Record<PositionName, PositionChoice> {
 	/** Where the current line starts in the ABC string. */
 	iChar: number;
+	/** True until the first K: line. */
+	is_in_header: boolean;
 	key: ParseKey;
 	clef: ParseClef;
 	/** `%%freegchord`: write chord accidentals as `#` and `b`. */
@@ -154,4 +213,29 @@ export interface MultilineVars {
 	globalTransposeOrigKeySig?: KeyAccidental[] | undefined;
 	/** The transposed key of the current line; set by the music parser at each new line. */
 	targetKey?: StandardKey;
+
+	// Set by directives (abc_parse_directive.ts).
+	/** `%%setfont-1` to `%%setfont-9`, by number, for `$1` to `$9` in text. */
+	setfont?: Font[];
+	/** `%%landscape` and `%%papersize`, for the page size. */
+	landscape?: boolean;
+	papersize?: string;
+	/** `%%titlecaps`: titles in capitals. */
+	titlecaps?: boolean;
+	/** `%%barsperstaff`. Null for a number written with a decimal point. */
+	barsperstaff?: number | null;
+	/** `%%staffnonote`: keep staffs without notes; written as 0. */
+	staffnonote?: boolean;
+	/** `%%printtempo`: false hides the tempos. */
+	printTempo?: boolean;
+	/** `%%partsbox`. */
+	partsBox?: boolean;
+	/** `%%barnumbers` or `%%measurenb`: number every nth bar. Null as for barsperstaff. */
+	barNumbers?: number | null;
+	/** The number of the current bar. */
+	currBarNumber: number;
+	/** `%%continueall`: ignore line ends in the music. */
+	continueall?: boolean;
+	/** The decorations redefined with `%%deco`, which are ignored without a warning. */
+	ignoredDecorations: string[];
 }

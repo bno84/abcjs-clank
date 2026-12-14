@@ -1,4 +1,4 @@
-import parseDirective from './abc_parse_directive.js';
+import parseDirective from './abc_parse_directive.ts';
 import transpose from './abc_transpose.ts';
 import { peekToken, shiftToken } from './abc_tokenizer.ts';
 import type Tokenizer from './abc_tokenizer.ts';

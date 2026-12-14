@@ -1,7 +1,7 @@
 //    abc_parse_header.js: parses a the header fields from a string representing ABC Music Notation into a usable internal structure.
 
 import parseCommon from './abc_common.ts';
-import parseDirective from './abc_parse_directive.js';
+import parseDirective from './abc_parse_directive.ts';
 import parseKeyVoice from './abc_parse_key_voice.ts';
 
 const tempoString = {

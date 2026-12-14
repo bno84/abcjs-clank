@@ -1,7 +1,7 @@
 //    abc_parse.js: parses a string representing ABC Music Notation into a usable internal structure.
 
 import parseCommon from './abc_common.ts';
-import parseDirective from './abc_parse_directive.js';
+import parseDirective from './abc_parse_directive.ts';
 import ParseHeader from './abc_parse_header.js';
 import ParseMusic from './abc_parse_music.js';
 import Tokenizer from './abc_tokenizer.ts';

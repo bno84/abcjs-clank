@@ -24,8 +24,12 @@ export interface Font {
 	weight: 'normal' | 'bold';
 	style: 'normal' | 'italic';
 	decoration: 'none' | 'underline';
-	/** Draw a box around the text (`%%gchordfont … box` and similar). */
-	box?: boolean;
+	/**
+	 * Draw a box around the text (`%%gchordfont … box` and similar).
+	 * `%%partsbox` sets it on the parts font, to undefined when the
+	 * directive's value is not valid and no earlier one set it.
+	 */
+	box?: boolean | undefined;
 }
 
 /** A run of text, with its own font when the text changes font (`$1`…`$4`, `$0`). */
@@ -300,7 +304,8 @@ export interface VoiceItemPart extends CharRange, RenderedItem {
 export interface VoiceItemMidi extends CharRange {
 	el_type: 'midi';
 	cmd: string;
-	params: Array<string | number>;
+	/** The drum map so far for `drummap`. */
+	params: MidiParams | DrumMap;
 }
 
 /** The start of a voice overlay (`&`). */
@@ -473,87 +478,89 @@ export interface MetaText {
 export type MetaTextInfo = { [K in keyof MetaText]?: CharRange };
 
 export interface PercMapEntry {
+	/** The MIDI drum sound, 35 to 81. */
 	sound: number;
-	noteHead?: NoteHeadType;
+	/** The note head as written in `%%percmap`; normally a NoteHeadType. */
+	noteHead?: string;
 }
 
 /**
- * Settings from `%%` directives. The parser sets the fonts and page size.
- * The optional settings come from the upstream declarations and are checked
- * against the parser when it is TypeScript.
+ * The parameters of a `%%MIDI` directive. An integer parameter written with
+ * a decimal point, such as `1.5`, is null.
+ */
+export type MidiParams = Array<string | number | null>;
+
+/** `%%MIDI drummap`: the MIDI pitches of percussion notes, by note as written (`^F`). Null as in MidiParams. */
+export type DrumMap = Record<string, number | null>;
+
+/**
+ * The `%%MIDI` directives of the header, by command. A command that is
+ * given more than once keeps the last parameters.
+ */
+export interface MidiDirectives {
+	[command: string]: MidiParams | DrumMap | undefined;
+	drummap?: DrumMap;
+}
+
+/**
+ * Settings from `%%` directives and the `format` option. The parser sets
+ * the fonts and the page size; the rest is set by the directive of the
+ * same name unless noted. Measurements are in points.
  */
 export interface Formatting extends Record<FontName, Font> {
 	pagewidth: number;
 	pageheight: number;
-	alignbars?: number;
-	aligncomposer?: 'left' | 'center' | 'right';
+	/**
+	 * Read by the renderer, but never set: the parser compares the
+	 * directive names in lower case, so `%%accentAbove`, `%%germanAlphabet`
+	 * and `%%lineThickness` are unknown directives.
+	 */
+	accentAbove?: boolean;
+	germanAlphabet?: boolean;
+	lineThickness?: number;
 	auquality?: string;
 	bagpipes?: boolean;
 	botmargin?: number;
 	botspace?: number;
-	bstemdown?: boolean;
 	composerspace?: number;
-	continueall?: boolean;
 	continuous?: string;
-	dynalign?: boolean;
-	exprabove?: boolean;
-	exprbelow?: boolean;
 	flatbeams?: boolean;
-	footer?: string;
-	freegchord?: boolean;
-	gchordbox?: boolean;
+	/** Only from the `format` option. Undefined when its value is not a number. */
+	fontboxpadding?: number | undefined;
+	/** `%%graceslurs`: false when grace notes get no slur. */
 	graceSlurs?: boolean;
-	gracespaceafter?: number;
-	gracespacebefore?: number;
-	gracespaceinside?: number;
-	header?: string;
 	indent?: number;
-	infoline?: boolean;
-	infospace?: number;
 	jazzchords?: boolean;
 	leftmargin?: number;
 	linesep?: number;
-	lineskipfac?: number;
 	map?: string;
-	maxshrink?: number;
+	/** `%%maxstaves`. */
 	maxStaves?: number;
-	maxstaffsep?: number;
-	maxsysstaffsep?: number;
 	measurebox?: boolean;
-	/** `%%MIDI` directives in the header, by command. */
-	midi?: Record<string, Array<string | number>>;
+	/** `%%MIDI` directives in the header. */
+	midi?: MidiDirectives;
 	musicspace?: number;
 	nobarcheck?: string;
-	notespacingfactor?: number;
-	parskipfac?: number;
-	partsbox?: boolean;
 	partsspace?: number;
-	/** `%%percmap`: drum sounds by note name. */
+	/** `%%percmap`: drum sounds by note as written. */
 	percmap?: Record<string, PercMapEntry>;
 	playtempo?: string;
 	rightmargin?: number;
 	scale?: number;
-	score?: string;
-	slurheight?: number;
-	splittune?: boolean;
-	squarebreve?: boolean;
 	staffsep?: number;
-	stafftopmargin?: number;
+	/** From the `format` option, undefined when its value is not a number. */
+	stafftopmargin?: number | undefined;
 	staffwidth?: number;
-	stemheight?: number;
-	straightflags?: boolean;
+	/** How far to stretch the last line, from 0 to 1. */
 	stretchlast?: number;
-	stretchstaff?: boolean;
 	subtitlespace?: number;
 	sysstaffsep?: number;
 	systemsep?: number;
 	textspace?: number;
-	titleformat?: string;
 	titleleft?: boolean;
 	titlespace?: number;
 	topmargin?: number;
 	topspace?: number;
-	vocalabove?: boolean;
 	vocalspace?: number;
 	wordsspace?: number;
 }

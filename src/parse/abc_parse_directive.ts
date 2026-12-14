@@ -1,17 +1,33 @@
 import parseCommon from './abc_common.ts';
+import { peekToken, shiftToken } from './abc_tokenizer.ts';
+import type Tokenizer from './abc_tokenizer.ts';
+import type { NumberToken, Token } from './abc_tokenizer.ts';
+import type { Tune } from '../data/abc_tune.ts';
+import type { BracePosition, DrumMap, Font, FontName, HeaderFooter, MidiParams, PercMapEntry, RichText, RichTextPart } from '../data/model.ts';
+import type { MultilineVars, ParseTuneBuilder, PositionChoice, PositionName, StaffInfo, VoiceInfo, Warn } from './parse-state.ts';
 
-/**
- * Types for the TypeScript modules that call this one, until it is TypeScript itself.
- * @typedef {object} ParseDirective
- * @property {(str: string) => unknown} addDirective Parses a `%%` directive without the `%%`; mostly returns an error message or null.
- */
+/** A font without its size, as a PostScript font name gives it. */
+type FontStyle = Omit<Font, 'size' | 'box'>;
 
-let tokenizer;
-let warn;
-let multilineVars;
-let tune;
-let tuneBuilder;
-function initialize(tokenizer_, warn_, multilineVars_, tune_, tuneBuilder_) {
+/** A font directive, or `setfont` for `%%setfont-n`. */
+type FontCommand = FontName | 'setfont';
+
+/** The directives that set a measurement in the tune's formatting. */
+type MeasurementDirective = 'botmargin' | 'botspace' | 'composerspace' | 'indent' | 'leftmargin' | 'linesep' |
+	'musicspace' | 'partsspace' | 'pageheight' | 'pagewidth' | 'rightmargin' | 'stafftopmargin' | 'staffsep' |
+	'staffwidth' | 'subtitlespace' | 'sysstaffsep' | 'systemsep' | 'textspace' | 'titlespace' | 'topmargin' |
+	'topspace' | 'vocalspace' | 'wordsspace';
+
+/** A value, or the error message for a directive. */
+type ValueOrError<T> = { value: T; error?: undefined } | { error: string; value?: undefined };
+
+// The parser's state, from initialize.
+let tokenizer: Tokenizer;
+let warn: Warn;
+let multilineVars: MultilineVars;
+let tune: Tune;
+let tuneBuilder: ParseTuneBuilder;
+function initialize(tokenizer_: Tokenizer, warn_: Warn, multilineVars_: MultilineVars, tune_: Tune, tuneBuilder_: ParseTuneBuilder): void {
 	tokenizer = tokenizer_;
 	warn = warn_;
 	multilineVars = multilineVars_;
@@ -20,7 +36,7 @@ function initialize(tokenizer_, warn_, multilineVars_, tune_, tuneBuilder_) {
 	initializeFonts();
 }
 
-function initializeFonts() {
+function initializeFonts(): void {
 	multilineVars.annotationfont  = { face: "Helvetica", size: 12, weight: "normal", style: "normal", decoration: "none" };
 	multilineVars.gchordfont  = { face: "Helvetica", size: 12, weight: "normal", style: "normal", decoration: "none" };
 	multilineVars.historyfont  = { face: "\"Times New Roman\"", size: 16, weight: "normal", style: "normal", decoration: "none" };
@@ -59,9 +75,9 @@ function initializeFonts() {
 	tune.formatting.wordsfont  = multilineVars.wordsfont;
 }
 
-const fontTypeCanHaveBox = { gchordfont: true, measurefont: true, partsfont: true, annotationfont: true, composerfont: true, historyfont: true, infofont: true, subtitlefont: true, textfont: true, titlefont: true, voicefont: true  };
+const fontTypeCanHaveBox: Partial<Record<FontCommand, true>> = { gchordfont: true, measurefont: true, partsfont: true, annotationfont: true, composerfont: true, historyfont: true, infofont: true, subtitlefont: true, textfont: true, titlefont: true, voicefont: true  };
 
-function fontTranslation(fontFace) {
+function fontTranslation(fontFace: string): FontStyle | null {
 	// This translates Postscript fonts for a web alternative.
 	// Note that the postscript fonts contain italic and bold info in them, so what is returned is a hash.
 
@@ -145,7 +161,7 @@ function fontTranslation(fontFace) {
 	}
 }
 
-function getFontParameter(tokens, currentSetting, str, position, cmd) {
+function getFontParameter(tokens: Token[], currentSetting: Font | undefined, str: string, position: number, cmd: FontCommand): Font {
 	// Every font parameter has the following format:
 	// <face> <utf8> <size> <modifiers> <box>
 	// Where:
@@ -158,8 +174,8 @@ function getFontParameter(tokens, currentSetting, str, position, cmd) {
 	// The face can be a single word, a set of words separated by hyphens, or a quoted string.
 	//
 	// So, in practicality, there are three types of font definitions: a number only, an asterisk and a number only, or the full definition (with an optional size).
-	function processNumberOnly() {
-		const size = parseInt(tokens[0].token);
+	function processNumberOnly(): Font {
+		const size = parseInt(peekToken(tokens).token);
 		tokens.shift();
 		if (!currentSetting) {
 			warn("Can't set just the size of the font since there is no default value.", str, position);
@@ -168,16 +184,17 @@ function getFontParameter(tokens, currentSetting, str, position, cmd) {
 		if (tokens.length === 0) {
 			return { face: currentSetting.face, weight: currentSetting.weight, style: currentSetting.style, decoration: currentSetting.decoration, size: size};
 		}
-		if (tokens.length === 1 && tokens[0].token === "box" && fontTypeCanHaveBox[cmd])
+		if (tokens.length === 1 && peekToken(tokens).token === "box" && fontTypeCanHaveBox[cmd])
 			return { face: currentSetting.face, weight: currentSetting.weight, style: currentSetting.style, decoration: currentSetting.decoration, size: size, box: true};
 		warn("Extra parameters in font definition.", str, position);
 		return { face: currentSetting.face, weight: currentSetting.weight, style: currentSetting.style, decoration: currentSetting.decoration, size: size};
 	}
 
 	// format 1: asterisk and number only
-	if (tokens[0].token === '*') {
+	// The callers pass at least one token. A lone `*` throws, as upstream does.
+	if (peekToken(tokens).token === '*') {
 		tokens.shift();
-		if (tokens[0].type === 'number')
+		if (peekToken(tokens).type === 'number')
 			return processNumberOnly();
 		else {
 			warn("Expected font size number after *.", str, position);
@@ -185,35 +202,36 @@ function getFontParameter(tokens, currentSetting, str, position, cmd) {
 	}
 
 	// format 2: number only
-	if (tokens[0].type === 'number') {
+	if (peekToken(tokens).type === 'number') {
 		return processNumberOnly();
 	}
 
 	// format 3: whole definition
-	let face = [];
-	let size;
-	let weight = "normal";
-	let style = "normal";
-	let decoration = "none";
+	const faceWords: string[] = [];
+	let size: string | undefined;
+	let weight: Font['weight'] = "normal";
+	let style: Font['style'] = "normal";
+	let decoration: Font['decoration'] = "none";
 	let box = false;
-	let state = 'face';
+	let state: 'face' | 'size' | 'modifier' | 'finished' = 'face';
 	let hyphenLast = false;
 	while (tokens.length) {
-		const currToken = tokens.shift();
+		const currToken = shiftToken(tokens);
 		const word = currToken.token.toLowerCase();
 		switch (state) {
 			case 'face':
 				if (hyphenLast || (word !== 'utf' && currToken.type !== 'number' && word !== "bold" && word !== "italic" && word !== "underline" && word !== "box")) {
-					if (face.length > 0 && currToken.token === '-') {
+					// hyphenLast is only set when there is a word to add to.
+					if (faceWords.length > 0 && currToken.token === '-') {
 						hyphenLast = true;
-						face[face.length-1] = face[face.length-1] + currToken.token;
+						faceWords[faceWords.length-1] = (faceWords[faceWords.length-1] as string) + currToken.token;
 					}
 					else {
 						if (hyphenLast) {
 							hyphenLast = false;
-							face[face.length-1] = face[face.length-1] + currToken.token;
+							faceWords[faceWords.length-1] = (faceWords[faceWords.length-1] as string) + currToken.token;
 						} else
-							face.push(currToken.token);
+							faceWords.push(currToken.token);
 					}
 				} else {
 					if (currToken.type === 'number') {
@@ -276,16 +294,17 @@ function getFontParameter(tokens, currentSetting, str, position, cmd) {
 		}
 	}
 
+	let fontSize: number;
 	if (size === undefined) {
 		if (!currentSetting) {
 			warn("Must specify the size of the font since there is no default value.", str, position);
-			size = 12;
+			fontSize = 12;
 		} else
-			size = currentSetting.size;
+			fontSize = currentSetting.size;
 	} else
-		size = parseFloat(size);
+		fontSize = parseFloat(size);
 
-	face = face.join(' ');
+	let face = faceWords.join(' ');
 	if (face === '') {
 		if (!currentSetting) {
 			warn("Must specify the name of the font since there is no default value.", str, position);
@@ -294,43 +313,46 @@ function getFontParameter(tokens, currentSetting, str, position, cmd) {
 			face = currentSetting.face;
 	}
 	const psFont = fontTranslation(face);
-	const font = {};
 	if (psFont) {
-		font.face = psFont.face;
-		font.weight = psFont.weight;
-		font.style = psFont.style;
-		font.decoration = psFont.decoration;
-		font.size = size;
+		const font: Font = {
+			face: psFont.face,
+			weight: psFont.weight,
+			style: psFont.style,
+			decoration: psFont.decoration,
+			size: fontSize };
 		if (box)
 			font.box = true;
 		return font;
 	}
-	font.face = face;
-	font.weight = weight;
-	font.style = style;
-	font.decoration = decoration;
-	font.size = size;
+	const font: Font = {
+		face: face,
+		weight: weight,
+		style: style,
+		decoration: decoration,
+		size: fontSize };
 	if (box)
 		font.box = true;
 	return font;
 }
 
-function getChangingFont(cmd, tokens, str) {
+function getChangingFont(cmd: FontName, tokens: Token[], str: string): string | null {
 	if (tokens.length === 0)
 		return "Directive \"" + cmd + "\" requires a font as a parameter.";
-	multilineVars[cmd] = getFontParameter(tokens, multilineVars[cmd], str, 0, cmd);
+	const font = getFontParameter(tokens, multilineVars[cmd], str, 0, cmd);
+	multilineVars[cmd] = font;
 	if (multilineVars.is_in_header) // If the font appears in the header, then it becomes the default font.
-		tune.formatting[cmd] = multilineVars[cmd];
+		tune.formatting[cmd] = font;
 	return null;
 }
-function getGlobalFont(cmd, tokens, str) {
+function getGlobalFont(cmd: FontName, tokens: Token[], str: string): string | null {
 	if (tokens.length === 0)
 		return "Directive \"" + cmd + "\" requires a font as a parameter.";
 	tune.formatting[cmd] = getFontParameter(tokens, tune.formatting[cmd], str, 0, cmd);
 	return null;
 }
 
-function setScale(cmd, tokens) {
+// Returns an error message, which the callers ignore.
+function setScale(cmd: string, tokens: Token[]): string | undefined {
 	let scratch = "";
 	tokens.forEach(function(tok) {
 		scratch += tok.token;
@@ -339,10 +361,10 @@ function setScale(cmd, tokens) {
 	if (isNaN(num) || num === 0)
 		return "Directive \"" + cmd + "\" requires a number as a parameter.";
 	tune.formatting.scale = num;
-
+	return undefined;
 }
 // starts at 35
-const drumNames = [
+const drumNames: string[] = [
 	"acoustic-bass-drum",
 	"bass-drum-1",
 	"side-stick",
@@ -392,77 +414,86 @@ const drumNames = [
 	"open-triangle",
 ];
 
-function interpretPercMap(restOfString) {
+function interpretPercMap(restOfString: string): { error: string; key?: undefined } | { key: string; value: PercMapEntry; error?: undefined } {
 	const tokens = restOfString.split(/\s+/); // Allow multiple spaces.
 	if (tokens.length !== 2 && tokens.length !== 3)
 		return { error: 'Expected parameters "abc-note", "drum-sound", and optionally "note-head"'};
-	const key = tokens[0];
+	// There are two or three tokens.
+	const key = tokens[0] as string;
+	const sound = tokens[1] as string;
 	// The percussion sound can either be a MIDI number or a drum name. If it is not a number then check for a name.
-	let pitch = parseInt(tokens[1], 10);
-	if ((isNaN(pitch) || pitch < 35 || pitch > 81) && tokens[1]) {
-		pitch = drumNames.indexOf(tokens[1].toLowerCase()) + 35;
+	let pitch = parseInt(sound, 10);
+	if ((isNaN(pitch) || pitch < 35 || pitch > 81) && sound) {
+		pitch = drumNames.indexOf(sound.toLowerCase()) + 35;
 	}
 	if ((isNaN(pitch) || pitch < 35 || pitch > 81))
-		return { error: 'Expected drum name, received "' + tokens[1] + '"' };
-	const value = { sound: pitch };
-	if (tokens.length === 3)
+		return { error: 'Expected drum name, received "' + sound + '"' };
+	const value: PercMapEntry = { sound: pitch };
+	if (tokens[2] !== undefined)
 		value.noteHead = tokens[2];
 	return { key: key, value: value };
 }
 
-function getRequiredMeasurement(cmd, tokens) {
+// getMeasurement gives a value exactly when it used tokens.
+function getRequiredMeasurement(cmd: string, tokens: Token[]): number | { error: string } {
 	const points = tokenizer.getMeasurement(tokens);
-	if (points.used === 0 || tokens.length !== 0)
+	if (points.value === undefined || tokens.length !== 0)
 		return { error: "Directive \"" + cmd + "\" requires a measurement as a parameter."};
 	return points.value;
 }
-function oneParameterMeasurement(cmd, tokens) {
+function oneParameterMeasurement(cmd: MeasurementDirective, tokens: Token[]): string | null {
 	const points = tokenizer.getMeasurement(tokens);
-	if (points.used === 0 || tokens.length !== 0)
+	if (points.value === undefined || tokens.length !== 0)
 		return "Directive \"" + cmd + "\" requires a measurement as a parameter.";
 	tune.formatting[cmd] = points.value;
 	return null;
 }
 
-function addMultilineVar(key, cmd, tokens, min, max) {
-	if (tokens.length !== 1 || tokens[0].type !== 'number')
-		return "Directive \"" + cmd + "\" requires a number as a parameter.";
-	const i = tokens[0].intt;
-	if (min !== undefined && i < min)
-		return "Directive \"" + cmd + "\" requires a number greater than or equal to " + min + " as a parameter.";
-	if (max !== undefined && i > max)
-		return "Directive \"" + cmd + "\" requires a number less than or equal to " + max + " as a parameter.";
-	multilineVars[key] = i;
+// Reads the one integer of a directive. A number with a decimal point gives
+// null, which compares as 0.
+function getIntParameter(cmd: string, tokens: Token[], min?: number, max?: number): ValueOrError<number | null> {
+	const token = tokens[0];
+	if (tokens.length !== 1 || token?.type !== 'number')
+		return { error: "Directive \"" + cmd + "\" requires a number as a parameter." };
+	const i = token.intt;
+	if (min !== undefined && (i ?? 0) < min)
+		return { error: "Directive \"" + cmd + "\" requires a number greater than or equal to " + min + " as a parameter." };
+	if (max !== undefined && (i ?? 0) > max)
+		return { error: "Directive \"" + cmd + "\" requires a number less than or equal to " + max + " as a parameter." };
+	return { value: i };
+}
+
+function addMultilineVar(key: 'barsperstaff' | 'barNumbers', cmd: string, tokens: Token[]): string | null {
+	const i = getIntParameter(cmd, tokens);
+	if (i.error !== undefined) return i.error;
+	multilineVars[key] = i.value;
 	return null;
 }
 
-function addMultilineVarBool(key, cmd, tokens) {
-	if (tokens.length === 1 && (tokens[0].token === 'true' || tokens[0].token === 'false')) {
-		multilineVars[key] = tokens[0].token === 'true';
+function addMultilineVarBool(key: 'printTempo' | 'partsBox' | 'freegchord', cmd: string, tokens: Token[]): string | null {
+	const token = tokens[0];
+	if (tokens.length === 1 && (token?.token === 'true' || token?.token === 'false')) {
+		multilineVars[key] = token.token === 'true';
 		return null;
 	}
-	const str = addMultilineVar(key, cmd, tokens, 0, 1);
-	if (str !== null) return str;
-	multilineVars[key] = (multilineVars[key] === 1);
+	const i = getIntParameter(cmd, tokens, 0, 1);
+	if (i.error !== undefined) return i.error;
+	multilineVars[key] = (i.value === 1);
 	return null;
 }
 
-function addMultilineVarOneParamChoice(key, cmd, tokens, choices) {
+function addMultilineVarOneParamChoice(key: PositionName, cmd: string, tokens: Token[], choices: readonly PositionChoice[]): string | null {
 	if (tokens.length !== 1)
 		return "Directive \"" + cmd + "\" requires one of [ " + choices.join(", ") + " ] as a parameter.";
-	const choice = tokens[0].token;
-	let found = false;
-	for (let i = 0; !found && i < choices.length; i++) {
-		if (choices[i] === choice)
-			found = true;
-	}
-	if (!found)
+	const choice = peekToken(tokens).token;
+	const found = choices.find(function(c) { return c === choice; });
+	if (found === undefined)
 		return "Directive \"" + cmd + "\" requires one of [ " + choices.join(", ") + " ] as a parameter.";
-	multilineVars[key] = choice;
+	multilineVars[key] = found;
 	return null;
 }
 
-const midiCmdParam0 = [
+const midiCmdParam0: string[] = [
 	"nobarlines",
 	"barlines",
 	"beataccents",
@@ -479,12 +510,12 @@ const midiCmdParam0 = [
 	"temperamentnormal",
 	"noportamento"
 ];
-const midiCmdParam1String = [
+const midiCmdParam1String: string[] = [
 	"gchord",
 	"ptstress",
 	"beatstring"
 ];
-const midiCmdParam1Integer = [
+const midiCmdParam1Integer: string[] = [
 	"bassvol",
 	"chordvol",
 	"c",
@@ -503,10 +534,10 @@ const midiCmdParam1Integer = [
 	"volinc",
 	"gchordbars"	
 ];
-const midiCmdParam1Integer1OptionalInteger = [
+const midiCmdParam1Integer1OptionalInteger: string[] = [
 	"program"
 ];
-const midiCmdParam2Integer = [
+const midiCmdParam2Integer: string[] = [
 	"ratio",
 	"snt",
 	"bendvelocity",
@@ -514,97 +545,101 @@ const midiCmdParam2Integer = [
 	"control",
 	"temperamentlinear"
 ];
-const midiCmdParam4Integer = [
+const midiCmdParam4Integer: string[] = [
 	"beat"
 ];
-const midiCmdParam5Integer = [
+const midiCmdParam5Integer: string[] = [
 	"drone"
 ];
-const midiCmdParam1String1Integer = [
+const midiCmdParam1String1Integer: string[] = [
 	"portamento"
 ];
-const midiCmdParamFraction = [
+const midiCmdParamFraction: string[] = [
 	"expand",
 	"grace",
 	"trim"
 ];
-const midiCmdParam1StringVariableIntegers = [
+const midiCmdParam1StringVariableIntegers: string[] = [
 	"drum",
 	"chordname"
 ];
-const midiCmdParam1Integer1OptionalString = [
+const midiCmdParam1Integer1OptionalString: string[] = [
 	"bassprog", "chordprog"
 ];
 
 
-function parseMidiCommand(midi, tune, restOfString) {
-	const midi_cmd = midi.shift().token;
-	let midi_params = [];
+// Whether all the tokens are numbers.
+function allNumbers(tokens: Token[]): tokens is NumberToken[] {
+	return tokens.every(function(t) { return t.type === "number"; });
+}
+
+function parseMidiCommand(midi: Token[], tune: Tune, restOfString: string): void {
+	const midi_cmd = shiftToken(midi).token;
+	const midi_params: MidiParams = [];
+	let drummap: DrumMap | undefined;
+	const [m0, m1, m2] = midi;
 	if (midiCmdParam0.indexOf(midi_cmd) >= 0) {
 		// NO PARAMETERS
 		if (midi.length !== 0)
 			warn("Unexpected parameter in MIDI " + midi_cmd, restOfString, 0);
 	} else if (midiCmdParam1String.indexOf(midi_cmd) >= 0) {
 		// ONE STRING PARAMETER
-		if (midi.length !== 1)
+		if (midi.length !== 1 || m0 === undefined)
 			warn("Expected one parameter in MIDI " + midi_cmd, restOfString, 0);
 		else
-			midi_params.push(midi[0].token);
+			midi_params.push(m0.token);
 	} else if (midiCmdParam1Integer.indexOf(midi_cmd) >= 0) {
 		// ONE INT PARAMETER
 		if (midi.length !== 1)
 			warn("Expected one parameter in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number")
+		else if (m0?.type !== "number")
 			warn("Expected one integer parameter in MIDI " + midi_cmd, restOfString, 0);
 		else
-			midi_params.push(midi[0].intt);
+			midi_params.push(m0.intt);
 	} else if (midiCmdParam1Integer1OptionalInteger.indexOf(midi_cmd) >= 0) {
 		// ONE INT PARAMETER, ONE OPTIONAL PARAMETER
 		if (midi.length !== 1 && midi.length !== 2)
 			warn("Expected one or two parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number")
+		else if (m0?.type !== "number")
 			warn("Expected integer parameter in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi.length === 2 && midi[1].type !== "number")
+		else if (m1 !== undefined && m1.type !== "number")
 			warn("Expected integer parameter in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].intt);
-			if (midi.length === 2)
-				midi_params.push(midi[1].intt);
+			midi_params.push(m0.intt);
+			if (m1 !== undefined)
+				midi_params.push(m1.intt);
 		}
 	} else if (midiCmdParam2Integer.indexOf(midi_cmd) >= 0) {
 		// TWO INT PARAMETERS
 		if (midi.length !== 2)
 			warn("Expected two parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number" || midi[1].type !== "number")
+		else if (!allNumbers(midi))
 			warn("Expected two integer parameters in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].intt);
-			midi_params.push(midi[1].intt);
+			midi.forEach(function(t) { midi_params.push(t.intt); });
 		}
 	} else if (midiCmdParam1String1Integer.indexOf(midi_cmd) >= 0) {
 		// ONE STRING PARAMETER, ONE INT PARAMETER
 		if (midi.length !== 2)
 			warn("Expected two parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "alpha" || midi[1].type !== "number")
+		else if (m0?.type !== "alpha" || m1?.type !== "number")
 			warn("Expected one string and one integer parameters in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].token);
-			midi_params.push(midi[1].intt);
+			midi_params.push(m0.token);
+			midi_params.push(m1.intt);
 		}
 	} else if (midi_cmd === 'drummap') {
 		// BUILD AN OBJECT OF ABC NOTE => MIDI NOTE
-		if (midi.length === 2 && midi[0].type === 'alpha' && midi[1].type === 'number') {
-			if (!tune.formatting) tune.formatting = {};
+		if (midi.length === 2 && m0?.type === 'alpha' && m1?.type === 'number') {
 			if (!tune.formatting.midi) tune.formatting.midi = {};
 			if (!tune.formatting.midi.drummap) tune.formatting.midi.drummap = {};
-			tune.formatting.midi.drummap[midi[0].token] = midi[1].intt;
-			midi_params = tune.formatting.midi.drummap;
-		} else if (midi.length === 3 && midi[0].type === 'punct' && midi[1].type === 'alpha' && midi[2].type === 'number') {
-			if (!tune.formatting) tune.formatting = {};
+			tune.formatting.midi.drummap[m0.token] = m1.intt;
+			drummap = tune.formatting.midi.drummap;
+		} else if (midi.length === 3 && m0?.type === 'punct' && m1?.type === 'alpha' && m2?.type === 'number') {
 			if (!tune.formatting.midi) tune.formatting.midi = {};
 			if (!tune.formatting.midi.drummap) tune.formatting.midi.drummap = {};
-			tune.formatting.midi.drummap[midi[0].token+midi[1].token] = midi[2].intt;
-			midi_params = tune.formatting.midi.drummap;
+			tune.formatting.midi.drummap[m0.token+m1.token] = m2.intt;
+			drummap = tune.formatting.midi.drummap;
 		} else {
 			warn("Expected one note name and one integer parameter in MIDI " + midi_cmd, restOfString, 0);
 		}
@@ -612,51 +647,45 @@ function parseMidiCommand(midi, tune, restOfString) {
 		// ONE FRACTION PARAMETER
 		if (midi.length !== 3)
 			warn("Expected fraction parameter in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number" || midi[1].token !== "/" || midi[2].type !== "number")
+		else if (m0?.type !== "number" || m1?.token !== "/" || m2?.type !== "number")
 			warn("Expected fraction parameter in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].intt);
-			midi_params.push(midi[2].intt);
+			midi_params.push(m0.intt);
+			midi_params.push(m2.intt);
 		}
 	} else if (midiCmdParam4Integer.indexOf(midi_cmd) >= 0) {
 		// FOUR INT PARAMETERS
 		if (midi.length !== 4)
 			warn("Expected four parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number" || midi[1].type !== "number" || midi[2].type !== "number" || midi[3].type !== "number")
+		else if (!allNumbers(midi))
 			warn("Expected four integer parameters in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].intt);
-			midi_params.push(midi[1].intt);
-			midi_params.push(midi[2].intt);
-			midi_params.push(midi[3].intt);
+			midi.forEach(function(t) { midi_params.push(t.intt); });
 		}
 	} else if (midiCmdParam5Integer.indexOf(midi_cmd) >= 0) {
 		// FIVE INT PARAMETERS
 		if (midi.length !== 5)
 			warn("Expected five parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number" || midi[1].type !== "number" || midi[2].type !== "number" || midi[3].type !== "number" || midi[4].type !== "number")
+		else if (!allNumbers(midi))
 			warn("Expected five integer parameters in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			midi_params.push(midi[0].intt);
-			midi_params.push(midi[1].intt);
-			midi_params.push(midi[2].intt);
-			midi_params.push(midi[3].intt);
-			midi_params.push(midi[4].intt);
+			midi.forEach(function(t) { midi_params.push(t.intt); });
 		}
 	} else if (midiCmdParam1StringVariableIntegers.indexOf(midi_cmd) >= 0) {
 		// ONE STRING, VARIABLE INT PARAMETERS
 		if (midi.length < 2)
 			warn("Expected string parameter and at least one integer parameter in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "alpha")
+		else if (m0?.type !== "alpha")
 			warn("Expected string parameter and at least one integer parameter in MIDI " + midi_cmd, restOfString, 0);
 		else {
-			let p = midi.shift();
+			let p = shiftToken(midi);
 			midi_params.push(p.token);
 			while (midi.length > 0) {
-				p = midi.shift();
+				p = shiftToken(midi);
 				if (p.type !== "number")
 					warn("Expected integer parameter in MIDI " + midi_cmd, restOfString, 0);
-				midi_params.push(p.intt);
+				// A token that is not a number has no intt: upstream adds undefined after the warning.
+				midi_params.push((p as NumberToken).intt);
 			}
 		}
 	}
@@ -665,30 +694,29 @@ function parseMidiCommand(midi, tune, restOfString) {
       // ONE INT PARAMETER, ONE OPTIONAL string
     	if (midi.length !== 1 && midi.length !== 2) 
 			warn("Expected one or two parameters in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi[0].type !== "number") 
+		else if (m0?.type !== "number") 
 			warn("Expected integer parameter in MIDI " + midi_cmd, restOfString, 0);
-		else if (midi.length === 2 && midi[1].type !== "alpha") 
+		else if (m1 !== undefined && m1.type !== "alpha") 
 			warn("Expected alpha parameter in MIDI " + midi_cmd, restOfString, 0);
 		else {
-        	midi_params.push(midi[0].intt);
+        	midi_params.push(m0.intt);
 
         // Currently only bassprog and chordprog with optional octave shifts use this path
-        if (midi.length === 2){
-          let cmd = midi[1].token;
+        if (m1 !== undefined){
+          const cmd = m1.token;
           if (cmd.indexOf("octave=") != -1){
-            cmd = cmd.replace("octave=","");
-            cmd = parseInt(cmd);
-            if (!isNaN(cmd)){
+            let octave = parseInt(cmd.replace("octave=",""));
+            if (!isNaN(octave)){
               // Limit range from -1 to 3 octaves
-              if (cmd < -1){
-				warn("Expected octave= in MIDI " + midi_cmd + ' to be >= -1 (recv:'+cmd+')');
-                cmd = -1;
+              if (octave < -1){
+				warn("Expected octave= in MIDI " + midi_cmd + ' to be >= -1 (recv:'+octave+')');
+                octave = -1;
               }
-              if (cmd > 3){
-				warn("Expected octave= in MIDI " + midi_cmd + ' to be <= 3 (recv:'+cmd+')');
-                cmd = 3;
+              if (octave > 3){
+				warn("Expected octave= in MIDI " + midi_cmd + ' to be <= 3 (recv:'+octave+')');
+                octave = 3;
               }
-              midi_params.push(cmd);
+              midi_params.push(octave);
             } else
             warn("Expected octave value in MIDI" + midi_cmd);
           }
@@ -699,32 +727,41 @@ function parseMidiCommand(midi, tune, restOfString) {
       }
     }
 
+	const params = drummap ?? midi_params;
 	if (tuneBuilder.hasBeginMusic())
-		tuneBuilder.appendElement('midi', -1, -1, { cmd: midi_cmd, params: midi_params });
+		tuneBuilder.appendElement('midi', -1, -1, { cmd: midi_cmd, params: params });
 	else {
-		if (tune.formatting['midi'] === undefined)
-			tune.formatting['midi'] = {};
-		tune.formatting['midi'][midi_cmd] = midi_params;
+		if (tune.formatting.midi === undefined)
+			tune.formatting.midi = {};
+		tune.formatting.midi[midi_cmd] = params;
 	}
 }
 
-function parseFontChangeLine(textstr) {
+/**
+ * Splits text at the font changes of `%%setfont`: `$1` to `$9` change to
+ * that font, `$0` back to the normal font, and `$$` is a dollar sign.
+ * Without `%%setfont` or font changes, the text stays a string.
+ */
+function parseFontChangeLine(textstr: string): RichText {
 	// We don't want to match two dollar signs, so change those temporarily
 	textstr = textstr.replace(/\$\$/g,"\x03")
 	const textParts = textstr.split('$');
-	if (textParts.length > 1 && multilineVars.setfont) {
-		const textarr = [ ];
+	const setfont = multilineVars.setfont;
+	if (textParts.length > 1 && setfont) {
+		const textarr: RichTextPart[] = [ ];
 		if (textParts[0] !== '') // did the original string start with `$`?
-			textarr.push({ text: textParts[0] })
-		for (let i = 1; i < textParts.length; i++) {
-			if (textParts[i][0] === '0')
-				textarr.push({ text: textParts[i].substring(1).replaceAll("\x03", "$$") });
+			textarr.push({ text: textParts[0] as string })
+		for (const textPart of textParts.slice(1)) {
+			if (textPart.charAt(0) === '0')
+				textarr.push({ text: textPart.substring(1).replaceAll("\x03", "$$") });
 			else {
-				const whichFont = parseInt(textParts[i][0],10)
-				if (multilineVars.setfont[whichFont])
-					textarr.push({font: multilineVars.setfont[whichFont], text: textParts[i].substring(1).replaceAll("\x03", "$$") });
+				const whichFont = parseInt(textPart.charAt(0),10)
+				const font = setfont[whichFont];
+				if (font)
+					textarr.push({font: font, text: textPart.substring(1).replaceAll("\x03", "$$") });
 				else
-					textarr[textarr.length-1].text += '$' + textParts[i].replaceAll("\x03", "$$");
+					// Text that starts with a `$` and a font that is not set has no part before it: upstream throws.
+					(textarr[textarr.length-1] as RichTextPart).text += '$' + textPart.replaceAll("\x03", "$$");
 			}				
 		}
 		return textarr;
@@ -732,15 +769,20 @@ function parseFontChangeLine(textstr) {
 	return textstr.replaceAll("\x03", "$$");
 }
 
-const positionChoices = [ 'auto', 'above', 'below', 'hidden' ];
-function addDirective(str) {
+const positionChoices: readonly PositionChoice[] = [ 'auto', 'above', 'below', 'hidden' ];
+/**
+ * Parses a `%%` directive or an `I:` field, without the `%%` or `I:`.
+ * Returns an error message, or null.
+ */
+function addDirective(str: string): string | null {
 	const tokens = tokenizer.tokenize(str, 0, str.length);	// 3 or more % in a row, or just spaces after %% is just a comment
-	if (tokens.length === 0 || tokens[0].type !== 'alpha') return null;
-	let restOfString = str.substring(str.indexOf(tokens[0].token)+tokens[0].token.length);
+	const first = tokens[0];
+	if (tokens.length === 0 || first?.type !== 'alpha') return null;
+	let restOfString = str.substring(str.indexOf(first.token)+first.token.length);
 	restOfString = tokenizer.stripComment(restOfString);
-	const cmd = tokens.shift().token.toLowerCase();
-	let scratch;
-	let line;
+	const cmd = shiftToken(tokens).token.toLowerCase();
+	let scratch: string | null;
+	let line: string | null;
 	switch (cmd)
 	{
 		// The following directives were added to abc_parser_lint, but haven't been implemented here.
@@ -777,21 +819,23 @@ function addDirective(str) {
 		case "germanAlphabet":tune.formatting.germanAlphabet = true;break;
 		case "landscape":multilineVars.landscape = true;break;
 		case "papersize":multilineVars.papersize = restOfString;break;
-		case "graceslurs":
+		case "graceslurs": {
 			if (tokens.length !== 1)
 				return "Directive graceslurs requires one parameter: 0 or 1";
-			if (tokens[0].token === '0' || tokens[0].token === 'false')
+			const value = peekToken(tokens).token;
+			if (value === '0' || value === 'false')
 				tune.formatting.graceSlurs = false;
-			else if (tokens[0].token === '1' || tokens[0].token === 'true')
+			else if (value === '1' || value === 'true')
 				tune.formatting.graceSlurs = true;
 			else
-				return "Directive graceslurs requires one parameter: 0 or 1 (received " + tokens[0].token + ')';
+				return "Directive graceslurs requires one parameter: 0 or 1 (received " + value + ')';
 			break;
+		}
 		case "lineThickness": {
 			const lt = parseStretchLast(tokens);
 			if (lt.value !== undefined)
 				tune.formatting.lineThickness = lt.value;
-			if (lt.error)
+			if (lt.error !== undefined)
 				return lt.error;
 			break;
 		}
@@ -799,7 +843,7 @@ function addDirective(str) {
 			const sl = parseStretchLast(tokens);
 			if (sl.value !== undefined)
 				tune.formatting.stretchlast = sl.value;
-			if (sl.error)
+			if (sl.error !== undefined)
 				return sl.error;
 			break;
 		}
@@ -838,9 +882,9 @@ function addDirective(str) {
 		case "wordsspace":
 			return oneParameterMeasurement(cmd, tokens);
 		case "voicescale": {
-			if (tokens.length !== 1 || tokens[0].type !== 'number')
+			const voiceScale = tokens[0];
+			if (tokens.length !== 1 || voiceScale?.type !== 'number')
 				return "voicescale requires one float as a parameter";
-			const voiceScale = tokens.shift();
 			if (multilineVars.currentVoice) {
 				multilineVars.currentVoice.scale = voiceScale.floatt;
 				tuneBuilder.changeVoiceScale(multilineVars.currentVoice.scale);
@@ -850,7 +894,7 @@ function addDirective(str) {
 		case "voicecolor": {
 			if (tokens.length !== 1) // this could either be of type alpha or quote, but it's ok if it is a number
 				return "voicecolor requires one string as a parameter";
-			const voiceColor = tokens.shift();
+			const voiceColor = peekToken(tokens);
 			if (multilineVars.currentVoice) {
 				multilineVars.currentVoice.color = voiceColor.token;
 				tuneBuilder.changeVoiceColor(multilineVars.currentVoice.color);
@@ -858,9 +902,11 @@ function addDirective(str) {
 			return null;
 		}
 		case "vskip": {
-			const vskip = Math.round(getRequiredMeasurement(cmd, tokens));
-			if (vskip.error)
-				return vskip.error;
+			// Upstream rounds the error object to NaN, which has no error
+			// to return: a value that is not a measurement gives no warning,
+			// and the NaN space is never added.
+			const measurement = getRequiredMeasurement(cmd, tokens);
+			const vskip = Math.round(typeof measurement === 'number' ? measurement : NaN);
 			tuneBuilder.addSpacing(vskip);
 			return null;
 		}
@@ -871,18 +917,19 @@ function addDirective(str) {
 			if (tokens.length === 0)
 				tuneBuilder.addSeparator(14,14,85, { startChar: multilineVars.iChar, endChar: multilineVars.iChar+5}); // If no parameters are given, then there is a default size.
 			else {
+				// getMeasurement gives a value exactly when it used tokens.
 				let points = tokenizer.getMeasurement(tokens);
-				if (points.used === 0)
+				if (points.value === undefined)
 					return "Directive \"" + cmd + "\" requires 3 numbers: space above, space below, length of line";
 				const spaceAbove = points.value;
 
 				points = tokenizer.getMeasurement(tokens);
-				if (points.used === 0)
+				if (points.value === undefined)
 					return "Directive \"" + cmd + "\" requires 3 numbers: space above, space below, length of line";
 				const spaceBelow = points.value;
 
 				points = tokenizer.getMeasurement(tokens);
-				if (points.used === 0 || tokens.length !== 0)
+				if (points.value === undefined || tokens.length !== 0)
 					return "Directive \"" + cmd + "\" requires 3 numbers: space above, space below, length of line";
 				const lenLine = points.value;
 				tuneBuilder.addSeparator(spaceAbove, spaceBelow, lenLine, { startChar: multilineVars.iChar, endChar: multilineVars.iChar+restOfString.length});
@@ -893,17 +940,19 @@ function addDirective(str) {
 			scratch = addMultilineVar('barsperstaff', cmd, tokens);
 			if (scratch !== null) return scratch;
 			break;
-		case "staffnonote":
+		case "staffnonote": {
 			// The sense of the boolean is opposite here. "0" means true.
 			if (tokens.length !== 1)
 				return "Directive staffnonote requires one parameter: 0 or 1";
-			if (tokens[0].token === '0')
+			const value = peekToken(tokens).token;
+			if (value === '0')
 				multilineVars.staffnonote = true;
-			else if (tokens[0].token === '1')
+			else if (value === '1')
 				multilineVars.staffnonote = false;
 			else
-				return "Directive staffnonote requires one parameter: 0 or 1 (received " + tokens[0].token + ')';
+				return "Directive staffnonote requires one parameter: 0 or 1 (received " + value + ')';
 			break;
+		}
 		case "printtempo":
 			scratch = addMultilineVarBool('printTempo', cmd, tokens);
 			if (scratch !== null) return scratch;
@@ -922,18 +971,23 @@ function addDirective(str) {
 			scratch = addMultilineVar('barNumbers', cmd, tokens);
 			if (scratch !== null) return scratch;
 			break;
-		case "setbarnb":
-			if (tokens.length !== 1 || tokens[0].type !== 'number') {
+		case "setbarnb": {
+			const barNumber = tokens[0];
+			if (tokens.length !== 1 || barNumber?.type !== 'number') {
 				return 'Directive setbarnb requires a number as a parameter.';
 			}
-			multilineVars.currBarNumber = tuneBuilder.setBarNumberImmediate(tokens[0].intt);
+			// Null for a number with a decimal point, which upstream passes on.
+			multilineVars.currBarNumber = tuneBuilder.setBarNumberImmediate(barNumber.intt as number);
 			break;
-		case "keywarn":
-			if (tokens.length !== 1 || tokens[0].type !== 'number' || (tokens[0].intt !== 1 && tokens[0].intt !== 0)) {
+		}
+		case "keywarn": {
+			const keywarn = tokens[0];
+			if (tokens.length !== 1 || keywarn?.type !== 'number' || (keywarn.intt !== 1 && keywarn.intt !== 0)) {
 				return 'Directive ' + cmd + ' requires 0 or 1 as a parameter.';
 			}
-			multilineVars[cmd] = tokens[0].intt === 1
+			multilineVars[cmd] = keywarn.intt === 1
 			break;
+		}
 		case "begintext": {
 			let textBlock = '';
 			line = tokenizer.nextLine();
@@ -959,6 +1013,8 @@ function addDirective(str) {
 			break;
 		case "beginps":
 			line = tokenizer.nextLine();
+			// The loop does not read `line` again: upstream never ends it
+			// when the line after %%beginps is not %%endps.
 			while(line && line.indexOf('%%endps') !== 0) {
 				tokenizer.nextLine();
 			}
@@ -986,8 +1042,9 @@ function addDirective(str) {
 			const sfTokens = tokenizer.tokenize(restOfString, 0, restOfString.length);
 //				var sfDone = false;
 			if (sfTokens.length >= 4) {
-				if (sfTokens[0].token === '-' && sfTokens[1].type === 'number') {
-					const sfNum = parseInt(sfTokens[1].token);
+				const [sfDash, sfNumber] = sfTokens;
+				if (sfDash?.token === '-' && sfNumber?.type === 'number') {
+					const sfNum = parseInt(sfNumber.token);
 					if (sfNum >= 1 && sfNum <= 9) {
 						if (!multilineVars.setfont)
 							multilineVars.setfont = [];
@@ -1037,17 +1094,18 @@ function addDirective(str) {
 		case "staves":
 		case "score": {
 			multilineVars.score_is_present = true;
-			const addVoice = function(id, newStaff, bracket, brace, continueBar) {
+			const addVoice = function(id: string, newStaff: boolean, bracket: BracePosition | undefined, brace: BracePosition | undefined, continueBar: boolean) {
 				if (newStaff || multilineVars.staves.length === 0) {
 					multilineVars.staves.push({index: multilineVars.staves.length, numVoices: 0});
 				}
-				const staff = parseCommon.last(multilineVars.staves);
+				const staff = parseCommon.last(multilineVars.staves) as StaffInfo; // there is one now
 				if (bracket !== undefined && staff.bracket === undefined) staff.bracket = bracket;
 				if (brace !== undefined && staff.brace === undefined) staff.brace = brace;
 				if (continueBar) staff.connectBarLines = 'end';
 				if (multilineVars.voices[id] === undefined) {
-					multilineVars.voices[id] = {staffNum: staff.index, index: staff.numVoices};
-					staff.numVoices++;
+					// A staff that a V: line made after an earlier %%score has no count.
+					multilineVars.voices[id] = {staffNum: staff.index, index: staff.numVoices as number};
+					staff.numVoices = (staff.numVoices as number) + 1;
 				}
 			};
 
@@ -1058,21 +1116,25 @@ function addDirective(str) {
 			let justOpenBracket = false;
 			let justOpenBrace = false;
 			let continueBar = false;
-			let lastVoice;
+			let lastVoice: VoiceInfo | undefined;
+			// The staff of a voice: the voices of %%score get one when they are added.
+			const staffOf = function(voice: VoiceInfo, offset: number): StaffInfo {
+				return multilineVars.staves[(voice.staffNum as number) + offset] as StaffInfo;
+			};
 			const addContinueBar = function() {
 				continueBar = true;
 				if (lastVoice) {
-					let ty = 'start';
-					if (lastVoice.staffNum > 0) {
-						if (multilineVars.staves[lastVoice.staffNum-1].connectBarLines === 'start' ||
-							multilineVars.staves[lastVoice.staffNum-1].connectBarLines === 'continue')
+					let ty: BracePosition = 'start';
+					if ((lastVoice.staffNum as number) > 0) {
+						if (staffOf(lastVoice, -1).connectBarLines === 'start' ||
+							staffOf(lastVoice, -1).connectBarLines === 'continue')
 							ty = 'continue';
 					}
-					multilineVars.staves[lastVoice.staffNum].connectBarLines = ty;
+					staffOf(lastVoice, 0).connectBarLines = ty;
 				}
 			};
 			while (tokens.length) {
-				let t = tokens.shift();
+				let t = shiftToken(tokens);
 				switch (t.token) {
 					case '(':
 						if (openParen) warn("Can't nest parenthesis in %%score", str, t.start);
@@ -1088,7 +1150,8 @@ function addDirective(str) {
 						break;
 					case ']':
 						if (!openBracket || justOpenBracket) warn("Unexpected close bracket in %%score", str, t.start);
-						else {openBracket = false;multilineVars.staves[lastVoice.staffNum].bracket = 'end';}
+						// A voice came after the open bracket, so there is a last voice.
+						else {openBracket = false;staffOf(lastVoice as VoiceInfo, 0).bracket = 'end';}
 						break;
 					case '{':
 						if (openBrace ) warn("Can't nest braces in %%score", str, t.start);
@@ -1096,7 +1159,7 @@ function addDirective(str) {
 						break;
 					case '}':
 						if (!openBrace || justOpenBrace) warn("Unexpected close brace in %%score", str, t.start);
-						else {openBrace = false;multilineVars.staves[lastVoice.staffNum].brace = 'end';}
+						else {openBrace = false;staffOf(lastVoice as VoiceInfo, 0).brace = 'end';}
 						break;
 					case '|':
 						addContinueBar();
@@ -1106,7 +1169,7 @@ function addDirective(str) {
 						while (t.type === 'alpha' || t.type === 'number') {
 							vc += t.token;
 							if (t.continueId)
-								t = tokens.shift();
+								t = shiftToken(tokens); // a number follows
 							else
 								break;
 						}
@@ -1129,8 +1192,9 @@ function addDirective(str) {
 		}
 
 		case "maxstaves": {
+			// getInt gives a value exactly when it found digits.
 			const nStaves = tokenizer.getInt(restOfString)
-			if (nStaves.digits === 0)
+			if (nStaves.value === undefined)
 				warn("Expected number of staves in maxstaves")
 			else{
 				if (nStaves.value > 0){
@@ -1142,41 +1206,44 @@ function addDirective(str) {
 
 		case "newpage": {
 			const pgNum = tokenizer.getInt(restOfString);
-			tuneBuilder.addNewPage(pgNum.digits === 0 ? -1 : pgNum.value);
+			tuneBuilder.addNewPage(pgNum.value === undefined ? -1 : pgNum.value);
 			break;
 		}
 
 		case "abc": {
 			const arr = restOfString.split(' ');
-			switch (arr[0]) {
+			const subCmd = arr[0] as string; // split gives at least one part
+			switch (subCmd) {
 				case "-copyright":
 				case "-creator":
 				case "-edited-by":
 				case "-version":
 				case "-charset": {
-					const subCmd = arr.shift();
-					tuneBuilder.addMetaText(cmd+subCmd, arr.join(' '), { startChar: multilineVars.iChar, endChar: multilineVars.iChar+restOfString.length+5});
+					arr.shift();
+					tuneBuilder.addMetaText(`${cmd}${subCmd}` as const, arr.join(' '), { startChar: multilineVars.iChar, endChar: multilineVars.iChar+restOfString.length+5});
 					break;
 				}
 				default:
-					return "Unknown directive: " + cmd+arr[0];
+					return "Unknown directive: " + cmd+subCmd;
 			}
 			break;
 		}
 		case "header":
 		case "footer": {
-			let footerStr = tokenizer.getMeat(restOfString, 0, restOfString.length);
-			footerStr = restOfString.substring(footerStr.start, footerStr.end);
+			const meat = tokenizer.getMeat(restOfString, 0, restOfString.length);
+			let footerStr = restOfString.substring(meat.start, meat.end);
 			if (footerStr[0] === '"' && footerStr[footerStr.length-1] === '"' )
 				footerStr = footerStr.substring(1, footerStr.length-1);
 			const footerArr = footerStr.split('\t');
-			let footer;
+			// Each branch only reads the parts that split gave.
+			const [part0 = "", part1 = "", part2 = ""] = footerArr;
+			let footer: HeaderFooter;
 			if (footerArr.length === 1)
-				footer = { left: "", center: footerArr[0], right: "" };
+				footer = { left: "", center: part0, right: "" };
 			else if (footerArr.length === 2)
-				footer = { left: footerArr[0], center: footerArr[1], right: "" };
+				footer = { left: part0, center: part1, right: "" };
 			else
-				footer = { left: footerArr[0], center: footerArr[1], right: footerArr[2] };
+				footer = { left: part0, center: part1, right: part2 };
 			if (footerArr.length > 3)
 				warn("Too many tabs in " + cmd + ": " + footerArr.length + " found.", restOfString, 0);
 
@@ -1186,7 +1253,7 @@ function addDirective(str) {
 
 		case "midi": {
 			const midi = tokenizer.tokenize(restOfString, 0, restOfString.length, true);
-			if (midi.length > 0 && midi[0].token === '=')
+			if (midi.length > 0 && midi[0]?.token === '=')
 				midi.shift();
 			if (midi.length === 0)
 				warn("Expected midi command", restOfString, 0);
@@ -1196,7 +1263,7 @@ function addDirective(str) {
 		}
 		case "percmap": {
 			const percmap = interpretPercMap(restOfString);
-			if (percmap.error)
+			if (percmap.error !== undefined)
 				warn(percmap.error, str, 8);
 			else {
 				if (!tune.formatting.percmap)
@@ -1208,7 +1275,7 @@ function addDirective(str) {
 
 		case "visualtranspose": {
 			const halfSteps = tokenizer.getInt(restOfString)
-			if (halfSteps.digits === 0)
+			if (halfSteps.value === undefined)
 				warn("Expected number of half steps in visualTranspose")
 			else
 				multilineVars.globalTranspose = halfSteps.value
@@ -1228,12 +1295,17 @@ function addDirective(str) {
 	}
 	return null;
 }
-function globalFormatting(formatHash) {
-	for (let cmd in formatHash) {
+/**
+ * Applies the `format` option: settings by directive name. Returns the
+ * error of a bad `stretchlast`, which also skips the settings after it.
+ */
+function globalFormatting(formatHash: Record<string, unknown>): string | undefined {
+	for (const cmd in formatHash) {
 		if (Object.hasOwn(formatHash, cmd)) {
+			// eslint-disable-next-line @typescript-eslint/restrict-plus-operands -- any value is turned into a string, as upstream does
 			const value = ''+formatHash[cmd];
 			const tokens = tokenizer.tokenize(value, 0, value.length);
-			let scratch;
+			let scratch: string | null;
 			switch (cmd) {
 				case "titlefont":
 				case "gchordfont":
@@ -1270,21 +1342,24 @@ function globalFormatting(formatHash) {
 					scratch = addMultilineVarBool('freegchord', cmd, tokens);
 					if (scratch !== null) warn(scratch);
 					break;
+				// After the warning, upstream still reads the first token: a
+				// token that is not a number gives undefined, and no token
+				// throws.
 				case "fontboxpadding":
-					if (tokens.length !== 1 || tokens[0].type !== 'number')
+					if (tokens.length !== 1 || tokens[0]?.type !== 'number')
 						warn("Directive \"" + cmd + "\" requires a number as a parameter.");
-					tune.formatting.fontboxpadding = tokens[0].floatt;
+					tune.formatting.fontboxpadding = (tokens[0] as Partial<NumberToken>).floatt;
 					break;
 				case "stafftopmargin":
-					if (tokens.length !== 1 || tokens[0].type !== 'number')
+					if (tokens.length !== 1 || tokens[0]?.type !== 'number')
 						warn("Directive \"" + cmd + "\" requires a number as a parameter.");
-					tune.formatting.stafftopmargin = tokens[0].floatt;
+					tune.formatting.stafftopmargin = (tokens[0] as Partial<NumberToken>).floatt;
 					break;
 				case "stretchlast": {
 					const sl = parseStretchLast(tokens);
 					if (sl.value !== undefined)
 						tune.formatting.stretchlast = sl.value;
-					if (sl.error)
+					if (sl.error !== undefined)
 						return sl.error;
 					break;
 				}
@@ -1293,25 +1368,27 @@ function globalFormatting(formatHash) {
 			}
 		}
 	}
+	return undefined;
 }
 
-function parseStretchLast(tokens) {
-	if (tokens.length === 0)
+function parseStretchLast(tokens: Token[]): ValueOrError<number> {
+	const token = tokens[0];
+	if (token === undefined)
 		return { value: 1 }; // if there is no value then the presence of this is the same as "true"
 	else if (tokens.length === 1) {
-		if (tokens[0].type === "number") {
-			if (tokens[0].floatt >= 0 || tokens[0].floatt <= 1)
-				return {value: tokens[0].floatt};
-		} else if (tokens[0].token === 'false') {
+		if (token.type === "number") {
+			// Always true: any number is accepted.
+			if (token.floatt >= 0 || token.floatt <= 1)
+				return {value: token.floatt};
+		} else if (token.token === 'false') {
 			return { value: 0 };
-		} else if (tokens[0].token === 'true') {
+		} else if (token.token === 'true') {
 			return {value: 1};
 		}
 	}
-	return { error: "Directive stretchlast requires zero or one parameter: false, true, or number between 0 and 1 (received " + tokens[0].token + ')' };
+	return { error: "Directive stretchlast requires zero or one parameter: false, true, or number between 0 and 1 (received " + token.token + ')' };
 }
 
-/** @type {ParseDirective} */
 const parseDirective = { initialize, parseFontChangeLine, addDirective, globalFormatting };
 
 export default parseDirective;

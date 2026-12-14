@@ -17,7 +17,7 @@ import pitchesToPerc from './pitches-to-perc.js';
  * @typedef {{tempo: number, instrument: number, tracks: AudioTrackEvent[][], totalDuration: number}} AudioTracks
  */
 
-/** @type {(voices: unknown, options: SynthOptions, percmap?: Record<string, import('../data/model.ts').PercMapEntry>, midiOptions?: Record<string, Array<string | number>>) => AudioTracks} */
+/** @type {(voices: unknown, options: SynthOptions, percmap?: Record<string, import('../data/model.ts').PercMapEntry>, midiOptions?: import('../data/model.ts').MidiDirectives) => AudioTracks} */
 var flatten;
 
 (function() {
