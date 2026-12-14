@@ -17,7 +17,8 @@ Every change should serve one of these. If it serves none, question it.
 1. **Strip down.** Remove what we don't use: features, build targets, demos, tooling and indirection.
    Smaller is better, as long as the main consumer keeps working.
 2. **Modernize the stack.** Move towards native ESM, a current build and test toolchain, and maintained dependencies.
-   Sources become native TypeScript: erasable syntax only, so Node and the tooling run them without a compile step. The public types come from the source rather than a hand-written `.d.ts`.
+   Sources become native TypeScript: erasable syntax only, so Node and the tooling run them without a compile step. The package ships those `.ts` sources, so they are the types: no hand-written or generated `.d.ts`. `types/index.d.ts` goes away once the sources are converted.
+   The public API gets strict types. Replacing upstream's `any` with precise types is a welcome breaking change.
    Linters and the type checker pass cleanly, with no blanket disables.
    Behaviour must not change by accident: compare against upstream before and after.
 3. **Fix the bugs we care about, and track upstream.** The maintainer picks which bugs matter.

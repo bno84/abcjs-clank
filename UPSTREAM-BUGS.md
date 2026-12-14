@@ -27,3 +27,11 @@ Fixes in the fork are separate commits, so they can be ported.
 - Corpus: `multimeasure-rest-alignment`, `visual-mouse-click--abcMultiple` and `visual-tablature--kitchenSink` differ in parse, layout, svg and timing. Audio and warnings match upstream.
 
 When one staff has a `Z4` opposite four measures of notes, the engraver assigns the rest one whole note of spacing and the wrapper counts just one written bar. Later notes can land on an earlier system than their counterparts on the other staff. The fork splits the rest at barlines written in another voice before layout and wrapping. Each fragment retains the source range of the original rest. Shared stretches of silence remain compressed.
+
+## Guitar tablature with a capo: `Cannot read properties of null (reading 'graces')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike
+- Reproduce: `pnpm oracle tests/oracle-corpus/parse-tie-slur--abcMultipartOneStaffChordTie.abc --options '{"tablature":[{"instrument":"guitar","capo":2}]}'` (also `visual-misc--abcChordClass`). Every rendering channel reports the error on both sides.
+
+With a guitar tablature and `capo` set, `renderAbc` throws a `TypeError` for these tunes (chords with ties). The tab mapping apparently returns `null` for a note and the caller reads `.graces` from it. The cause is not investigated.
