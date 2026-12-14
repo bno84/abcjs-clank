@@ -15,7 +15,7 @@ For changes before the fork, see upstream's
 
 ### Changed
 
-- The project uses pnpm (`packageManager` in `package.json`) instead of npm. `package-lock.json` is replaced by `pnpm-lock.yaml`, and the build scripts call webpack directly.
+- The project uses pnpm (`packageManager` in `package.json`) instead of npm. `package-lock.json` is replaced by `pnpm-lock.yaml`, and the build scripts call webpack directly. Node 24 is declared in `devEngines.runtime`, so pnpm installs it, and CI uses `pnpm/setup`.
 - The package is renamed to `@bno84/abcjs-clank`, and the version restarts at 0.1.0.
 - `abcjs.signature` now starts with `abcjs-clank` instead of `abcjs-basic`.
 - bno84 is the package `author`. Paul Rosen and Gregory Dyke are listed first among the `contributors` as the original authors of abcjs.

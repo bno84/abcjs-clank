@@ -31,7 +31,8 @@ Differences from upstream are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development setup
 
-You need Node.js 24 and [pnpm](https://pnpm.io/) (the version is pinned in `packageManager` in `package.json`).
+You need [pnpm](https://pnpm.io/) 12 (pinned in `packageManager` in `package.json`).
+pnpm installs the Node.js version declared in `devEngines.runtime` (24.x) and runs the scripts with it.
 
 ```shell
 pnpm install

@@ -16,12 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v7
+      # Installs pnpm (packageManager) and Node (devEngines.runtime), then pnpm install.
+      - uses: pnpm/setup@v3
         with:
-          node-version: "24"
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: true
+          require-lockfile: true
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm test
