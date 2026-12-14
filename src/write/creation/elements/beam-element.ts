@@ -12,11 +12,50 @@
 // There are three phases: the setup phase, when new elements are being discovered, the layout phase, when everything is calculated, and the drawing phase,
 // when the object is not changed, but is used to put the elements on the page.
 
+import type { VoiceItemNote } from '../../../data/model.ts';
+import type AbsoluteElement from './absolute-element.ts';
+import type { EngravedItem } from './absolute-element.ts';
+
+/** One beam to draw, from the main beam to the 16th and shorter ones under it. */
+export interface BeamSegment {
+	startX: number;
+	endX: number;
+	startY: number;
+	endY: number;
+	dy: number;
+	/** Where a shorter beam breaks, for notes that get a little flag instead. */
+	split?: number[];
+}
+
+/** How the stems of a beam are forced: "grace" also means up. */
+export type BeamType = 'grace' | 'up' | 'down';
+
 //
 // Setup phase
 //
 class BeamElem {
-	constructor(stemHeight, type, flat, firstElement) {
+	declare type: 'BeamElem';
+	declare isflat: boolean;
+	declare isgrace: boolean;
+	declare forceup: boolean;
+	declare forcedown: boolean;
+	declare elems: AbsoluteElement[];
+	declare total: number;
+	declare average: number;
+	declare allrests: boolean;
+	declare stemHeight: number;
+	declare beams: BeamSegment[];
+	declare duration: number;
+	declare hint?: boolean;
+	/** The number of notes counted by runningDirection, until setStemDirection. */
+	declare count?: number;
+	declare min?: number | undefined;
+	declare max?: number | undefined;
+	declare stemsUp?: boolean;
+	/** The note that a grace note beam belongs to; set by the engraver. */
+	declare mainNote?: AbsoluteElement;
+
+	constructor(stemHeight: number, type: BeamType | null | undefined, flat: boolean | undefined, firstElement?: VoiceItemNote) {
 		// type is "grace", "up", "down", or undefined. flat is used to force flat beams, as it commonly found in the grace notes of bagpipe music.
 		this.type = "BeamElem";
 		this.isflat = !!flat;
@@ -32,27 +71,28 @@ class BeamElem {
 		if (firstElement && firstElement.duration) {
 			this.duration = firstElement.duration;
 			if (firstElement.startTriplet) {
-				this.duration *= firstElement.tripletMultiplier;
+				// A note that starts a triplet has its multiplier.
+				this.duration *= firstElement.tripletMultiplier as number;
 			}
 			this.duration = Math.round(this.duration * 1000) / 1000;
 		} else
 			this.duration = 0;
 	}
 
-	setHint() {
+	setHint(): void {
 		this.hint = true;
 	}
 
-	runningDirection(abcelem) {
+	runningDirection(abcelem: EngravedItem): void {
 		const pitch = abcelem.averagepitch;
 		if (pitch === undefined) return; // don't include elements like spacers in beams
 		this.total = Math.round(this.total + pitch);
 		if (!this.count)
 			this.count = 0;
-		this.count++
+		this.count++;
 	}
 
-	add(abselem) {
+	add(abselem: AbsoluteElement): void {
 		const pitch = abselem.abcelem.averagepitch;
 		if (pitch === undefined) return; // don't include elements like spacers in beams
 		if (!abselem.abcelem.rest)
@@ -60,19 +100,20 @@ class BeamElem {
 		abselem.beam = this;
 		this.elems.push(abselem);
 		this.total = Math.round(this.total + pitch);
-		if (this.min === undefined || abselem.abcelem.minpitch < this.min) {
+		// The engraver sets minpitch and maxpitch along with averagepitch.
+		if (this.min === undefined || (abselem.abcelem.minpitch as number) < this.min) {
 			this.min = abselem.abcelem.minpitch;
 		}
-		if (this.max === undefined || abselem.abcelem.maxpitch > this.max) {
+		if (this.max === undefined || (abselem.abcelem.maxpitch as number) > this.max) {
 			this.max = abselem.abcelem.maxpitch;
 		}
 	}
 
-	addBeam(beam) {
+	addBeam(beam: BeamSegment): void {
 		this.beams.push(beam);
 	}
 
-	setStemDirection() {
+	setStemDirection(): void {
 		// Have to figure this out before the notes are placed because placing the notes also places the decorations.
 		this.average = calcAverage(this.total, this.count);
 		if (this.forceup) {
@@ -87,7 +128,7 @@ class BeamElem {
 		this.total = 0;
 	}
 
-	calcDir() {
+	calcDir(): void {
 		this.average = calcAverage(this.total, this.elems.length);
 		if (this.forceup) {
 			this.stemsUp = true;
@@ -98,15 +139,15 @@ class BeamElem {
 			this.stemsUp = this.average < middleLine; // true is up, false is down;
 		}
 		const dir = this.stemsUp ? 'up' : 'down';
-		for (let i = 0; i < this.elems.length; i++) {
-			for (let j = 0; j < this.elems[i].heads.length; j++) {
-				this.elems[i].heads[j].stemDir = dir;
+		for (const elem of this.elems) {
+			for (const head of elem.heads) {
+				head.stemDir = dir;
 			}
 		}
 	}
 }
 
-function calcAverage(total, numElements) {
+function calcAverage(total: number, numElements: number | undefined): number {
 	if (!numElements)
 		return 0;
 	return total / numElements;

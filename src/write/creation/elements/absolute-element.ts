@@ -4,8 +4,9 @@ import type { MidiGracePitch, MidiPitch, NotePitch, NoteRest } from '../../../da
 import type { ClassCounters } from '../../helpers/classes.ts';
 import highlight from '../../interactive/highlight.js';
 import unhighlight from '../../interactive/unhighlight.js';
-import type BeamElem from './beam-element.js';
+import type BeamElem from './beam-element.ts';
 import type RelativeElement from './relative-element.ts';
+import type TempoElement from './tempo-element.ts';
 
 /**
  * The heights, in pitches, of the elements that are placed above or below
@@ -55,20 +56,8 @@ export interface EngravedItem {
 	abselem?: AbsoluteElement;
 }
 
-/**
- * What absolute elements hold besides relative elements: the tempo element.
- * Typed by what the absolute element reads and sets.
- */
-export interface AbsoluteChildBase extends Partial<SpecialY> {
-	type: string;
-	top?: number | undefined;
-	bottom?: number | undefined;
-	parent?: AbsoluteElement;
-	setX(x: number): void;
-}
-
 /** A child of an absolute element. */
-export type AbsoluteChild = RelativeElement | AbsoluteChildBase;
+export type AbsoluteChild = RelativeElement | TempoElement;
 
 /** The kinds of absolute element; "staff-extra" ones are drawn at the start of the line. */
 export type AbsoluteElementType = 'note' | 'rest' | 'bar' | 'tempo' | 'part' | 'unsupported' | 'staff-extra clef' |

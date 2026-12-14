@@ -8,8 +8,19 @@
 // positioning: "above" to put it above the staff, otherwise it goes below.
 // The layout sets its pitch, and drawing sets elemset.
 
+import type AbsoluteElement from './absolute-element.ts';
+
 class CrescendoElem {
-	constructor(anchor1, anchor2, dir, positioning) {
+	declare type: 'CrescendoElem';
+	declare anchor1: AbsoluteElement | null | undefined;
+	declare anchor2: AbsoluteElement | null | undefined;
+	declare dir: '<' | '>';
+	declare dynamicHeightAbove?: number;
+	declare dynamicHeightBelow?: number;
+	declare pitch: number | undefined;
+	declare elemset?: SVGElement[];
+
+	constructor(anchor1: AbsoluteElement | null | undefined, anchor2: AbsoluteElement | null | undefined, dir: '<' | '>', positioning: string | undefined) {
 		this.type = "CrescendoElem";
 		this.anchor1 = anchor1; // must have a .x and a .parent property or be null (means starts at the "beginning" of the line - after keysig)
 		this.anchor2 = anchor2; // must have a .x property or be null (means ends at the end of the line)

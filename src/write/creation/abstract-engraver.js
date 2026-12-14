@@ -1,21 +1,21 @@
 // abc_abstract_engraver.js: Creates a data structure suitable for printing a line of abc
 
 import AbsoluteElement from './elements/absolute-element.ts';
-import BeamElem from './elements/beam-element.js';
+import BeamElem from './elements/beam-element.ts';
 import BraceElem from './elements/brace-element.js';
 import createClef from './create-clef.js';
 import createKeySignature from './create-key-signature.js';
 import createNoteHead from './create-note-head.js';
 import createTimeSignature from './create-time-signature.js';
 import Decoration from './decoration.js';
-import EndingElem from './elements/ending-element.js';
+import EndingElem from './elements/ending-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import StaffGroupElement from './elements/staff-group-element.js';
-import TempoElement from './elements/tempo-element.js';
-import TieElem from './elements/tie-element.js';
-import TripletElem from './elements/triplet-element.js';
+import TempoElement from './elements/tempo-element.ts';
+import TieElem from './elements/tie-element.ts';
+import TripletElem from './elements/triplet-element.ts';
 import VoiceElement from './elements/voice-element.js';
 import addChord from './add-chord.js';
 import pitchesToPerc from '../../synth/pitches-to-perc.js';

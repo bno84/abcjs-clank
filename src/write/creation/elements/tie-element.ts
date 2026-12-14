@@ -1,7 +1,54 @@
 //    abc_tie_element.js: Definition of the TieElement class.
 
+import type AbsoluteElement from './absolute-element.ts';
+import type RelativeElement from './relative-element.ts';
+import type { PlacedRelativeElement } from './relative-element.ts';
+
+/** What a tie or slur attaches to: a note head, or an invisible element for a slide. */
+export type TieAnchor = PlacedRelativeElement & { pitch: number };
+
+export interface TieOptions {
+	anchor1?: TieAnchor | null | undefined;
+	anchor2?: TieAnchor | null | undefined;
+	isGrace?: boolean | undefined;
+	fixedY?: boolean | undefined;
+	stemDir?: string | null | undefined;
+	voiceNumber?: number | undefined;
+	/** Any style makes it dotted. */
+	style?: unknown;
+	/** Passed by the engraver, but not used. */
+	force?: boolean | undefined;
+}
+
+/** A tie or a slur. */
 class TieElem {
-	constructor(options) {
+	declare type: 'TieElem';
+	declare anchor1: TieAnchor | null | undefined;
+	declare anchor2: TieAnchor | null | undefined;
+	declare isGrace?: boolean;
+	declare fixedY?: boolean;
+	declare stemDir?: string;
+	declare voiceNumber?: number;
+	declare dotted?: boolean;
+	/** The note heads of a slur between its ends. */
+	declare internalNotes: RelativeElement[];
+	declare top?: number;
+	declare bottom?: number;
+	declare startLimitX?: AbsoluteElement;
+	declare endLimitX?: AbsoluteElement;
+	declare hint?: boolean;
+	/** Drawn as a tie rather than a slur; set when drawn. */
+	declare isTie?: boolean;
+	/** The SVG elements drawn for it; set when drawn. */
+	declare elemset?: SVGElement[];
+	// Set by the calc methods, which run before these are read.
+	declare above: boolean;
+	declare startX: number;
+	declare endX: number;
+	declare startY: number;
+	declare endY: number;
+
+	constructor(options: TieOptions) {
 		this.type = "TieElem";
 		//	console.log("constructor", options.anchor1 ? options.anchor1.pitch : "N/A", options.anchor2 ? options.anchor2.pitch : "N/A", options.isTie, options.isGrace);
 		this.anchor1 = options.anchor1; // must have a .x and a .pitch, and a .parent property or be null (means starts at the "beginning" of the line - after keysig)
@@ -19,11 +66,11 @@ class TieElem {
 		this.internalNotes = [];
 	}
 
-	addInternalNote(note) {
+	addInternalNote(note: RelativeElement): void {
 		this.internalNotes.push(note);
 	}
 
-	setEndAnchor(anchor2) {
+	setEndAnchor(anchor2: TieAnchor): void {
 		//	console.log("end", this.anchor1 ? this.anchor1.pitch : "N/A", anchor2 ? anchor2.pitch : "N/A", this.isTie, this.isGrace);
 		this.anchor2 = anchor2; // must have a .x and a .pitch property or be null (means ends at the end of the line)
 
@@ -31,28 +78,28 @@ class TieElem {
 		// room on either side (we don't even know if the slur will be above yet). We need to set this so that we can make sure the voice has
 		// at least enough room that the line doesn't get cut off if the tie or slur is the lowest thing.
 		if (this.anchor1) {
-			this.top = Math.max(this.anchor1.pitch, this.anchor2.pitch) + 4
-			this.bottom = Math.min(this.anchor1.pitch, this.anchor2.pitch) - 4
+			this.top = Math.max(this.anchor1.pitch, anchor2.pitch) + 4
+			this.bottom = Math.min(this.anchor1.pitch, anchor2.pitch) - 4
 		} else {
-			this.top = this.anchor2.pitch + 4
-			this.bottom = this.anchor2.pitch - 4
+			this.top = anchor2.pitch + 4
+			this.bottom = anchor2.pitch - 4
 		}
 	}
 
 	// If we encounter a repeat sign, then we don't want to extend either a tie or a slur past it, so these are called to be a limit.
-	setStartX(startLimitElem) {
+	setStartX(startLimitElem: AbsoluteElement): void {
 		this.startLimitX = startLimitElem;
 	}
 
-	setEndX(endLimitElem) {
+	setEndX(endLimitElem: AbsoluteElement): void {
 		this.endLimitX = endLimitElem;
 	}
 
-	setHint() {
+	setHint(): void {
 		this.hint = true;
 	}
 
-	calcTieDirection() {
+	calcTieDirection(): void {
 		// The rules:
 		// 1) If it is in a grace note group, then the direction is always BELOW.
 		// 2) If it is in a single voice, then the direction is always OPPOSITE of the stem (or where the stem would have been in the case of whole notes.)
@@ -62,7 +109,7 @@ class TieElem {
 			this.above = false;
 		else if (this.voiceNumber === 0)
 			this.above = true;
-		else if (this.voiceNumber > 0)
+		else if (this.voiceNumber !== undefined && this.voiceNumber > 0)
 			this.above = false;
 		else {
 			let referencePitch;
@@ -94,12 +141,12 @@ class TieElem {
 	// 3) If there are both up stems and down stems, prefer placing the slur over.
 	// 4) When the staff has opposite stemmed voices, all slurs should be on the stemmed side.
 
-	calcSlurDirection() {
+	calcSlurDirection(): void {
 		if (this.isGrace)
 			this.above = false;
 		else if (this.voiceNumber === 0)
 			this.above = true;
-		else if (this.voiceNumber > 0)
+		else if (this.voiceNumber !== undefined && this.voiceNumber > 0)
 			this.above = false;
 		else {
 			let hasDownStem = false;
@@ -107,8 +154,7 @@ class TieElem {
 				hasDownStem = true;
 			if (this.anchor2 && this.anchor2.stemDir === "down")
 				hasDownStem = true;
-			for (let i = 0; i < this.internalNotes.length; i++) {
-				const n = this.internalNotes[i];
+			for (const n of this.internalNotes) {
 				if (n.stemDir === "down")
 					hasDownStem = true;
 			}
@@ -116,7 +162,7 @@ class TieElem {
 		}
 	}
 
-	calcX(lineStartX, lineEndX) {
+	calcX(lineStartX: number, lineEndX: number): void {
 		if (this.anchor1) {
 			this.startX = this.anchor1.x; // The normal case where there is a starting element to attach to.
 			if (this.anchor1.scalex < 1) // this is a grace note - don't offset the tie as much.
@@ -140,7 +186,7 @@ class TieElem {
 			this.endX = lineEndX; // There is no element and no repeat mark: extend to the beginning of the line.
 	}
 
-	calcTieY() {
+	calcTieY(): void {
 		// If the tie comes from another line, then one or both anchors will be missing.
 		if (this.anchor1)
 			this.startY = this.anchor1.pitch;
@@ -161,43 +207,47 @@ class TieElem {
 	// 1) If the anchor note is down stem, the slur points to the note head.
 	// 2) If the anchor note is up stem, and the slur is over, then point to middle of stem.
 
-	calcSlurY() {
+	calcSlurY(): void {
 		if (this.anchor1 && this.anchor2) {
 			if (this.above && this.anchor1.stemDir === "up" && !this.fixedY) {
-				this.startY = (this.anchor1.highestVert + this.anchor1.pitch) / 2;
+				// A note head with a stem has its top; without one, this is NaN, as upstream.
+				this.startY = ((this.anchor1.highestVert as number) + this.anchor1.pitch) / 2;
 				this.startX += this.anchor1.w / 2; // When going to the middle of the stem, bump the line to the right a little bit to make it look right.
 			} else
 				this.startY = this.anchor1.pitch;
 
 			// If the closing note has an up stem, and it is beamed, and it isn't the first note in the beam, then the beam will get in the way.
 			const beamInterferes = this.anchor2.parent.beam && this.anchor2.parent.beam.stemsUp && this.anchor2.parent.beam.elems[0] !== this.anchor2.parent;
-			const midPoint = (this.anchor2.highestVert + this.anchor2.pitch) / 2;
+			const midPoint = ((this.anchor2.highestVert as number) + this.anchor2.pitch) / 2;
 			if (this.above && this.anchor2.stemDir === "up" && !this.fixedY && !beamInterferes && (midPoint < this.startY)) {
 				this.endY = midPoint;
 				this.endX += Math.round(this.anchor2.w / 2); // When going to the middle of the stem, bump the line to the right a little bit to make it look right.
 			} else
-				this.endY = this.above && beamInterferes ? this.anchor2.highestVert : this.anchor2.pitch;
+				this.endY = this.above && beamInterferes ? this.anchor2.highestVert as number : this.anchor2.pitch;
 
 			if (this.anchor1.scalex === 1) { // Need a way to tell if this is a grace note - if so then keep the slur as close as possible. TODO-PER-HACK: this should be more declaratively determined.
-				const hasBeam1 = !!this.anchor1.parent.beam
-				const hasBeam2 = !!this.anchor2.parent.beam
+				const beam1 = this.anchor1.parent.beam
+				const beam2 = this.anchor2.parent.beam
+				const hasBeam1 = !!beam1
+				const hasBeam2 = !!beam2
+				// The notes of a beam have a fixed extent.
 				if (hasBeam1) {
-					const isLastInBeam = this.anchor1.parent === this.anchor1.parent.beam.elems[this.anchor1.parent.beam.elems.length-1]
+					const isLastInBeam = this.anchor1.parent === beam1.elems[beam1.elems.length-1]
 					if (!isLastInBeam) {
 							if (this.above)
-							this.startY = this.anchor1.parent.fixed.t
+							this.startY = this.anchor1.parent.fixed.t as number
 						else
-							this.startY = this.anchor1.parent.fixed.b
+							this.startY = this.anchor1.parent.fixed.b as number
 					}
 				}
 
 				if (hasBeam2) {
-					const isFirstInBeam = this.anchor2.parent === this.anchor2.parent.beam.elems[0]
+					const isFirstInBeam = this.anchor2.parent === beam2.elems[0]
 					if (!isFirstInBeam) {
 						if (this.above)
-							this.endY = this.anchor2.parent.fixed.t
+							this.endY = this.anchor2.parent.fixed.t as number
 						else
-							this.endY = this.anchor2.parent.fixed.b
+							this.endY = this.anchor2.parent.fixed.b as number
 					}
 				}
 			}
@@ -213,20 +263,20 @@ class TieElem {
 		}
 	}
 
-	avoidCollisionAbove() {
+	avoidCollisionAbove(): void {
 		// Double check that an interior note in the slur isn't so high that it interferes.
 		if (this.above) {
 			let maxInnerHeight = -50;
-			for (let i = 0; i < this.internalNotes.length; i++) {
-				if (this.internalNotes[i].highestVert > maxInnerHeight)
-					maxInnerHeight = this.internalNotes[i].highestVert;
+			for (const note of this.internalNotes) {
+				if (note.highestVert !== undefined && note.highestVert > maxInnerHeight)
+					maxInnerHeight = note.highestVert;
 			}
 			if (maxInnerHeight > this.startY && maxInnerHeight > this.endY)
 				this.startY = this.endY = maxInnerHeight - 1;
 		}
 	}
 
-	getYBounds() {
+	getYBounds(): [number, number] {
 		const lineStartX = 10 // TODO-PER: I'm not sure where to get this number from but it probably doesn't matter much
 		const lineEndX = 1000 // TODO-PER: I'm not sure where to get this number from but it probably doesn't matter much
 		if (this.isTie) {

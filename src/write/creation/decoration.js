@@ -1,11 +1,11 @@
 // abc_decoration.js: Creates a data structure suitable for printing a line of abc
 
-import DynamicDecoration from './elements/dynamic-decoration.js';
-import CrescendoElem from './elements/crescendo-element.js';
-import GlissandoElem from './elements/glissando-element.js';
+import DynamicDecoration from './elements/dynamic-decoration.ts';
+import CrescendoElem from './elements/crescendo-element.ts';
+import GlissandoElem from './elements/glissando-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
-import TieElem from './elements/tie-element.js';
+import TieElem from './elements/tie-element.ts';
 
 var Decoration = function Decoration() {
 	this.startDiminuendoX = undefined;

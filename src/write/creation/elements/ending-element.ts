@@ -7,8 +7,18 @@
 // anchor2: the bar line it ends at, or null to end at the end of the line.
 // The layout sets its pitch, and drawing sets elemset.
 
+import type RelativeElement from './relative-element.ts';
+
 class EndingElem {
-	constructor(text, anchor1, anchor2) {
+	declare type: 'EndingElem';
+	declare text: string;
+	declare anchor1: RelativeElement | null;
+	declare anchor2: RelativeElement | null;
+	declare endingHeightAbove: number;
+	declare pitch: number | undefined;
+	declare elemset?: SVGElement[];
+
+	constructor(text: string, anchor1: RelativeElement | null, anchor2: RelativeElement | null) {
 		this.type = "EndingElem";
 		this.text = text; // text to be displayed top left
 		this.anchor1 = anchor1; // must have a .x property or be null (means starts at the "beginning" of the line - after keysig)
