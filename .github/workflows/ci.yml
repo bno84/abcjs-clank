@@ -11,6 +11,19 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Installs pnpm (packageManager) and Node (devEngines.runtime), then pnpm install.
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+      - run: pnpm lint
+      - run: pnpm typecheck
+
   test:
     name: Browser tests
     runs-on: ubuntu-latest

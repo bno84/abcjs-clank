@@ -25,7 +25,10 @@
   "scripts": {
     "test": "node tools/run-tests.mjs",
     "oracle": "node tools/oracle/oracle.mjs",
-    "corpus": "node tools/oracle/oracle.mjs corpus"
+    "corpus": "node tools/oracle/oracle.mjs corpus",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "repository": {
     "type": "git",
@@ -53,11 +56,16 @@
   },
   "homepage": "https://github.com/bno84/abcjs-clank#readme",
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "acorn": "8.8.2",
     "chai": "4.3.7",
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "mocha": "10.2.0",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
   },
   "packageManager": "pnpm@12.3.4",
   "devEngines": {

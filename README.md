@@ -66,6 +66,17 @@ pnpm test
 This runs the browser suite headless and fails only on failures not listed in
 `tests/known-failures.txt`. See [tests/README.md](tests/README.md).
 
+## Linting and type checking
+
+```shell
+pnpm lint         # ESLint; fails on any error or warning (pnpm lint:fix applies the automatic fixes)
+pnpm typecheck    # tsc with the strict settings in tsconfig.json; it emits nothing
+```
+
+The rules are in `eslint.config.js`, with a comment for each deviation from the recommended sets.
+The type check covers `types/index.d.ts` and TypeScript sources. JavaScript files are only checked when they opt in with `// @ts-check`.
+CI runs both.
+
 ## License
 
 MIT, see [LICENSE.md](LICENSE.md).

@@ -31,6 +31,12 @@ Listed tests that now pass are reported as "fixed"; remove them from the file.
 `--update-baseline` rewrites the file from a full run; use it deliberately and
 review the diff.
 
+## Linting
+
+`pnpm lint` also covers the tests. They are linted as classic browser scripts
+that share one global scope, with Mocha, Chai and `abcjs` as globals. A helper
+from `helpers.js` used in another file needs a `/* global name */` comment there.
+
 ## Comparing versions
 
 To check that a change keeps behaviour the same as another version (by default

@@ -12,6 +12,10 @@ For changes before the fork, see upstream's
 
 - Multi-measure rests such as `Z4` now keep barlines and line breaks aligned across staves.
 
+### Added
+
+- ESLint (`pnpm lint`) with the recommended rules of ESLint and typescript-eslint, and a strict TypeScript check (`pnpm typecheck`). CI runs both. The code was cleaned up to pass without changing behaviour.
+
 ### Changed
 
 - **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.
@@ -21,6 +25,7 @@ For changes before the fork, see upstream's
   Import it with a bundler or an ESM-aware runtime. The UMD global `ABCJS`, `abcjs-basic.mjs`, `abcjs-basic.js` and `abcjs-basic-min.js` are gone, and so is the `dist/*` export.
 - `package.json` has `exports` for the package root, `abcjs-audio.css` and `package.json`, and a `files` list instead of `.npmignore`.
 - The tests load `index.js` as a native module instead of through `@tarp/require`, and the oracle bundles each side with esbuild, so it compares ESM and CommonJS versions alike.
+- `types/index.d.ts`: `startTie` on a note's pitches is a `TieProperties`, as elsewhere, instead of `{}`. `TimingEvent` is a type alias of `NoteTimingEvent` instead of an empty interface extending it.
 
 ### Removed
 

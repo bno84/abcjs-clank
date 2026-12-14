@@ -53,6 +53,7 @@ Run `pnpm corpus` before and after refactors, and use `--b upstream/main` to rev
 - Use pnpm, not npm. All commands are `package.json` scripts; the tooling is still being overhauled, so check the README for current ones.
 - Tests run Mocha in headless Chromium. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.
   A change must not add new failures. If it fixes a known failure, remove it from the baseline in the same change.
+- `pnpm lint` and `pnpm typecheck` must pass. Fix findings instead of disabling rules. Where a fix would change behaviour, use a targeted `// eslint-disable-next-line <rule> -- <reason>`.
 
 ## Conventions
 
