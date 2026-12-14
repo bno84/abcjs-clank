@@ -120,3 +120,112 @@ The transposition computes accidentals in whole half steps and has no entry for 
 - Reproduce: `pnpm oracle --abc 'X:1\nK:C middle=C\nC|' --channels parse --dump tmp/oracle`; the clef's `verticalPos` is 0, as without `middle=`. `middle=D` gives -5.
 
 `parseKey` sets the clef position only `if (pitch.position)`, and the position of `C` is 0. Found while typing `src/parse`.
+
+## `%%beginps` without `%%endps` on the next line hangs
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `addDirective` in `src/parse/abc_parse_directive.ts`
+- Reproduce: `timeout 10 pnpm oracle --abc 'X:1\nK:C\n%%beginps\nC|\nD|' --channels parse` does not finish. With `%%endps` right after `%%beginps`, it does. There is no corpus entry, because the oracle would hang.
+
+To skip PostScript, the `beginps` case reads the next line, then loops while that line does not start with `%%endps`. The loop reads further lines but never assigns them to `line`, so it never ends. It stops only when the line after `%%beginps` is `%%endps` or empty.
+
+## Font directive with nothing after `*`: `Cannot read properties of undefined (reading 'type')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `getFontParameter` in `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%titlefont *\nK:C\nC|'` reports the error on both sides, in every channel.
+
+A `*` in a font directive keeps the current font face, and a size number can follow it. After the `*`, the parser reads the type of the next token without checking that there is one, so a lone `*` throws.
+
+## Text that starts with a font change to an unset font: `Cannot read properties of undefined (reading 'text')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `parseFontChangeLine` in `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%setfont-1 Times 12\nK:C\nC|\nW:$2two'` reports the error on both sides, in every channel. `W:a$2two` does not throw.
+
+With `%%setfont-n` defined, text is split at `$`. For `$n` with a font that is not set, the parser appends the text to the previous part. At the start of the text there is no previous part, so it throws.
+
+## Some directive values are dropped or accepted without a warning
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%barnumbers 2.0\nL:1\nK:C\nC|C|C|C|C|' --channels parse,warnings --dump tmp/oracle` shows no bar numbers and no warning; `%%barnumbers 2` numbers bars 2 and 4. The other cases below reproduce the same way.
+
+These directives silently use or ignore a bad value:
+- `%%vskip foo`: the measurement error is rounded to NaN, so there is no warning and no space.
+- `%%scale 0` and `%%scale x`: `setScale` returns an error that the caller drops. The scale is unchanged and there is no warning. Negative scales are accepted.
+- `%%stretchlast 5`: the range check is `>= 0 || <= 1`, which is always true, so any number is accepted.
+- An integer written with a decimal point (`2.0`) gives null. This affects `%%barsperstaff`, `%%barnumbers`, `%%setbarnb`, `%%MIDI` integer parameters (`%%MIDI program 2.0` gives `[null]`) and `%%MIDI drummap` (`%%MIDI drummap ^g 42.0`).
+- `%%MIDI drum dzd x 2`: a parameter that is not a number is added as undefined.
+
+## Some directive warnings have no line position: `Music Line:2:NaN`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%maxstaves x\nK:C\nC|' --channels warnings --dump tmp/oracle`. Also `%%visualtranspose x`, and the `format` option with `{"partsbox":"x","freegchord":"x","fontboxpadding":"x"}` (`Music Line:0:NaN`).
+
+These warnings are passed without the line and the column. The message shows `NaN` as the column and underlines a placeholder `SPACE` in place of the line.
+
+## `format` option with an empty `fontboxpadding` or `stafftopmargin`: `Cannot read properties of undefined (reading 'floatt')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `globalFormatting` in `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nK:C\nC|' --options '{"format":{"fontboxpadding":""}}'` reports the error on both sides, in every channel. The same happens for `stafftopmargin`.
+
+For these two options, the value is tokenized and the first token's `floatt` is read without checking that there is a token. An empty string has none.
+
+## `%%accentAbove`, `%%germanAlphabet` and `%%lineThickness` are unknown directives
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `addDirective` in `src/parse/abc_parse_directive.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%accentAbove\n%%germanAlphabet\n%%lineThickness 3\nK:C\nC|' --channels warnings --dump tmp/oracle` warns "Unknown directive: accentabove" and so on.
+
+The directive name is lowercased before the switch, but these three cases are written in camel case, so they can never match. The formatting fields they would set (`accentAbove`, `germanAlphabet`, `lineThickness`) are never set from ABC.
+
+## Meter and tempo errors show a TypeError as the warning
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `setMeter` and `setTempo` in `src/parse/abc_parse_header.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:(\nK:C\nC|' --channels warnings --dump tmp/oracle` warns "TypeError: Cannot read properties of undefined (reading 'type')". So do `M:3/` and `Q:1/`.
+
+The meter and tempo parsers read the next token without checking that there is one. The resulting TypeError is caught by the code that reports field errors, so the warning is the TypeError's text, not a message about the field.
+
+## Relative tempo (`Q:C3=40`) writes NaN durations
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `calcTempo` in `src/parse/abc_parse_header.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:3/2\nQ:C3=40\nK:C\nC|' --channels parse --dump tmp/oracle`: the tempo's `duration` is `[1.5, NaN]`. With `M:3` (no denominator), `Q:C=40` gives `[NaN]`.
+
+`calcTempo` scales the durations with a loop bounded by `Number(duration)`, not by the array's length. For a one-element array that is its first value, so after scaling, a value above 1 lets the loop write one more element, from a missing duration. A meter without a denominator makes the note length NaN.
+
+## Empty chord with a tie: `Cannot read properties of undefined`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `parseMusic` in `src/parse/abc_parse_music.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nK:C\nC-[]|'` reports "reading 'type'" on both sides, in every channel. `'X:1\nK:C\n[]- C|'` reports "reading 'forEach'".
+
+An empty chord `[]` has no pitches. When a tie ends at it, the parser reads the type of its rest, which it does not have. A tie after it adds a tie to each of its missing pitches. Without ties, an empty chord is dropped.
+
+## Unclosed decoration inside a chord: `Cannot read properties of null (reading 'indexOf')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `parseMusic` in `src/parse/abc_parse_music.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nK:C\n[!C E]|'` reports the error on both sides, in every channel.
+
+A `!` that is not closed is taken as a line break, which has no decoration name (null). Outside a chord, the parser handles that. Inside a chord, it checks the name for `style=` and throws.
+
+## Decorations on bar lines ignore `%%ornament` and the other placements
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `parseMusic` in `src/parse/abc_parse_music.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%ornament below\nK:C\n!fermata!C !fermata!| D|' --channels parse --dump tmp/oracle`: the notes have `positioning`, the bar has none, so its fermata is drawn in the default place.
+
+For a bar, the parser adds the placements (`%%ornament`, `%%dynamic`, `%%gchord`, `%%volume`) and the changed fonts (`measurefont`, `repeatfont`) to the pending note, not to the bar. The pending note is then discarded, so they are lost.
+
+## Triplet with an invisible rest: `Cannot read properties of undefined (reading 'parent')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, the engraver (`src/write`)
+- Reproduce: `pnpm oracle --abc 'X:1\nL:1/8\nK:C\n(3x A B c|'` reports the error on both sides, in every channel except parse and warnings. With the rest in the middle (`(3A x B c|`), the error is "reading 'stemDir'".
+
+The parse output looks right; `renderAbc` throws. The cause is not investigated.
