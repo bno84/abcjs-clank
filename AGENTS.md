@@ -40,6 +40,7 @@ Don't break what it uses without coordinating a change there.
 - Remote `upstream` is `paulrosen/abcjs`. Its tags are fetched as `upstream/*`, for example `upstream/v6.7.3`, so plain `v*` tags are ours alone.
 - Backport with `git cherry-pick -x` so the upstream commit is referenced. Record backports in `CHANGELOG.md`.
 - When skipping an upstream change on purpose (for example, it touches something we removed), note why in the changelog or the commit that handles it.
+- Fix bugs that also exist upstream in their own commit, touching only the fix and its reproduction (a test, or an oracle corpus entry). Log them in `UPSTREAM-BUGS.md` in a follow-up commit, including open ones, for reporting upstream later.
 
 ## Comparing with upstream
 
