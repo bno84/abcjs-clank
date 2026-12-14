@@ -7,8 +7,8 @@ function wrapLines(tune, lineBreaks, barNumbers) {
 	// tune.lines contains nested arrays: there is an array of lines (that's the part this function rewrites),
 	// there is an array of staffs per line (for instance, piano will have 2, orchestra will have many)
 	// there is an array of voices per staff (for instance, 4-part harmony might have bass and tenor on a single staff)
-	var lines = tune.deline({lineBreaks: false});
-	var linesBreakElements = findLineBreaks(lines, lineBreaks);
+	const lines = tune.deline({lineBreaks: false});
+	const linesBreakElements = findLineBreaks(lines, lineBreaks);
 	//console.log(JSON.stringify(linesBreakElements))
 	tune.lines = addLineBreaks(lines, linesBreakElements, barNumbers);
 	tune.lineBreaks = linesBreakElements;
@@ -22,14 +22,14 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 	// line is the target line.
 	// then copy all the elements from start to end for the staff and voice specified.
 	// If the item doesn't contain "staff" then it is a non music line and should just be copied.
-	var outputLines = [];
-	var lastKeySig = []; // This is per staff - if the key changed then this will be populated.
-	var lastStem = [];
-	var currentBarNumber = 1;
-	for (var i = 0; i < linesBreakElements.length; i++) {
-		var action = linesBreakElements[i];
+	const outputLines = [];
+	const lastKeySig = []; // This is per staff - if the key changed then this will be populated.
+	const lastStem = [];
+	let currentBarNumber = 1;
+	for (let i = 0; i < linesBreakElements.length; i++) {
+		const action = linesBreakElements[i];
 		if (lines[action.ogLine].staff) {
-			var inputStaff = lines[action.ogLine].staff[action.staff];
+			const inputStaff = lines[action.ogLine].staff[action.staff];
 			if (!outputLines[action.line]) {
 				outputLines[action.line] = {staff: []}
 			}
@@ -38,9 +38,9 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 				if (barNumbers !== undefined && action.staff === 0 && action.line > 0) {
 					outputLines[action.line].staff[action.staff].barNumber = currentBarNumber;
 				}
-				var keys = Object.keys(inputStaff)
-				for (var k = 0; k < keys.length; k++) {
-					var skip = keys[k] === "voices";
+				const keys = Object.keys(inputStaff)
+				for (let k = 0; k < keys.length; k++) {
+					let skip = keys[k] === "voices";
 					if (keys[k] === "meter" && action.line !== 0)
 						skip = true;
 					if (!skip)
@@ -57,8 +57,8 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 				lines[action.ogLine].staff[action.staff].voices[action.voice].slice(action.start, action.end+1);
 			if (lastStem[action.staff*10+action.voice])
 				outputLines[action.line].staff[action.staff].voices[action.voice].unshift({el_type: "stem", direction: lastStem[action.staff*10+action.voice].direction})
-			var currVoice = outputLines[action.line].staff[action.staff].voices[action.voice];
-			for (var kk = currVoice.length-1; kk >= 0; kk--) {
+			const currVoice = outputLines[action.line].staff[action.staff].voices[action.voice];
+			for (let kk = currVoice.length-1; kk >= 0; kk--) {
 				if (currVoice[kk].el_type === "key") {
 					lastKeySig[action.staff] = {
 						root: currVoice[kk].root,
@@ -69,7 +69,7 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 					break;
 				}
 			}
-			for (kk = currVoice.length-1; kk >= 0; kk--) {
+			for (let kk = currVoice.length-1; kk >= 0; kk--) {
 				if (currVoice[kk].el_type === "stem") {
 					lastStem[action.staff*10+action.voice] = {
 						direction: currVoice[kk].direction,
@@ -78,7 +78,7 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 				}
 			}
 			if (barNumbers !== undefined && action.staff === 0 && action.voice === 0) {
-				for (kk = 0; kk < currVoice.length; kk++) {
+				for (let kk = 0; kk < currVoice.length; kk++) {
 					if (currVoice[kk].el_type === 'bar') {
 						currentBarNumber++
 						if (kk === currVoice.length-1)
@@ -93,7 +93,7 @@ function addLineBreaks(lines, linesBreakElements, barNumbers) {
 		}
 	}
 	// There could be some missing info - if the tune passed in was incomplete or had different lengths for different voices or was missing a voice altogether - just fill in the gaps.
-	for (var ii = 0; ii < outputLines.length; ii++) {
+	for (let ii = 0; ii < outputLines.length; ii++) {
 		if (outputLines[ii].staff) {
 			outputLines[ii].staff = outputLines[ii].staff.filter(function (el) {
 				return el != null;
@@ -108,26 +108,26 @@ function findLineBreaks(lines, lineBreakArray) {
 	// lineBreakArray is an array of all of the sections of the tune - often there will just be one
 	// section unless there is a subtitle or other non-music lines. Each of the elements of
 	// Each element of lineBreakArray is an array of the zero-based last measure of the line.
-	var lineBreakIndexes = [];
-	var lbai = 0;
-	var lineCounter = 0;
-	var outputLine = 0;
-	for (var i = 0; i < lines.length; i++) {
-		var line = lines[i];
+	const lineBreakIndexes = [];
+	let lbai = 0;
+	let lineCounter = 0;
+	let outputLine = 0;
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
 		if (line.staff) {
-			var lineStart = lineCounter;
-			var lineBreaks = lineBreakArray[lbai];
+			const lineStart = lineCounter;
+			const lineBreaks = lineBreakArray[lbai];
 			lbai++;
-			for (var j = 0; j < line.staff.length; j++) {
-				var staff = line.staff[j];
-				for (var k = 0; k < staff.voices.length; k++) {
+			for (let j = 0; j < line.staff.length; j++) {
+				const staff = line.staff[j];
+				for (let k = 0; k < staff.voices.length; k++) {
 					outputLine = lineStart;
-					var measureNumber = 0;
-					var lbi = 0;
-					var voice = staff.voices[k];
-					var start = 0;
-					for (var e = 0; e < voice.length; e++) {
-						var el = voice[e];
+					let measureNumber = 0;
+					let lbi = 0;
+					const voice = staff.voices[k];
+					let start = 0;
+					for (let e = 0; e < voice.length; e++) {
+						const el = voice[e];
 
 						if (el.el_type === 'bar') {
 							if (lineBreaks[lbi] === measureNumber) {
@@ -157,20 +157,20 @@ function findLineBreaks(lines, lineBreakArray) {
 
 
 function freeFormLineBreaks(widths, lineBreakPoint) {
-	var lineBreaks = [];
-	var totals = [];
-	var totalThisLine = 0;
+	const lineBreaks = [];
+	const totals = [];
+	let totalThisLine = 0;
 	// run through each measure and see if the accumulation is less than the ideal.
 	// if it passes the ideal, then see whether the last or this one is closer to the ideal.
-	for (var i = 0; i < widths.length; i++) {
-		var width = widths[i];
-		var attemptedWidth = totalThisLine + width;
+	for (let i = 0; i < widths.length; i++) {
+		const width = widths[i];
+		const attemptedWidth = totalThisLine + width;
 		if (attemptedWidth < lineBreakPoint)
 			totalThisLine = attemptedWidth;
 		else {
 			// This just passed the ideal, so see whether the previous or the current number of measures is closer.
-			var oldDistance = lineBreakPoint - totalThisLine;
-			var newDistance = attemptedWidth - lineBreakPoint;
+			const oldDistance = lineBreakPoint - totalThisLine;
+			const newDistance = attemptedWidth - lineBreakPoint;
 			if (oldDistance < newDistance && totalThisLine > 0) {
 				lineBreaks.push(i - 1);
 				totals.push(Math.round(totalThisLine - width));
@@ -189,24 +189,24 @@ function freeFormLineBreaks(widths, lineBreakPoint) {
 }
 
 function clone(arr) {
-	var newArr = [];
-	for (var i = 0; i < arr.length; i++)
+	const newArr = [];
+	for (let i = 0; i < arr.length; i++)
 		newArr.push(arr[i]);
 	return newArr;
 }
 
 function oneTry(measureWidths, idealWidths, accumulator, lineAccumulator, lineWidths, lastVariance, highestVariance, currLine, lineBreaks, startIndex, otherTries) {
-	for (var i = startIndex; i < measureWidths.length; i++) {
-		var measureWidth = measureWidths[i];
+	for (let i = startIndex; i < measureWidths.length; i++) {
+		const measureWidth = measureWidths[i];
 		accumulator += measureWidth;
 		lineAccumulator += measureWidth;
-		var thisVariance = Math.abs(accumulator - idealWidths[currLine]);
-		var varianceIsClose = Math.abs(thisVariance - lastVariance) < idealWidths[0] / 10; // see if the difference is less than 10%, if so, run the test both ways.
+		const thisVariance = Math.abs(accumulator - idealWidths[currLine]);
+		const varianceIsClose = Math.abs(thisVariance - lastVariance) < idealWidths[0] / 10; // see if the difference is less than 10%, if so, run the test both ways.
 		if (varianceIsClose) {
 			if (thisVariance < lastVariance) {
 				// Also attempt one less measure on the current line - sometimes that works out better.
-				var newWidths = clone(lineWidths);
-				var newBreaks = clone(lineBreaks);
+				const newWidths = clone(lineWidths);
+				const newBreaks = clone(lineBreaks);
 				newBreaks.push(i-1);
 				newWidths.push(lineAccumulator - measureWidth);
 				otherTries.push({
@@ -220,8 +220,8 @@ function oneTry(measureWidths, idealWidths, accumulator, lineAccumulator, lineWi
 					startIndex: i+1});
 			} else if (thisVariance > lastVariance && i < measureWidths.length-1) {
 				// Also attempt one extra measure on this line.
-				newWidths = clone(lineWidths);
-				newBreaks = clone(lineBreaks);
+				const newWidths = clone(lineWidths);
+				const newBreaks = clone(lineBreaks);
 				// newBreaks[newBreaks.length-1] = i;
 				// newWidths[newWidths.length-1] = lineAccumulator;
 				otherTries.push({
@@ -251,21 +251,21 @@ function oneTry(measureWidths, idealWidths, accumulator, lineAccumulator, lineWi
 
 function optimizeLineWidths(widths, lineBreakPoint, lineBreaks, explanation) {
 	//	figure out how many lines
-	var numLines = Math.ceil(widths.total / lineBreakPoint); // + 1 TODO-PER: this used to be plus one - not sure why
+	const numLines = Math.ceil(widths.total / lineBreakPoint); // + 1 TODO-PER: this used to be plus one - not sure why
 
 	//	get the ideal width for a line (cumulative width / num lines) - approx the same as lineBreakPoint except for rounding
-	var idealWidth = Math.floor(widths.total / numLines);
+	const idealWidth = Math.floor(widths.total / numLines);
 
 	//	get each ideal line width (1*ideal, 2*ideal, 3*ideal, etc)
-	var idealWidths = [];
-	for (var i = 0; i < numLines; i++)
+	const idealWidths = [];
+	for (let i = 0; i < numLines; i++)
 		idealWidths.push(idealWidth*(i+1));
 
 	//	from first measure, step through accum. Widths until the abs of the ideal is greater than the last one.
 	// This can sometimes look funny in edge cases, so when the length is within 10%, try one more or one less to see which is better.
 	// This is better than trying all the possibilities because that would get to be a huge number for even a medium size piece.
 	// This method seems to never generate more than about 16 tries and it is usually 4 or less.
-	var otherTries = [];
+	const otherTries = [];
 	otherTries.push({
 		accumulator: 0,
 		lineAccumulator: 0,
@@ -275,7 +275,7 @@ function optimizeLineWidths(widths, lineBreakPoint, lineBreaks, explanation) {
 		currLine: 0,
 		lineBreaks: [], // These are the zero-based last measure on each line
 		startIndex: 0});
-	var index = 0;
+	let index = 0;
 	while (index < otherTries.length) {
 		oneTry(widths.measureWidths,
 			idealWidths,
@@ -290,22 +290,22 @@ function optimizeLineWidths(widths, lineBreakPoint, lineBreaks, explanation) {
 			otherTries);
 		index++;
 	}
-	for (i = 0; i < otherTries.length; i++) {
-		var otherTry = otherTries[i];
+	for (let i = 0; i < otherTries.length; i++) {
+		const otherTry = otherTries[i];
 		otherTry.variances = [];
 		otherTry.aveVariance = 0;
-		for (var j = 0; j < otherTry.lineWidths.length; j++) {
-			var lineWidth = otherTry.lineWidths[j];
+		for (let j = 0; j < otherTry.lineWidths.length; j++) {
+			const lineWidth = otherTry.lineWidths[j];
 			otherTry.variances.push(lineWidth - idealWidths[0]);
 			otherTry.aveVariance += Math.abs(lineWidth - idealWidths[0]);
 		}
 		otherTry.aveVariance =  otherTry.aveVariance / otherTry.lineWidths.length;
 		explanation.attempts.push({ type: "optimizeLineWidths", lineBreaks: otherTry.lineBreaks, variances: otherTry.variances, aveVariance: otherTry.aveVariance, widths: widths.measureWidths });
 	}
-	var smallest = 9999999;
-	var smallestIndex = -1;
-	for (i = 0; i < otherTries.length; i++) {
-		otherTry = otherTries[i];
+	let smallest = 9999999;
+	let smallestIndex = -1;
+	for (let i = 0; i < otherTries.length; i++) {
+		const otherTry = otherTries[i];
 		if (otherTry.aveVariance < smallest) {
 			smallest = otherTry.aveVariance;
 			smallestIndex = i;
@@ -315,11 +315,11 @@ function optimizeLineWidths(widths, lineBreakPoint, lineBreaks, explanation) {
 }
 
 function fixedMeasureLineBreaks(widths, lineBreakPoint, preferredMeasuresPerLine) {
-	var lineBreaks = [];
-	var totals = [];
-	var thisWidth = 0;
-	var failed = false;
-	for (var i = 0; i < widths.length; i++) {
+	const lineBreaks = [];
+	const totals = [];
+	let thisWidth = 0;
+	let failed = false;
+	for (let i = 0; i < widths.length; i++) {
 		thisWidth += widths[i];
 		if (thisWidth > lineBreakPoint) {
 			failed = true;
@@ -336,11 +336,11 @@ function fixedMeasureLineBreaks(widths, lineBreakPoint, preferredMeasuresPerLine
 
 function getRevisedTuneParams(lineBreaks, staffWidth, params) {
 
-	var revisedParams = {
+	const revisedParams = {
 		lineBreaks: lineBreaks,
 		staffwidth: staffWidth
 	};
-	for (var key in params) {
+	for (const key in params) {
 		if (Object.hasOwn(params, key) && key !== 'wrap' && key !== 'staffwidth') {
 			revisedParams[key] = params[key];
 		}
@@ -364,24 +364,24 @@ function calcLineWraps(tune, widths, params) {
 			revisedParams: params
 		};
 	}
-	var scale = params.scale ? Math.max(params.scale, 0.1) : 1;
-	var minSpacing = params.wrap.minSpacing ? Math.max(parseFloat(params.wrap.minSpacing), 1) : 1;
-	var minSpacingLimit = params.wrap.minSpacingLimit ? Math.max(parseFloat(params.wrap.minSpacingLimit), 1) : minSpacing - 0.1;
-	var maxSpacing = params.wrap.maxSpacing ? Math.max(parseFloat(params.wrap.maxSpacing), 1) : undefined;
+	const scale = params.scale ? Math.max(params.scale, 0.1) : 1;
+	const minSpacing = params.wrap.minSpacing ? Math.max(parseFloat(params.wrap.minSpacing), 1) : 1;
+	const minSpacingLimit = params.wrap.minSpacingLimit ? Math.max(parseFloat(params.wrap.minSpacingLimit), 1) : minSpacing - 0.1;
+	let maxSpacing = params.wrap.maxSpacing ? Math.max(parseFloat(params.wrap.maxSpacing), 1) : undefined;
 	if (params.wrap.lastLineLimit && !maxSpacing)
 		maxSpacing = Math.max(parseFloat(params.wrap.lastLineLimit), 1);
 	// var targetHeight = params.wrap.targetHeight ? Math.max(parseInt(params.wrap.targetHeight, 10), 100) : undefined;
-	var preferredMeasuresPerLine = params.wrap.preferredMeasuresPerLine ? Math.max(parseInt(params.wrap.preferredMeasuresPerLine, 10), 0) : undefined;
+	const preferredMeasuresPerLine = params.wrap.preferredMeasuresPerLine ? Math.max(parseInt(params.wrap.preferredMeasuresPerLine, 10), 0) : undefined;
 
-	var accumulatedLineBreaks = [];
-	var explanations = [];
-	for (var s = 0; s < widths.length; s++) {
-		var section = widths[s];
-		var usableWidth = params.staffwidth - section.left;
-		var lineBreakPoint = usableWidth / minSpacing / scale;
-		var minLineSize = usableWidth / maxSpacing / scale;
-		var allowableVariance = usableWidth / minSpacingLimit / scale;
-		var explanation = {
+	const accumulatedLineBreaks = [];
+	const explanations = [];
+	for (let s = 0; s < widths.length; s++) {
+		const section = widths[s];
+		const usableWidth = params.staffwidth - section.left;
+		const lineBreakPoint = usableWidth / minSpacing / scale;
+		const minLineSize = usableWidth / maxSpacing / scale;
+		const allowableVariance = usableWidth / minSpacingLimit / scale;
+		const explanation = {
 			widths: section,
 			lineBreakPoint: lineBreakPoint,
 			minLineSize: minLineSize,
@@ -391,9 +391,9 @@ function calcLineWraps(tune, widths, params) {
 		};
 
 		// If there is a preferred number of measures per line, test that first. If none of the lines is too long, then we're finished.
-		var lineBreaks = null;
+		let lineBreaks = null;
 		if (preferredMeasuresPerLine) {
-			var f = fixedMeasureLineBreaks(section.measureWidths, lineBreakPoint, preferredMeasuresPerLine);
+			const f = fixedMeasureLineBreaks(section.measureWidths, lineBreakPoint, preferredMeasuresPerLine);
 			explanation.attempts.push({
 				type: "Fixed Measures Per Line",
 				preferredMeasuresPerLine: preferredMeasuresPerLine,
@@ -408,7 +408,7 @@ function calcLineWraps(tune, widths, params) {
 		// If we don't have lineBreaks yet, use the free form method of line breaks.
 		// This will be called either if Preferred Measures is not used, or if the music is just weird - like a single measure is way too crowded.
 		if (!lineBreaks) {
-			var ff = freeFormLineBreaks(section.measureWidths, lineBreakPoint);
+			let ff = freeFormLineBreaks(section.measureWidths, lineBreakPoint);
 			explanation.attempts.push({type: "Free Form", lineBreaks: ff.lineBreaks, totals: ff.totals});
 			lineBreaks = ff.lineBreaks;
 
@@ -432,8 +432,8 @@ function calcLineWraps(tune, widths, params) {
 		explanations.push(explanation);
 	}
 	// If the vertical space exceeds targetHeight, remove a line and try again. If that is too crowded, then don't use it.
-	var staffWidth = params.staffwidth;
-	var ret = getRevisedTuneParams(accumulatedLineBreaks, staffWidth, params);
+	const staffWidth = params.staffwidth;
+	const ret = getRevisedTuneParams(accumulatedLineBreaks, staffWidth, params);
 	ret.explanation = explanations;
 	ret.reParse = true;
 	return ret;
