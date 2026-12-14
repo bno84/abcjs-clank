@@ -297,7 +297,7 @@ The typings declare `lineBreaks?: Array<number>`, but the parser reads one list 
 ## Hint measures get `fill="null"`
 
 - Status: open
-- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/write/draw/absolute.js`
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/write/draw/absolute.ts`
 - Reproduce: `pnpm oracle --abc 'X:1\nL:1/4\nK:C\nCDEF|GABc|\nCDEF|]' --options '{"hint_measures":true}' --dump /tmp/hint` writes four elements with `fill="null"` into `inline.a.json` and `inline.b.json`. Corpus entries do not use `hint_measures`.
 
 With `hint_measures`, the first measure of the next line is repeated at the end of each line. `drawAbsolute` marks its elements by calling `setClass(elemset, "abcjs-hint", "", null)`. `setClass` writes its colour to the `fill` attribute, or to the one the element names in `highlight`, so the colour `null` becomes the text `"null"`. That is not a valid paint. The call was probably meant to add the class and leave the colour alone.
@@ -317,3 +317,19 @@ With `hint_measures`, the first measure of the next line is repeated at the end 
 - Reproduce: `printf 'X:1\nM:3/16\nK:C\nC D E|\n' > /tmp/t.abc && pnpm oracle /tmp/t.abc`. Both sides agree, so there is no difference to see; the width of the denominator glyphs is wrong in both.
 
 The loop that adds up the width of a denominator's glyphs runs to the length of the numerator. A denominator longer than the numerator (`3/16`, `5/16`, `3/32`) is measured by its first digits only, so its box is too narrow and the next element is placed too close. A denominator shorter than the numerator (`12/8`) reads past its end; that width counts as 0, so the result is right by accident.
+
+## Text in several fonts gets `class="undefined"`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `renderText` in `src/write/draw/text.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%setfont-1 Times 12\nT:Hello $1World\nK:C\nC|' --dump DIR` writes a `<text>` element with `class="undefined"` into `inline.a.json` and `inline.b.json`. Without `add_classes`, any title, subtitle or other text with a font change does this.
+
+A line of text with font changes is drawn by `renderText` through `richTextLine`, which writes its `klass` as the `class` attribute. The engraver only puts a `klass` on such a row when the classes are on (`add_classes`); otherwise it is undefined, and `setAttribute` turns it into the text "undefined". The plain text path leaves the attribute out when there is no class.
+
+## Staff-extra elements are not kept out of the first measure
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `drawVoice` in `src/write/draw/voice.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:4/4\nK:G\nCDEF|' --options '{"add_classes":true}' --dump DIR`. The clef, key signature and time signature have `abcjs-m0` in their class, as the first notes do.
+
+`drawVoice` starts a measure for each child that is not a `staff-extra` element, so the clef and the signatures would not be counted as part of the first measure. It compares the type with `'staff-extra'`, but the types are `'staff-extra clef'`, `'staff-extra key-signature'` and `'staff-extra time-signature'`. The comparison never fails, so the check does nothing. This is a guess at the intent; the effect is only that these elements carry the measure class.
