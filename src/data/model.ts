@@ -436,6 +436,34 @@ export interface NewPageLine extends LineBase, Omit<LineKinds, 'newpage'> {
 
 export type TuneLine = MusicLine | SubtitleLine | TextLine | SeparatorLine | NewPageLine;
 
+// ---- Line breaks from the `lineBreaks` option ----
+
+/**
+ * With the `lineBreaks` option, the parser joins each run of music lines
+ * (see `deline()`) and breaks it again after the given measures. A section
+ * tells which new line a part of a joined line went to.
+ */
+export interface LineBreakSectionMusic {
+	/** The joined line. */
+	ogLine: number;
+	/** The new line. */
+	line: number;
+	staff: number;
+	voice: number;
+	/** The index of the first item of the voice that goes on the line. */
+	start: number;
+	/** The index of the bar that ends the line; for the last line, the length of the voice. */
+	end: number;
+}
+
+/** A line without music, which is kept as it is. */
+export interface LineBreakSectionOther {
+	ogLine: number;
+	line: number;
+}
+
+export type LineBreakSection = LineBreakSectionMusic | LineBreakSectionOther;
+
 // ---- Header fields and formatting ----
 
 export interface HeaderFooter {
@@ -575,8 +603,8 @@ export interface TuneData {
 	metaTextInfo: MetaTextInfo;
 	formatting: Formatting;
 	lines: TuneLine[];
-	/** With the `wrap` option: where the lines were broken; typed when the parser is TypeScript. */
-	lineBreaks?: unknown[];
+	/** With the `lineBreaks` option, which `wrap` sets: where the lines were broken. */
+	lineBreaks?: LineBreakSection[];
 	visualTranspose?: number;
 	/** With the `chordGrid` option; typed when the parser is TypeScript. */
 	chordGrid?: unknown;

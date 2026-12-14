@@ -2,7 +2,7 @@ import tunebook from './abc_tunebook.js';
 
 import EngraverController from '../write/engraver-controller.js';
 import Parse from '../parse/abc_parse.js';
-import * as wrap from '../parse/wrap_lines.js';
+import * as wrap from '../parse/wrap_lines.ts';
 
 
 var resizeDivs = {};

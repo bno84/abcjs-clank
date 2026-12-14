@@ -6,7 +6,7 @@ import flatten from '../synth/abc_midi_flattener.js';
 import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
-import type { Font, FontName, Formatting, KeySignature, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, NoteRest, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemNote, VoiceItemTempo } from './model.ts';
+import type { Font, FontName, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, NoteRest, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemNote, VoiceItemTempo } from './model.ts';
 
 // ---- What the timing code reads from the engraver ----
 // Provisional: these describe only the fields used here, and give way to the
@@ -150,7 +150,7 @@ export class Tune {
 	declare metaTextInfo: MetaTextInfo;
 	declare formatting: Formatting;
 	declare lines: TuneLine[];
-	declare lineBreaks?: unknown[];
+	declare lineBreaks?: LineBreakSection[];
 	declare visualTranspose?: number;
 	declare chordGrid?: unknown;
 	// The parser's state while it builds the tune. It deletes these when it is done.
