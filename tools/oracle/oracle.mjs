@@ -23,7 +23,7 @@ Options:
   --a REF|worktree     side A (default: worktree)
   --b REF|worktree     side B (default: clank-fork-point)
   --abc TEXT           inline ABC; a literal \\n becomes a newline when TEXT has no real newline
-  --options JSON       passed to renderAbc, parseOnly, setUpAudio and getMidiFile
+  --options JSON       passed to renderAbc, renderEngine, setUpAudio and getMidiFile
   --transpose N        also compare abcjs.strTranspose output for N semitones
                        (defaults to options.visualTranspose when that is set)
   --channels LIST      comma-separated subset of: ${CHANNELS.join(',')}

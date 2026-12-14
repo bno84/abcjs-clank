@@ -40,7 +40,7 @@ Each channel is normalized for determinism and compared on its own.
 
 | Channel     | What                                                                                         |
 | ----------- | -------------------------------------------------------------------------------------------- |
-| `parse`     | `parseOnly` tune objects: sorted keys, render and DOM fields dropped, repeated objects as `"[ref $.path]"`. |
+| `parse`     | Parsed tune objects (`renderEngine` without rendering, as `parseOnly` did): sorted keys, render and DOM fields dropped, repeated objects as `"[ref $.path]"`. |
 | `warnings`  | Parser warnings per tune.                                                                    |
 | `layout`    | SVG size per tune, and the bounding box (0.1 px) of each selectable element, keyed `t<tune>/<el_type>@<startChar>-<endChar>`. |
 | `svg`       | Every SVG node as one line: sorted attributes, ids stripped, numbers rounded to 0.1. Line-diffed. |
@@ -48,7 +48,7 @@ Each channel is normalized for determinism and compared on its own.
 | `timing`    | `TimingCallbacks` note timings (milliseconds, measure, startChar, position).                  |
 | `transpose` | `strTranspose` output; only with `--transpose N` or a non-zero `options.visualTranspose`.    |
 
-`--options` goes to `renderAbc`, `parseOnly`, `setUpAudio` and `getMidiFile`.
+`--options` goes to `renderAbc`, `renderEngine` (for parsing), `setUpAudio` and `getMidiFile`.
 `abcjs.signature` and the version are never compared.
 
 ## Reading the output

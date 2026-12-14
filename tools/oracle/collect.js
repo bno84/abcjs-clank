@@ -197,7 +197,10 @@
 
 		var parsed = null;
 		if (want.parse || want.warnings) {
-			try { parsed = abcjs.parseOnly(abc, options); } catch (e) { parsed = errorOf(e); }
+			// What parseOnly did: parse every tune without rendering. Both sides have renderEngine.
+			var outputs = [];
+			for (var t = 0; t < tuneCount; t++) outputs.push(1);
+			try { parsed = abcjs.renderEngine(function () {}, outputs, abc, options); } catch (e) { parsed = errorOf(e); }
 		}
 		channel('parse', function () {
 			if (parsed.error !== undefined) return parsed;

@@ -39,7 +39,8 @@ var tunebook = {};
 		return null;
 	};
 
-	tunebook.parseOnly = function(abc, params) {
+	// Parses every tune in abc without rendering.
+	function parseTunes(abc, params) {
 		var numTunes = tunebook.numberOfTunes(abc);
 
 		// this just needs to be passed in because this tells the engine how many tunes to process.
@@ -51,7 +52,7 @@ var tunebook = {};
 			// Don't need to do anything with the parsed tunes.
 		}
 		return tunebook.renderEngine(callback, output, abc, params);
-	};
+	}
 
 	tunebook.renderEngine = function (callback, output, abc, params) {
 		var ret = [];
@@ -184,7 +185,7 @@ var tunebook = {};
 			var fragStart = null;
 			var measures = [];
 			var hasNotes = false;
-			var tuneObj = tunebook.parseOnly(tune.abc)[0];
+			var tuneObj = parseTunes(tune.abc)[0];
 			var hasPickup = tuneObj.getPickupLength() > 0;
 			// var staves = flattenTune(tuneObj);
 			// for (var s = 0; s < staves.length; s++) {

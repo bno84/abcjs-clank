@@ -1262,8 +1262,6 @@ declare module 'abcjs' {
 
 	export function tuneMetrics(code: string, params?: AbcVisualParams): Array<{sections: Array<{left: number, measureWidths:Array<number>, total: number}>}>
 
-	export function parseOnly(abc: string, params?: AbcVisualParams) : TuneObjectArray
-
 	//
 	// Animation
 	//
