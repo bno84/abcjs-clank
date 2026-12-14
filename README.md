@@ -36,11 +36,17 @@ npm run build
 ```
 
 This writes `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js`.
+Without node on the host, use `just build` (needs only podman and just).
 The package entry point is `index.js`; TypeScript types are in `types/index.d.ts`.
 
 ## Tests
 
-See [tests/README.md](tests/README.md).
+```shell
+npm test        # or: just test
+```
+
+This runs the browser suite headless and fails only on failures not listed in
+`tests/known-failures.txt`. See [tests/README.md](tests/README.md).
 
 ## License
 

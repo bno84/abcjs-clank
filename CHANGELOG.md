@@ -8,6 +8,10 @@ For changes before the fork, see upstream's
 
 ## Unreleased
 
+### Added
+
+- A headless browser test runner (`npm test`, `just test`) with a known-failure baseline in `tests/known-failures.txt`, a podman dev image, and GitHub Actions CI.
+
 ### Changed
 
 - The package is renamed to `@bno84/abcjs-clank`, and the version restarts at 0.1.0.
