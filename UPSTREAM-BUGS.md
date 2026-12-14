@@ -293,3 +293,11 @@ The id is `pure.substring(2, pure.indexOf("\n"))`. Without a line break `indexOf
 - Reproduce: `pnpm oracle --abc 'X:1\nL:1/4\nK:C\nC|D|E|F|G|A|' --options '{"lineBreaks":[2,4]}'` lays the tune out as without the option; `{"lineBreaks":[[2,4]]}` breaks it after the third and fifth measures.
 
 The typings declare `lineBreaks?: Array<number>`, but the parser reads one list of measure numbers per run of music lines (`number[][]`). A flat list, as typed, does nothing.
+
+## Hint measures get `fill="null"`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/write/draw/absolute.js`
+- Reproduce: `pnpm oracle --abc 'X:1\nL:1/4\nK:C\nCDEF|GABc|\nCDEF|]' --options '{"hint_measures":true}' --dump /tmp/hint` writes four elements with `fill="null"` into `inline.a.json` and `inline.b.json`. Corpus entries do not use `hint_measures`.
+
+With `hint_measures`, the first measure of the next line is repeated at the end of each line. `drawAbsolute` marks its elements by calling `setClass(elemset, "abcjs-hint", "", null)`. `setClass` writes its colour to the `fill` attribute, or to the one the element names in `highlight`, so the colour `null` becomes the text `"null"`. That is not a valid paint. The call was probably meant to add the class and leave the colour alone.
