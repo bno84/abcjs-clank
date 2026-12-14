@@ -3,6 +3,7 @@
 import parseCommon from '../parse/abc_common.js';
 import Repeats from './repeats.js';
 
+/** @type {(abctune: import('../data/abc_tune.ts').TuneObject, options: import('./abc_midi_flattener.js').SynthOptions) => unknown} */
 var sequence;
 
 (function() {

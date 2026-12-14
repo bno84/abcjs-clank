@@ -7,6 +7,17 @@
 import ChordTrack from './chord-track.js';
 import pitchesToPerc from './pitches-to-perc.js';
 
+/**
+ * Types for the TypeScript modules that call this one, until it is TypeScript itself.
+ * @typedef {{pan?: number[]} & Record<string, unknown>} SynthOptions
+ * @typedef {{cmd: 'program', channel: number, instrument: number}} AudioTrackProgram
+ * @typedef {{cmd: 'text', type: string, text: string}} AudioTrackText
+ * @typedef {{cmd: 'note', pitch: number, volume: number, start: number, duration: number, gap: number, instrument: number, cents?: number, style?: string, startChar?: number, endChar?: number}} AudioTrackNote
+ * @typedef {AudioTrackProgram | AudioTrackText | AudioTrackNote} AudioTrackEvent
+ * @typedef {{tempo: number, instrument: number, tracks: AudioTrackEvent[][], totalDuration: number}} AudioTracks
+ */
+
+/** @type {(voices: unknown, options: SynthOptions, percmap?: Record<string, import('../data/model.ts').PercMapEntry>, midiOptions?: Record<string, Array<string | number>>) => AudioTracks} */
 var flatten;
 
 (function() {

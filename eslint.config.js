@@ -30,6 +30,13 @@ export default defineConfig(
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
+		rules: {
+			// The sources build strings from numbers throughout, such as SVG
+			// paths and keys like `"event" + milliseconds`. Numbers turn into
+			// strings predictably; other non-strings are still reported.
+			'@typescript-eslint/restrict-plus-operands': ['error', {allowNumberAndString: true}],
+			'@typescript-eslint/restrict-template-expressions': ['error', {allowNumber: true}],
+		},
 	},
 	{
 		rules: {

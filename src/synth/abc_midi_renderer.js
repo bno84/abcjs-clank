@@ -1,6 +1,22 @@
 //    abc_midi_renderer.js: Create the actual format for the midi.
 
 import centsToFactor from './cents-to-factor.js';
+/**
+ * Types for the TypeScript modules that call this one, until it is TypeScript itself.
+ * @typedef {object} MidiRenderer
+ * @property {(qpm: number, name: string | undefined, key: Partial<import('../data/model.ts').KeySignature>, time: {num: number, den: number}) => void} setGlobalInfo
+ * @property {() => void} startTrack
+ * @property {() => void} endTrack
+ * @property {(type: string, text: string) => void} setText
+ * @property {(number: number) => void} setInstrument
+ * @property {(number: number, pan: number) => void} setChannel
+ * @property {(pitch: number, loudness: number, cents?: number) => void} startNote
+ * @property {(pitch: number) => void} endNote
+ * @property {(length: number) => void} addRest
+ * @property {() => string} getData
+ */
+
+/** @type {() => MidiRenderer} */
 var rendererFactory;
 
 (function() {

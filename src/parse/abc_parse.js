@@ -8,7 +8,7 @@ import Tokenizer from './abc_tokenizer.js';
 import * as wrap from './wrap_lines.js';
 import chordGrid from './chord-grid.js';
 
-import Tune from '../data/abc_tune.js';
+import Tune from '../data/abc_tune.ts';
 import TuneBuilder from './tune-builder.js';
 
 var Parse = function() {
