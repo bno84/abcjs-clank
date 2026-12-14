@@ -7,7 +7,7 @@
 // added when those modules are converted.
 
 import type { KeyAccidental } from '../const/key-accidentals.ts';
-import type { AccidentalName, BracePosition, CharRange, DrumMap, Font, FontName, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, Mode, NoteHeadType, RichText, Tempo, TempoProperties } from '../data/model.ts';
+import type { AccidentalName, BracePosition, CharRange, DrumMap, Font, FontName, Formatting, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, Mode, NoteHeadType, NotePitch, NoteRest, RichText, Tempo, TempoProperties, TieProperties, VoiceItemBar, VoiceItemNote } from '../data/model.ts';
 
 // ---- Keys and clefs as the parser keeps them ----
 
@@ -138,10 +138,116 @@ export type PositionChoice = 'auto' | 'above' | 'below' | 'hidden';
 /** The state that keeps those placements. */
 export type PositionName = 'vocalPosition' | 'dynamicPosition' | 'chordPosition' | 'ornamentPosition' | 'volumePosition';
 
+// ---- Notes and bars as the music parser makes them ----
+
+/**
+ * A note, rest or grace note as `getCoreNote` in the music parser reads it.
+ * A note has `pitch` and `name`, a rest has `rest`; either has `duration`
+ * and `endChar`. The parser moves these fields to a ParsedPitch,
+ * ParsedGraceNote or ParsedNote.
+ */
+export interface CoreNote {
+	accidental?: AccidentalName | undefined;
+	pitch?: number;
+	name?: string;
+	duration?: number;
+	/** From the `%%MIDI drummap` of a percussion clef; null or undefined for a note it does not map. */
+	midipitch?: number | null | undefined;
+	rest?: NoteRest;
+	/** Counts of the slurs that start and end at the note. */
+	startSlur?: number;
+	endSlur?: number;
+	startTie?: TieProperties;
+	endTie?: boolean;
+	/** A space follows the note: the tune builder ends the beam there. */
+	end_beam?: boolean;
+	/** The index after the note in the line. */
+	endChar?: number;
+	// Set on grace notes.
+	acciaccatura?: boolean;
+	endBeam?: boolean;
+}
+
+/**
+ * A pitch of a note or chord before the tune builder finishes it: the slurs
+ * are counts, and the builder adds `verticalPos`.
+ */
+export interface ParsedPitch extends Omit<NotePitch, 'verticalPos' | 'startSlur' | 'endSlur' | 'midipitch' | 'style'> {
+	startSlur?: number;
+	endSlur?: number;
+	dottedSlur?: boolean;
+	midipitch?: number | null | undefined;
+	/** From `!style=…!` before a chord note, as written. */
+	style?: string;
+}
+
+/** A grace note before the tune builder finishes it. */
+export interface ParsedGraceNote extends ParsedPitch {
+	duration: number;
+	acciaccatura?: boolean;
+	endBeam?: boolean;
+}
+
+/**
+ * A note, chord or rest as the music parser appends it. The tune builder
+ * turns the slur counts into slurs, and uses the beam flags.
+ */
+export interface ParsedNote extends Omit<VoiceItemNote, 'el_type' | 'startChar' | 'endChar' | 'abselem' | 'pitches' | 'gracenotes' | 'startSlur' | 'endSlur' | 'midiPitches' | 'midiGraceNotePitches'> {
+	pitches?: ParsedPitch[];
+	gracenotes?: ParsedGraceNote[];
+	/** The slurs that start before a chord, and that end after a chord or rest, as counts. */
+	startSlur?: number;
+	endSlur?: number;
+	/** The slur that starts before a chord is dotted: `.(`. */
+	dottedSlur?: boolean;
+	/** A space follows the note: end the beam. */
+	end_beam?: boolean;
+	/** A space follows a chord symbol: end the beam before the note. */
+	force_end_beam_last?: boolean;
+}
+
+/** The note the music parser is collecting: decorations, chord symbols and grace notes come before the note itself. */
+export type PendingNote = Partial<ParsedNote>;
+
+/** A bar line as the music parser appends it. */
+export type ParsedBar = Omit<VoiceItemBar, 'el_type' | 'startChar' | 'endChar' | 'abselem'>;
+
+/** What the music parser passes to the tune builder at the start of each line. */
+export interface NewLineParams {
+	startChar: number;
+	endChar: number;
+	part?: { title: RichText; startChar: number; endChar: number };
+	clef: ParseClef;
+	key: StandardKey;
+	meter?: Meter | null | undefined;
+	vocalfont?: Font;
+	tripletfont?: Font;
+	gchordfont?: Font;
+	style?: NoteHeadType;
+	brace?: BracePosition;
+	bracket?: BracePosition;
+	connectBarLines?: BracePosition;
+	/** The voice name and short name, by the voice's index on its staff. */
+	name?: string | undefined;
+	subname?: string | undefined;
+	stem?: 'up' | 'down';
+	stafflines?: number;
+	staffscale?: number;
+	scale?: number;
+	color?: string;
+	currentVoice?: CurrentVoice;
+	/** The V: id of the current voice. */
+	currentVoiceName?: string;
+	barNumber?: number;
+}
+
 // ---- The tune builder ----
 
 /** The items that the parse modules append to the current voice, by `el_type`. */
 export interface AppendedItems {
+	note: ParsedNote;
+	bar: ParsedBar;
+	overlay: Record<string, never>;
 	midi: { cmd: string; params: MidiParams | DrumMap };
 	part: { title: RichText };
 	tempo: TempoProperties;
@@ -172,6 +278,10 @@ export interface ParseTuneBuilder {
 	 * came before it on the line, otherwise as an item in the voice.
 	 */
 	appendStartingElement<K extends keyof StartingItems>(type: K, startChar: number, endChar: number, params: StartingItems[K]): void;
+	/** Starts a music line in the current voice. */
+	startNewLine(params: NewLineParams): void;
+	/** A `-` at the start of a line ties the last note before it. Returns whether there was a note. */
+	addTieToLastNote(dottedTie: boolean | undefined): boolean;
 	/** Makes the voice current; returns whether it needs a new line. */
 	setCurrentVoice(staffNum: number, voiceNum: number, name: string): boolean;
 	/** A second title. */
@@ -282,6 +392,30 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
 	partForNextLine: PendingPart;
 	/** A tempo in the music, for the next line. */
 	tempoForNextLine: PendingTempo;
+
+	// Set by the music parser (abc_parse_music.ts).
+	/** Whether the next music line starts a new line of the tune; false with `%%continueall`. */
+	start_new_line: boolean;
+	/** The duration factor that a broken rhythm (`>`, `<`) gives the next note; 0 for none. */
+	next_note_duration: number;
+	/** Inside a repeat ending. */
+	inEnding: boolean;
+	/** The bar number at the first ending, to count the next ending from. */
+	barFirstEndingNum?: number | undefined;
+	/** A note came after the last bar line. */
+	measureNotEmpty?: boolean;
+	/** Open ties, by overlay level and then by voice (staff number * 100 + voice index). */
+	inTie: boolean[][];
+	/** Open ties of chord notes, by the note's position in the chord, from 1. */
+	inTieChord: Record<number, boolean | undefined>;
+
+	// Methods, defined in abc_parse.js.
+	/** Adds the placements and fonts that differ from the tune's defaults to a note. */
+	addFormattingOptions(el: PendingNote, defaultFonts: Formatting, elType: 'note' | 'bar'): void;
+	/** Saves the open ties at the start of an ending, for the next ending. */
+	duplicateStartEndingHoldOvers(): void;
+	/** Restores the open ties that were saved at the start of the ending. */
+	restoreStartEndingHoldOvers(): void;
 }
 
 /** A part (P:) waiting for the next line, or none. */

@@ -14,8 +14,7 @@ import type { MetaTextField, MultilineVars, ParseTuneBuilder, StaffInfo, Warn } 
  * Q: and V: fields the field letter and its text; for V:, also whether the
  * voice needs a new line.
  */
-export type HeaderFieldResult = [used: number] | [used: number, field: string, value: string] |
-	[used: number, field: string, value: string, needsNewLine: boolean | undefined];
+export type HeaderFieldResult = [used: number, field?: string, value?: string, needsNewLine?: boolean | undefined];
 
 /** What parseHeader found that the caller handles: music, a new line, or s: and w: lines. */
 export interface HeaderLineResult {

@@ -3,7 +3,7 @@
 import parseCommon from './abc_common.ts';
 import parseDirective from './abc_parse_directive.ts';
 import ParseHeader from './abc_parse_header.ts';
-import ParseMusic from './abc_parse_music.js';
+import ParseMusic from './abc_parse_music.ts';
 import Tokenizer from './abc_tokenizer.ts';
 import * as wrap from './wrap_lines.js';
 import chordGrid from './chord-grid.js';

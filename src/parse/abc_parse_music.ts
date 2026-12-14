@@ -1,13 +1,37 @@
 import parseKeyVoice from './abc_parse_key_voice.ts';
 import transpose from './abc_transpose.ts';
 import { legalAccents, volumeDecorations, dynamicDecorations, accentPseudonyms, accentDynamicPseudonyms, nonDecorations, durations, pitches, rests, accMap, tripletQ } from './abc_parse_settings.ts';
+import type Tokenizer from './abc_tokenizer.ts';
+import type ParseHeader from './abc_parse_header.ts';
+import type { TransposablePitch } from './abc_transpose.ts';
+import type { Tune } from '../data/abc_tune.ts';
+import type { BarType, ChordPlacement, MeterValue, NoteRest, RestType } from '../data/model.ts';
+import type { CoreNote, MultilineVars, NewLineParams, ParsedBar, ParsedGraceNote, ParsedNote, ParsedPitch, ParseTuneBuilder, PendingNote, StaffInfo, VoiceInfo, Warn } from './parse-state.ts';
 
-let tokenizer;
-let warn;
-let multilineVars;
-let tune;
-let tuneBuilder;
-let header;
+let tokenizer: Tokenizer;
+let warn: Warn;
+let multilineVars: MultilineVars;
+let tune: Tune;
+let tuneBuilder: ParseTuneBuilder;
+let header: ParseHeader;
+
+/** A chord symbol: the characters used, the text, and where it goes; `"@x,y text"` gives a null place and the position. */
+type ChordToken = [len: number, text: string, position?: ChordPlacement | boolean | null, relPosition?: { x: number; y: number }];
+/** A decoration: the characters used and its name; "" for one to ignore, null for a `!` line break. */
+type AccentToken = [len: number, name?: string | null | 0, closed?: boolean];
+/** A bar line: the characters used, its type ("" for an unknown one), and the endings it starts. */
+type BarToken = [len: number, type: BarType | "", ending?: string];
+/** A broken rhythm: the characters used, and the factors for this note and the next. */
+type BrokenRhythm = [len: number, thisNote: number, nextNote: number];
+/** The open slurs and the triplet before a note. */
+interface OpenSlurs {
+	dottedSlur?: boolean;
+	triplet?: number;
+	tripletQ?: number;
+	num_notes?: number;
+	startSlur?: number;
+	consumed: number;
+}
 
 
 //
@@ -68,21 +92,25 @@ let header;
 // less-than, greater-than, slash: duration
 // back-tick, space, tab: space
 
-function isInTie(multilineVars, overlayLevel, el) {
+function isInTie(multilineVars: MultilineVars, overlayLevel: number, el: PendingNote): boolean {
 	if (multilineVars.inTie[overlayLevel] === undefined)
 		return false;
 	// If this is single voice music then the voice index isn't set, so we use the first voice.
 	const voiceIndex = multilineVars.currentVoice ? multilineVars.currentVoice.staffNum * 100 + multilineVars.currentVoice.index : 0;
 	if (multilineVars.inTie[overlayLevel][voiceIndex]) {
-		if (el.pitches !== undefined || el.rest.type !== 'spacer')
+		// A tie into an empty chord, which has neither: upstream throws.
+		if (el.pitches !== undefined || (el.rest as NoteRest).type !== 'spacer')
 			return true;
 	}
 	return false;
 }
 
-let el = { };
+let el: PendingNote = { };
 class MusicParser {
-	constructor(_tokenizer, _warn, _multilineVars, _tune, _tuneBuilder, _header) {
+	/** The line ended with a continuation, or was only a header field: the next line continues it. */
+	lineContinuation: boolean;
+
+	constructor(_tokenizer: Tokenizer, _warn: Warn, _multilineVars: MultilineVars, _tune: Tune, _tuneBuilder: ParseTuneBuilder, _header: ParseHeader) {
 		tokenizer = _tokenizer;
 		warn = _warn;
 		multilineVars = _multilineVars;
@@ -92,7 +120,7 @@ class MusicParser {
 		this.lineContinuation = false;
 	}
 
-	parseMusic(line) {
+	parseMusic(line: string): void {
 		header.resolveTempo();
 		//multilineVars.havent_set_length = false;	// To late to set this now.
 		multilineVars.is_in_header = false;	// We should have gotten a key header by now, but just in case, this is definitely out of the header.
@@ -154,93 +182,98 @@ class MusicParser {
 				// Then, if there is a grace-note, we know where to go.
 				// Else see if we have a chord, core-note, slur, triplet, or bar.
 
-				let ret;
-				while (true) {
-					ret = tokenizer.eatWhiteSpace(line, i);
-					if (ret > 0) {
-						i += ret;
+				for (;;) {
+					const ws = tokenizer.eatWhiteSpace(line, i);
+					if (ws > 0) {
+						i += ws;
 					}
 					if (i > 0 && line[i-1] === '\x12') {
 						// there is one case where a line continuation isn't the same as being on the same line, and that is if the next character after it is a header.
-						ret = header.letter_to_body_header(line, i);
-						if (ret[0] > 0) {
-							if (ret[1] === 'V')
+						const bodyHeader = header.letter_to_body_header(line, i);
+						if (bodyHeader[0] > 0) {
+							if (bodyHeader[1] === 'V')
 								this.startNewLine(); // fixes bug on this: c\\nV:2]\\nd
 							// TODO: insert header here
-							i = ret[0];
+							i = bodyHeader[0];
 							multilineVars.start_new_line = false;
 						}
 					}
 					// gather all the grace notes, chord symbols and decorations
-					ret = letter_to_spacer(line, i);
-					if (ret[0] > 0) {
-						i += ret[0];
+					const spacer = letter_to_spacer(line, i);
+					if (spacer[0] > 0) {
+						i += spacer[0];
 					}
 
-					ret = letter_to_chord(line, i);
-					if (ret[0] > 0) {
+					const chord = letter_to_chord(line, i);
+					if (chord[0] > 0) {
 						// There could be more than one chord here if they have different positions.
 						// If two chords have the same position, then connect them with newline.
 						if (!el.chord)
 							el.chord = [];
-						let chordName = tokenizer.translateString(ret[1]);
+						let chordName = tokenizer.translateString(chord[1]);
 						chordName = chordName.replace(/;/g, "\n");
 						let addedChord = false;
-						for (let ci = 0; ci < el.chord.length; ci++) {
-							if (el.chord[ci].position === ret[2]) {
+						for (const existing of el.chord) {
+							if (existing.position === chord[2]) {
 								addedChord = true;
-								el.chord[ci].name += "\n" + chordName;
+								existing.name += "\n" + chordName;
 							}
 						}
-						if (addedChord === false) {
-							if (ret[2] === null && ret[3])
-								el.chord.push({name: chordName, rel_position: ret[3]});
+						if (!addedChord) {
+							if (chord[2] === null && chord[3])
+								el.chord.push({name: chordName, rel_position: chord[3]});
 							else
-								el.chord.push({name: chordName, position: ret[2]});
+								// letter_to_chord gives every other chord symbol a place.
+								el.chord.push({name: chordName, position: chord[2] as ChordPlacement});
 						}
 
-						i += ret[0];
+						i += chord[0];
 						const ii = tokenizer.skipWhiteSpace(line.substring(i));
 						if (ii > 0)
 							el.force_end_beam_last = true;
 						i += ii;
 					} else {
-						if (nonDecorations.indexOf(line[i]) === -1)
-							ret = letter_to_accent(line, i);
-						else ret = [ 0 ];
-						if (ret[0] > 0) {
-							if (ret[1] === null) {
+						let accent: AccentToken;
+						// String(): past the end, upstream looks for "undefined".
+						if (nonDecorations.indexOf(String(line[i])) === -1)
+							accent = letter_to_accent(line, i);
+						else accent = [ 0 ];
+						if (accent[0] > 0) {
+							// Found a decoration: it has a name.
+							const name = accent[1] as string | null;
+							if (name === null) {
 								if (i + 1 < line.length)
 									this.startNewLine();	// There was a ! in the middle of the line. Start a new line if there is anything after it.
-							} else if (ret[1].length > 0) {
-								if (ret[1].indexOf("style=") === 0) {
-									el.style = ret[1].substring(6);
-								} else if (ret[1].indexOf("class=") === 0) {
-									el.extraClass = ret[1].substring(6);
+							} else if (name.length > 0) {
+								if (name.startsWith("style=")) {
+									el.style = name.substring(6);
+								} else if (name.startsWith("class=")) {
+									el.extraClass = name.substring(6);
 								} else {
 									if (el.decoration === undefined)
 										el.decoration = [];
-									if (ret[1] === 'beambr1')
+									if (name === 'beambr1')
 										el.beambr = 1;
-									else if (ret[1] === "beambr2")
+									else if (name === "beambr2")
 										el.beambr = 2;
-									else el.decoration.push(ret[1]);
+									else el.decoration.push(name);
 								}
 							}
-							i += ret[0];
+							i += accent[0];
 						} else {
-							ret = letter_to_grace(line, i);
+							const grace = letter_to_grace(line, i);
 							// TODO-PER: Be sure there aren't already grace notes defined. That is an error.
-							if (ret[0] > 0) {
-								el.gracenotes = ret[1];
-								i += ret[0];
+							if (grace[0] > 0) {
+								// Found grace notes: they come with the count.
+								el.gracenotes = grace[1] as ParsedGraceNote[];
+								i += grace[0];
 							} else
 								break;
 						}
 					}
 				}
 
-				ret = letter_to_bar(line, i);
+				const ret = letter_to_bar(line, i);
 				if (ret[0] > 0) {
 					// This is definitely a bar
 					overlayLevel = 0;
@@ -249,14 +282,15 @@ class MusicParser {
 						el.rest = { type: 'spacer' };
 						el.duration = 0.125; // TODO-PER: I don't think the duration of this matters much, but figure out if it does.
 						multilineVars.addFormattingOptions(el, tune.formatting, 'note');
-						tuneBuilder.appendElement('note', startOfLine+i, startOfLine+i+ret[0], el);
+						tuneBuilder.appendElement('note', startOfLine+i, startOfLine+i+ret[0], el as ParsedNote);
 						multilineVars.measureNotEmpty = true;
 						el = {};
 					}
-					const bar = {type: ret[1]};
-					if (bar.type.length === 0)
+					const barType = ret[1];
+					if (barType === "")
 						warn("Unknown bar type", line, i);
 					else {
+						const bar: ParsedBar = {type: barType};
 						if (multilineVars.inEnding && bar.type !== 'bar_thin') {
 							bar.endEnding = true;
 							multilineVars.inEnding = false;
@@ -291,6 +325,7 @@ class MusicParser {
 									bar.barNumber = multilineVars.currBarNumber;
 							}
 						}
+						// The bar's placements and fonts go to the pending note, and are lost with it.
 						multilineVars.addFormattingOptions(el, tune.formatting, 'bar');
 						tuneBuilder.appendElement('bar', startOfLine+startI, startOfLine+i+ret[0], bar);
 						multilineVars.measureNotEmpty = false;
@@ -298,8 +333,8 @@ class MusicParser {
 					}
 					i += ret[0];
 				} else if (line[i] === '&') {	// backtrack to beginning of measure
-					ret = letter_to_overlay(line, i);
-					if (ret[0] > 0) {
+					const overlay = letter_to_overlay(line, i);
+					if (overlay[0] > 0) {
 						tuneBuilder.appendElement('overlay', startOfLine, startOfLine+1, {});
 						i += 1;
 						overlayLevel++;
@@ -309,29 +344,30 @@ class MusicParser {
 					// This is definitely a note group
 					//
 					// Look for as many open slurs and triplets as there are. (Note: only the first triplet is valid.)
-					ret = letter_to_open_slurs_and_triplets(line, i);
-					if (ret.consumed > 0) {
-						if (ret.startSlur !== undefined)
-							el.startSlur = ret.startSlur;
-						if (ret.dottedSlur)
+					const slurs = letter_to_open_slurs_and_triplets(line, i);
+					if (slurs.consumed > 0) {
+						if (slurs.startSlur !== undefined)
+							el.startSlur = slurs.startSlur;
+						if (slurs.dottedSlur)
 							el.dottedSlur = true;
-						if (ret.triplet !== undefined) {
+						if (slurs.triplet !== undefined) {
 							if (tripletNotesLeft > 0)
 								warn("Can't nest triplets", line, i);
 							else {
-								el.startTriplet = ret.triplet;
-								el.tripletMultiplier = ret.tripletQ / ret.triplet;
-								el.tripletR = ret.num_notes;
-								tripletNotesLeft = ret.num_notes === undefined ? ret.triplet : ret.num_notes;
+								// A triplet comes with its duration and note count.
+								el.startTriplet = slurs.triplet;
+								el.tripletMultiplier = (slurs.tripletQ as number) / slurs.triplet;
+								el.tripletR = slurs.num_notes as number;
+								tripletNotesLeft = slurs.num_notes ?? slurs.triplet;
 							}
 						}
-						i += ret.consumed;
+						i += slurs.consumed;
 					}
 
 					// handle chords.
 					if (line[i] === '[') {
 						i++;
-						let chordDuration = null;
+						let chordDuration: number | null = null;
 						let rememberEndBeam = false;
 
 						let done = false;
@@ -343,26 +379,30 @@ class MusicParser {
 
 							const chordNote = getCoreNote(line, i, {}, false);
 							if (chordNote !== null && chordNote.pitch !== undefined) {
+								// A `!` line break has no name: upstream throws at the note after it.
+								const accentName = accent[1] as string;
 								if (accent[0] > 0) { // If we found a decoration above, it modifies the entire chord. "style" is handled below.
-									if (accent[1].indexOf("style=") !== 0) {
+									if (accentName.indexOf("style=") !== 0) {
 										if (el.decoration === undefined)
 											el.decoration = [];
-										el.decoration.push(accent[1]);
+										el.decoration.push(accentName);
 									}
 								}
 								if (chordNote.end_beam) {
 									el.end_beam = true;
 									delete chordNote.end_beam;
 								}
+								// A note with a pitch has its name and duration.
+								const pitch = chordNote as ParsedPitch;
 								if (el.pitches === undefined) {
-									el.duration = chordNote.duration;
-									el.pitches = [ chordNote ];
+									el.duration = chordNote.duration as number;
+									el.pitches = [ pitch ];
 								} else	// Just ignore the note lengths of all but the first note. The standard isn't clear here, but this seems less confusing.
-									el.pitches.push(chordNote);
+									el.pitches.push(pitch);
 								delete chordNote.duration;
 								if (accent[0] > 0) { // If we found a style above, it modifies the individual pitch, not the entire chord.
-									if (accent[1].indexOf("style=") === 0) {
-										el.pitches[el.pitches.length-1].style = accent[1].substr(6);
+									if (accentName.indexOf("style=") === 0) {
+										pitch.style = accentName.substring(6);
 									}
 								}
 
@@ -373,7 +413,7 @@ class MusicParser {
 								if (chordNote.startTie)
 									multilineVars.inTieChord[el.pitches.length] = true;
 
-								i  = chordNote.endChar;
+								i  = chordNote.endChar as number;
 								delete chordNote.endChar;
 							} else if (line[i] === ' ') {
 								// Spaces are not allowed in chords, but we can recover from it by ignoring it.
@@ -384,13 +424,14 @@ class MusicParser {
 									// consume the close bracket
 									i++;
 
+									// An empty chord `[]` has no duration (NaN) and no pitches.
 									if (multilineVars.next_note_duration !== 0) {
-										el.duration = el.duration * multilineVars.next_note_duration;
+										el.duration = (el.duration as number) * multilineVars.next_note_duration;
 										multilineVars.next_note_duration = 0;
 									}
 
 									if (isInTie(multilineVars,  overlayLevel, el)) {
-										el.pitches.forEach(function(pitch) { pitch.endTie = true; });
+										(el.pitches as ParsedPitch[]).forEach(function(pitch) { pitch.endTie = true; });
 										setIsInTie(multilineVars,  overlayLevel, false);
 									}
 
@@ -412,12 +453,13 @@ class MusicParser {
 												if (el.endSlur === undefined) el.endSlur = 1; else el.endSlur++;
 												break;
 											case '-':
-												el.pitches.forEach(function(pitch) { pitch.startTie = {}; });
+												// A tie after an empty chord: upstream throws.
+												(el.pitches as ParsedPitch[]).forEach(function(pitch) { pitch.startTie = {}; });
 												setIsInTie(multilineVars,  overlayLevel, true);
 												break;
 											case '>':
 											case '<': {
-												const br2 = getBrokenRhythm(line, i);
+												const br2 = getBrokenRhythm(line, i) as BrokenRhythm;
 												i += br2[0] - 1;	// index gets incremented below, so we'll let that happen
 												multilineVars.next_note_duration = br2[2];
 												if (chordDuration)
@@ -464,13 +506,13 @@ class MusicParser {
 
 								if (el.pitches !== undefined) {
 									if (chordDuration !== null) {
-										el.duration = el.duration * chordDuration;
+										el.duration = (el.duration as number) * chordDuration;
 										if (rememberEndBeam)
 											addEndBeam(el);
 									}
 
 									multilineVars.addFormattingOptions(el, tune.formatting, 'note');
-									tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el);
+									tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el as ParsedNote);
 									multilineVars.measureNotEmpty = true;
 									el = {};
 								}
@@ -480,53 +522,52 @@ class MusicParser {
 
 					} else {
 						// Single pitch
-						const el2 = {};
+						const el2: CoreNote = {};
 						const core = getCoreNote(line, i, el2, true);
 						if (el2.endTie !== undefined) setIsInTie(multilineVars,  overlayLevel, true);
 						if (core !== null) {
 							if (core.pitch !== undefined) {
-								el.pitches = [ { } ];
 								// TODO-PER: straighten this out so there is not so much copying: getCoreNote shouldn't change e'
-								if (core.accidental !== undefined) el.pitches[0].accidental = core.accidental;
-								el.pitches[0].pitch = core.pitch;
-								el.pitches[0].name = core.name;
+								// A note with a pitch has its name.
+								const pitch = {} as ParsedPitch;
+								el.pitches = [ pitch ];
+								if (core.accidental !== undefined) pitch.accidental = core.accidental;
+								pitch.pitch = core.pitch;
+								pitch.name = core.name as string;
 								if (core.midipitch || core.midipitch === 0)
-									el.pitches[0].midipitch = core.midipitch;
-								if (core.endSlur !== undefined) el.pitches[0].endSlur = core.endSlur;
-								if (core.endTie !== undefined) el.pitches[0].endTie = core.endTie;
-								if (core.startSlur !== undefined) el.pitches[0].startSlur = core.startSlur;
-								if (el.startSlur !== undefined) el.pitches[0].startSlur = el.startSlur;
-								if (el.dottedSlur !== undefined) el.pitches[0].dottedSlur = true;
-								if (core.startTie !== undefined) el.pitches[0].startTie = core.startTie;
-								if (el.startTie !== undefined) el.pitches[0].startTie = el.startTie;
+									pitch.midipitch = core.midipitch;
+								if (core.endSlur !== undefined) pitch.endSlur = core.endSlur;
+								if (core.endTie !== undefined) pitch.endTie = core.endTie;
+								if (core.startSlur !== undefined) pitch.startSlur = core.startSlur;
+								if (el.startSlur !== undefined) pitch.startSlur = el.startSlur;
+								if (el.dottedSlur !== undefined) pitch.dottedSlur = true;
+								if (core.startTie !== undefined) pitch.startTie = core.startTie;
 							} else {
-								el.rest = core.rest;
-								if (core.rest.type === 'multimeasure' && isFirstVoice())
-									multilineVars.currBarNumber += core.rest.text - 1 // The minus one is because the measure with the rest is already counted once normally.
+								// Without a pitch, it is a rest.
+								const rest = core.rest as NoteRest;
+								el.rest = rest;
+								if (rest.type === 'multimeasure' && isFirstVoice())
+									multilineVars.currBarNumber += (rest.text as number) - 1 // The minus one is because the measure with the rest is already counted once normally.
 								if (core.endSlur !== undefined) el.endSlur = core.endSlur;
-								if (core.endTie !== undefined) el.rest.endTie = core.endTie;
+								if (core.endTie !== undefined) rest.endTie = core.endTie;
 								if (core.startSlur !== undefined) el.startSlur = core.startSlur;
-								if (core.startTie !== undefined) el.rest.startTie = core.startTie;
-								if (el.startTie !== undefined) el.rest.startTie = el.startTie;
+								if (core.startTie !== undefined) rest.startTie = core.startTie;
 							}
 
-							if (core.chord !== undefined) el.chord = core.chord;
 							if (core.duration !== undefined) el.duration = core.duration;
-							if (core.decoration !== undefined) el.decoration = core.decoration;
-							if (core.graceNotes !== undefined) el.graceNotes = core.graceNotes;
 							delete el.startSlur;
 							delete el.dottedSlur;
 							if (isInTie(multilineVars,  overlayLevel, el)) {
 								if (el.pitches !== undefined) {
-									el.pitches[0].endTie = true;
-								} else if (el.rest.type !== 'spacer') {
-									el.rest.endTie = true;
+									(el.pitches[0] as ParsedPitch).endTie = true;
+								} else if ((el.rest as NoteRest).type !== 'spacer') {
+									(el.rest as NoteRest).endTie = true;
 								}
 								setIsInTie(multilineVars,  overlayLevel, false);
 							}
-							if (core.startTie || el.startTie)
+							if (core.startTie)
 								setIsInTie(multilineVars,  overlayLevel, true);
-							i  = core.endChar;
+							i  = core.endChar as number;
 
 							if (tripletNotesLeft > 0 && !(core.rest && core.rest.type === "spacer")) {
 								tripletNotesLeft--;
@@ -540,7 +581,7 @@ class MusicParser {
 
 							// If there is a whole rest, then it should be the duration of the measure, not it's own duration. We need to special case it.
 							// If the time signature length is greater than 4/4, though, then a whole rest has no special treatment.
-							if (el.rest && el.rest.type === 'rest' && el.duration === 1 && durationOfMeasure(multilineVars) <= 1) {
+							if (el.rest?.type === 'rest' && el.duration === 1 && durationOfMeasure(multilineVars) <= 1) {
 								el.rest.type = 'whole';
 
 								el.duration = durationOfMeasure(multilineVars);
@@ -550,16 +591,18 @@ class MusicParser {
 							// The first item on a line is a regular note value, each item after that represents a dot placed after the previous note.
 							// Only durations less than a whole note are tested because whole note durations have some tricky rules.
 
-							if (el.duration < 1 && durations.indexOf(el.duration) === -1 && el.duration !== 0) {
+							// A note or rest has its duration.
+							const duration = el.duration as number;
+							if (duration < 1 && !durations.includes(duration) && duration !== 0) {
 								if (!el.rest || el.rest.type !== 'spacer')
 									warn("Duration not representable: " + line.substring(startI, i), line, i);
 							}
 
 							multilineVars.addFormattingOptions(el, tune.formatting, 'note');
-							const succeeded = tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el);
+							const succeeded = tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el as ParsedNote);
 							if (!succeeded) {
 								this.startNewLine()
-								tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el);
+								tuneBuilder.appendElement('note', startOfLine+startI, startOfLine+i, el as ParsedNote);
 							}
 							multilineVars.measureNotEmpty = true;
 							el = {};
@@ -578,28 +621,30 @@ class MusicParser {
 		if (!this.lineContinuation) { el = { } }
 	}
 
-	startNewLine() {
-		const params = { startChar: -1, endChar: -1};
+	startNewLine(): void {
+		const currentVoice = multilineVars.currentVoice;
+		// The current voice's staff exists: its V: line or %%score made it.
+		const currentStaff = currentVoice ? multilineVars.staves[currentVoice.staffNum] as StaffInfo : undefined;
+		const clef = currentStaff && currentStaff.clef !== undefined ? Object.assign({},currentStaff.clef) : Object.assign({},multilineVars.clef);
+		const scoreTranspose = currentVoice ? currentVoice.scoreTranspose : 0;
+		const params: NewLineParams = { startChar: -1, endChar: -1, clef, key: parseKeyVoice.standardKey(multilineVars.key.root+multilineVars.key.acc+multilineVars.key.mode, multilineVars.key.root, multilineVars.key.acc, scoreTranspose) };
 		if (multilineVars.partForNextLine.title)
 			params.part = multilineVars.partForNextLine;
-		params.clef = multilineVars.currentVoice && multilineVars.staves[multilineVars.currentVoice.staffNum].clef !== undefined ? Object.assign({},multilineVars.staves[multilineVars.currentVoice.staffNum].clef) : Object.assign({},multilineVars.clef);
-		const scoreTranspose = multilineVars.currentVoice ? multilineVars.currentVoice.scoreTranspose : 0;
-		params.key = parseKeyVoice.standardKey(multilineVars.key.root+multilineVars.key.acc+multilineVars.key.mode, multilineVars.key.root, multilineVars.key.acc, scoreTranspose);
 		params.key.mode = multilineVars.key.mode;
 		if (multilineVars.key.impliedNaturals)
 			params.key.impliedNaturals = multilineVars.key.impliedNaturals;
 		if (multilineVars.key.explicitAccidentals) {
-			for (let i = 0; i < multilineVars.key.explicitAccidentals.length; i++) {
+			for (const explicit of multilineVars.key.explicitAccidentals) {
 				let found = false;
-				for (let j = 0; j < params.key.accidentals.length; j++) {
-					if (params.key.accidentals[j].note === multilineVars.key.explicitAccidentals[i].note) {
+				for (const acc of params.key.accidentals) {
+					if (acc.note === explicit.note) {
 						// If the note is already in the list, override it with the new value
-						params.key.accidentals[j].acc = multilineVars.key.explicitAccidentals[i].acc;
+						acc.acc = explicit.acc;
 						found = true;
 					}
 				}
 				if (!found)
-					params.key.accidentals.push(multilineVars.key.explicitAccidentals[i]);
+					params.key.accidentals.push(explicit);
 			}
 		}
 		multilineVars.targetKey = params.key;
@@ -607,56 +652,53 @@ class MusicParser {
 			delete params.key.explicitAccidentals;
 		parseKeyVoice.addPosToKey(params.clef, params.key);
 		if (multilineVars.meter !== null) {
-			if (multilineVars.currentVoice) {
+			if (currentStaff) {
 				multilineVars.staves.forEach(function(st) {
 					st.meter = multilineVars.meter;
 				});
-				params.meter = multilineVars.staves[multilineVars.currentVoice.staffNum].meter;
-				multilineVars.staves[multilineVars.currentVoice.staffNum].meter = null;
+				params.meter = currentStaff.meter;
+				currentStaff.meter = null;
 			} else
 				params.meter = multilineVars.meter;
 			multilineVars.meter = null;
-		} else if (multilineVars.currentVoice && multilineVars.staves[multilineVars.currentVoice.staffNum].meter) {
+		} else if (currentStaff?.meter) {
 			// Make sure that each voice gets the meter marking.
-			params.meter = multilineVars.staves[multilineVars.currentVoice.staffNum].meter;
-			multilineVars.staves[multilineVars.currentVoice.staffNum].meter = null;
+			params.meter = currentStaff.meter;
+			currentStaff.meter = null;
 		}
-		if (multilineVars.currentVoice && multilineVars.currentVoice.name)
-			params.name = multilineVars.currentVoice.name;
-		if (multilineVars.vocalfont)
-			params.vocalfont = multilineVars.vocalfont;
-		if (multilineVars.tripletfont)
-			params.tripletfont = multilineVars.tripletfont;
-		if (multilineVars.gchordfont)
-			params.gchordfont = multilineVars.gchordfont;
+		// The running fonts are always set.
+		params.vocalfont = multilineVars.vocalfont;
+		params.tripletfont = multilineVars.tripletfont;
+		params.gchordfont = multilineVars.gchordfont;
 		if (multilineVars.style)
 			params.style = multilineVars.style;
-		if (multilineVars.currentVoice) {
-			const staff = multilineVars.staves[multilineVars.currentVoice.staffNum];
+		if (currentVoice && currentStaff) {
+			const staff = currentStaff;
 			if (staff.brace) params.brace = staff.brace;
 			if (staff.bracket) params.bracket = staff.bracket;
 			if (staff.connectBarLines) params.connectBarLines = staff.connectBarLines;
-			if (staff.name) params.name = staff.name[multilineVars.currentVoice.index];
-			if (staff.subname) params.subname = staff.subname[multilineVars.currentVoice.index];
-			if (multilineVars.currentVoice.stem)
-				params.stem = multilineVars.currentVoice.stem;
-			if (multilineVars.currentVoice.stafflines)
-				params.stafflines = multilineVars.currentVoice.stafflines;
-			if (multilineVars.currentVoice.staffscale)
-				params.staffscale = multilineVars.currentVoice.staffscale;
-			if (multilineVars.currentVoice.scale)
-				params.scale = multilineVars.currentVoice.scale;
-			if (multilineVars.currentVoice.color)
-				params.color = multilineVars.currentVoice.color;
-			if (multilineVars.currentVoice.style)
-				params.style = multilineVars.currentVoice.style;
-			if (multilineVars.currentVoice.transpose)
-				params.clef.transpose = multilineVars.currentVoice.transpose;
-			params.currentVoice = multilineVars.currentVoice
+			if (staff.name) params.name = staff.name[currentVoice.index];
+			if (staff.subname) params.subname = staff.subname[currentVoice.index];
+			if (currentVoice.stem)
+				params.stem = currentVoice.stem;
+			if (currentVoice.stafflines)
+				params.stafflines = currentVoice.stafflines;
+			if (currentVoice.staffscale)
+				params.staffscale = currentVoice.staffscale;
+			if (currentVoice.scale)
+				params.scale = currentVoice.scale;
+			if (currentVoice.color)
+				params.color = currentVoice.color;
+			if (currentVoice.style)
+				params.style = currentVoice.style;
+			if (currentVoice.transpose)
+				params.clef.transpose = currentVoice.transpose;
+			params.currentVoice = currentVoice
 			const voices = Object.keys(multilineVars.voices)
-			for (let mv = 0; mv < voices.length; mv++) {
-				if (params.currentVoice.staffNum === multilineVars.voices[voices[mv]].staffNum && params.currentVoice.index === multilineVars.voices[voices[mv]].index)
-					params.currentVoiceName = voices[mv]
+			for (const voiceName of voices) {
+				const voice = multilineVars.voices[voiceName] as VoiceInfo;
+				if (currentVoice.staffNum === voice.staffNum && currentVoice.index === voice.index)
+					params.currentVoiceName = voiceName
 			}
 		}
 		if (multilineVars.barNumbers === 0 && isFirstVoice() && multilineVars.currBarNumber !== 1)
@@ -672,7 +714,7 @@ class MusicParser {
 	}
 }
 
-function setIsInTie(multilineVars, overlayLevel, value) {
+function setIsInTie(multilineVars: MultilineVars, overlayLevel: number, value: boolean): void {
 	// If this is single voice music then the voice index isn't set, so we use the first voice.
 	const voiceIndex = multilineVars.currentVoice ? multilineVars.currentVoice.staffNum * 100 + multilineVars.currentVoice.index : 0;
 	if (multilineVars.inTie[overlayLevel] === undefined)
@@ -680,10 +722,10 @@ function setIsInTie(multilineVars, overlayLevel, value) {
 	multilineVars.inTie[overlayLevel][voiceIndex] = value;
 }
 
-function letter_to_chord(line, i) {
+function letter_to_chord(line: string, i: number): ChordToken {
 	if (line[i] === '"')
 	{
-		const chord = tokenizer.getBrackettedSubstring(line, i, 5);
+		const chord: ChordToken = tokenizer.getBrackettedSubstring(line, i, 5);
 		if (!chord[2])
 			warn("Missing the closing quote while parsing the chord symbol", line , i);
 		// If it starts with ^, then the chord appears above.
@@ -730,12 +772,13 @@ function letter_to_chord(line, i) {
 		      const ws = tokenizer.skipWhiteSpace(chord[1]);
 		      chord[1] = chord[1].substring(ws);
 		      chord[2] = null;
+		      // Digits come with a value.
 		      chord[3] = {
-			x: x.value,
-			y: y.value
+			x: x.value as number,
+			y: y.value as number
 		      };	
 		} else {
-			if (multilineVars.freegchord !== true) {
+			if (!multilineVars.freegchord) {
 				chord[1] = chord[1].replace(/([ABCDEFG0-9])b/g, "$1♭");
 				chord[1] = chord[1].replace(/([ABCDEFG0-9])#/g, "$1♯");
 				chord[1] = chord[1].replace(/^([ABCDEFG])([♯♭]?)o([^A-Za-z])/g, "$1$2°$3");
@@ -751,7 +794,7 @@ function letter_to_chord(line, i) {
 	return [0, ""];
 }
 
-function letter_to_grace(line, i) {
+function letter_to_grace(line: string, i: number): [len: number, notes?: ParsedGraceNote[]] {
 	// Grace notes are an array of: startslur, note, endslur, space; where note is accidental, pitch, duration
 	if (line[i] === '{') {
 		// fetch the gracenotes string and consume that into the array
@@ -764,7 +807,7 @@ function letter_to_grace(line, i) {
 			gra[1] += ')';
 		}
 
-		const gracenotes = [];
+		const gracenotes: ParsedGraceNote[] = [];
 		let ii = 0;
 		let inTie = false;
 		while (ii < gra[1].length) {
@@ -776,14 +819,15 @@ function letter_to_grace(line, i) {
 			const note = getCoreNote(gra[1], ii, {}, false);
 			if (note !== null) {
 				// The grace note durations should not be affected by the default length: they should be based on 1/16, so if that isn't the default, then multiply here.
-				note.duration = note.duration / (multilineVars.default_length * 8);
+				note.duration = (note.duration as number) / (multilineVars.default_length * 8);
 				if (acciaccatura)
 					note.acciaccatura = true;
 				if (note.rest) {
 					// don't allow rests inside gracenotes
 					warn("Rests not allowed as grace notes '" + gra[1][ii] + "' while parsing grace note", line, i);
 				} else
-					gracenotes.push(note);
+					// Not a rest, so a note with a pitch.
+					gracenotes.push(note as ParsedGraceNote);
 
 				if (inTie) {
 					note.endTie = true;
@@ -792,7 +836,7 @@ function letter_to_grace(line, i) {
 				if (note.startTie)
 					inTie = true;
 
-				ii  = note.endChar;
+				ii  = note.endChar as number;
 				delete note.endChar;
 
 				if (note.end_beam) {
@@ -804,9 +848,9 @@ function letter_to_grace(line, i) {
 				// We shouldn't get anything but notes or a space here, so report an error
 				if (gra[1][ii] === ' ') {
 					if (gracenotes.length > 0)
-						gracenotes[gracenotes.length-1].endBeam = true;
+						(gracenotes[gracenotes.length-1] as ParsedGraceNote).endBeam = true;
 				} else
-					warn("Unknown character '" + gra[1][ii] + "' while parsing grace note", line, i);
+					warn("Unknown character '" + gra[1].charAt(ii) + "' while parsing grace note", line, i);
 				ii++;
 			}
 		}
@@ -816,7 +860,7 @@ function letter_to_grace(line, i) {
 	return [ 0 ];
 }
 
-function letter_to_overlay(line, i) {
+function letter_to_overlay(line: string, i: number): [len: number, text?: string] {
 	if (line[i] === '&') {
 		const start = i;
 		while (line[i] && line[i] !== ':' && line[i] !== '|')
@@ -826,21 +870,24 @@ function letter_to_overlay(line, i) {
 	return [ 0 ];
 }
 
-function durationOfMeasure(multilineVars) {
+function durationOfMeasure(multilineVars: MultilineVars): number {
 	// TODO-PER: This could be more complicated if one of the unusual measures is used.
 	const meter = multilineVars.origMeter;
-	if (!meter || meter.type !== 'specified')
+	if (meter?.type !== 'specified')
 		return 1;
 	if (!meter.value || meter.value.length === 0)
 		return 1;
-	return parseInt(meter.value[0].num, 10) / parseInt(meter.value[0].den, 10);
+	const first = meter.value[0] as MeterValue;
+	// String(): a meter without a denominator gives NaN.
+	return parseInt(first.num, 10) / parseInt(String(first.den), 10);
 }
 
 
 
 
-function letter_to_accent(line, i) {
-	let macro = multilineVars.macros[line[i]];
+function letter_to_accent(line: string, i: number): AccentToken {
+	// String(): past the end, upstream looks up "undefined".
+	let macro = multilineVars.macros[String(line[i])];
 
 	if (macro !== undefined) {
 		if (macro[0] === '!' || macro[0] === '+')
@@ -874,7 +921,7 @@ function letter_to_accent(line, i) {
 		case '~':return [1, 'irishroll'];
 		case '!':
 		case '+': {
-			const ret = tokenizer.getBrackettedSubstring(line, i, 5);
+			const ret: [number, string, boolean] = tokenizer.getBrackettedSubstring(line, i, 5);
 			// Be sure that the accent is recognizable.
 			if (ret[1].length > 1 && (ret[1][0] === '^' || ret[1][0] ==='_'))
 				ret[1] = ret[1].substring(1);	// TODO-PER: The test files have indicators forcing the ornament to the top or bottom, but that isn't in the standard. We'll just ignore them.
@@ -891,15 +938,15 @@ function letter_to_accent(line, i) {
 				return ret;
 			}
 
-			let ind = accentPseudonyms.findIndex(function (acc) { return ret[1] === acc[0]})
-			if (ind >= 0) {
-				ret[1] = accentPseudonyms[ind][1];
+			const pseudonym = accentPseudonyms.find(function (acc) { return ret[1] === acc[0]})
+			if (pseudonym) {
+				ret[1] = pseudonym[1];
 				return ret;
 			}
 
-			ind = accentDynamicPseudonyms.findIndex(function (acc) { return ret[1] === acc[0]})
-			if (ind >= 0) {
-				ret[1] = accentDynamicPseudonyms[ind][1];
+			const dynamicPseudonym = accentDynamicPseudonyms.find(function (acc) { return ret[1] === acc[0]})
+			if (dynamicPseudonym) {
+				ret[1] = dynamicPseudonym[1];
 				if (multilineVars.dynamicPosition === 'hidden' )
 					ret[1] = '';
 				return ret;
@@ -928,7 +975,7 @@ function letter_to_accent(line, i) {
 	return [0, 0];
 }
 
-function letter_to_spacer(line, i) {
+function letter_to_spacer(line: string, i: number): [len: number] {
 	const start = i;
 	while (tokenizer.isWhiteSpace(line[i]))
 		i++;
@@ -939,7 +986,7 @@ function letter_to_spacer(line, i) {
 // the number of the repeat
 // and the number of characters used up
 // if 0 is returned, then the next element was not a bar line
-function letter_to_bar(line, curr_pos) {
+function letter_to_bar(line: string, curr_pos: number): BarToken {
 	const ret = tokenizer.getBarLine(line, curr_pos);
 	if (ret.len === 0)
 		return [0,""];
@@ -947,6 +994,8 @@ function letter_to_bar(line, curr_pos) {
 		warn(ret.warn, line, curr_pos);
 		return [ret.len,""];
 	}
+	// getBarLine's warning is never empty, so this is a bar line.
+	const token = ret.token as BarType;
 
 	// Now see if this is a repeated ending
 	// A repeated ending is all of the characters 1,2,3,4,5,6,7,8,9,0,-, and comma
@@ -964,19 +1013,19 @@ function letter_to_bar(line, curr_pos) {
 	// It can also be a quoted string. It is unclear whether that construct requires '[', but it seems like it would. otherwise it would be confused with a regular chord.
 	if (line[curr_pos+ret.len] === '"' && line[curr_pos+ret.len-1] === '[') {
 		const ending = tokenizer.getBrackettedSubstring(line, curr_pos+ret.len, 5);
-		return [ret.len+ending[0], ret.token, ending[1]];
+		return [ret.len+ending[0], token, ending[1]];
 	}
 	const retRep = tokenizer.getTokenOf(line.substring(curr_pos+ret.len), "1234567890-,");
 	if (retRep.len === 0 || retRep.token[0] === '-')
-		return [orig_bar_len, ret.token];
+		return [orig_bar_len, token];
 
-	return [ret.len+retRep.len, ret.token, retRep.token];
+	return [ret.len+retRep.len, token, retRep.token];
 }
 
-function letter_to_open_slurs_and_triplets(line, i) {
+function letter_to_open_slurs_and_triplets(line: string, i: number): OpenSlurs {
 	// consume spaces, and look for all the open parens. If there is a number after the open paren,
 	// that is a triplet. Otherwise that is a slur. Collect all the slurs and the first triplet.
-	const ret = {};
+	const ret: OpenSlurs = { consumed: 0 };
 	const start = i;
 	if (line[i] === '.' && line[i+1] === '(') {
 		ret.dottedSlur = true;
@@ -984,12 +1033,13 @@ function letter_to_open_slurs_and_triplets(line, i) {
 	}
 	while (line[i] === '(' || tokenizer.isWhiteSpace(line[i])) {
 		if (line[i] === '(') {
-			if (i+1 < line.length && (line[i+1] >= '2' && line[i+1] <= '9')) {
+			// charAt: the lengths are checked, so these are the characters.
+			if (i+1 < line.length && (line.charAt(i+1) >= '2' && line.charAt(i+1) <= '9')) {
 				if (ret.triplet !== undefined)
 					warn("Can't nest triplets", line, i);
 				else {
-					ret.triplet = line[i+1] - '0';
-					ret.tripletQ = tripletQ[ret.triplet];
+					ret.triplet = Number(line.charAt(i+1));
+					ret.tripletQ = tripletQ[ret.triplet] as number; // the table has 2 to 9
 					ret.num_notes = ret.triplet;
 					if (i+2 < line.length && line[i+2] === ':') {
 						// We are expecting "(p:q:r" or "(p:q" or "(p::r"
@@ -1006,16 +1056,16 @@ function letter_to_open_slurs_and_triplets(line, i) {
 						// (9 notes in the time of n
 						if (i+3 < line.length && line[i+3] === ':') {
 							// The second number, 'q', is not present.
-							if (i+4 < line.length && (line[i+4] >= '1' && line[i+4] <= '9')) {
-								ret.num_notes = line[i+4] - '0';
+							if (i+4 < line.length && (line.charAt(i+4) >= '1' && line.charAt(i+4) <= '9')) {
+								ret.num_notes = Number(line.charAt(i+4));
 								i += 3;
 							} else
 								warn("expected number after the two colons after the triplet to mark the duration", line, i);
-						} else if (i+3 < line.length && (line[i+3] >= '1' && line[i+3] <= '9')) {
-							ret.tripletQ = line[i+3] - '0';
+						} else if (i+3 < line.length && (line.charAt(i+3) >= '1' && line.charAt(i+3) <= '9')) {
+							ret.tripletQ = Number(line.charAt(i+3));
 							if (i+4 < line.length && line[i+4] === ':') {
-								if (i+5 < line.length && (line[i+5] >= '1' && line[i+5] <= '9')) {
-									ret.num_notes = line[i+5] - '0';
+								if (i+5 < line.length && (line.charAt(i+5) >= '1' && line.charAt(i+5) <= '9')) {
+									ret.num_notes = Number(line.charAt(i+5));
 									i += 4;
 								}
 							} else {
@@ -1042,25 +1092,28 @@ function letter_to_open_slurs_and_triplets(line, i) {
 
 
 // TODO-PER: make this a method in el.
-function addEndBeam(el) {
+function addEndBeam<T extends { duration?: number; end_beam?: boolean }>(el: T): T {
 	if (el.duration !== undefined && el.duration < 0.25)
 		el.end_beam = true;
 	return el;
 }
 
-function getCoreNote(line, index, el, canHaveBrokenRhythm) {
+type CoreNoteState = 'startSlur' | 'sharp2' | 'flat2' | 'pitch' | 'octave' | 'duration' | 'Zduration' | 'broken_rhythm' | 'end_slur';
+
+// Every note it returns has `endChar` and `duration`, and either `pitch` and `name` or `rest`.
+function getCoreNote(line: string, index: number, el: CoreNote, canHaveBrokenRhythm: boolean): CoreNote | null {
 	//var el = { startChar: index };
-	const isComplete = function(state) {
+	const isComplete = function(state: CoreNoteState) {
 		return (state === 'octave' || state === 'duration' || state === 'Zduration' || state === 'broken_rhythm' || state === 'end_slur');
 	};
-	let dottedTie;
+	let dottedTie: boolean | undefined;
 	if (line[index] === '.' && line[index+1] === '-') {
 		dottedTie = true;
 		index++;
 	}
-	let state = 'startSlur';
+	let state: CoreNoteState = 'startSlur';
 	let durationSetByPreviousNote = false;
-	while (true) {
+	for (;;) {
 		switch(line[index]) {
 			case '(':
 				if (state === 'startSlur') {
@@ -1105,12 +1158,16 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 			case 'f':
 			case 'g':
 				if (state === 'startSlur' || state === 'sharp2' || state === 'flat2' || state === 'pitch') {
-					el.pitch = pitches[line[index]];
-					el.pitch += 7 * (multilineVars.currentVoice && multilineVars.currentVoice.octave !== undefined ? multilineVars.currentVoice.octave : multilineVars.octave);
-					el.name = line[index];
+					// A note letter, which is in the table.
+					const letter = line[index] as string;
+					el.pitch = pitches[letter] as number;
+					// An octave of null counts as 0.
+					el.pitch += 7 * ((multilineVars.currentVoice && multilineVars.currentVoice.octave !== undefined ? multilineVars.currentVoice.octave : multilineVars.octave) ?? 0);
+					el.name = letter;
 					if (el.accidental)
 						el.name = accMap[el.accidental] + el.name;
-					transpose.note(multilineVars, el);
+					// It has its pitch and name now.
+					transpose.note(multilineVars, el as TransposablePitch);
 					state = 'octave';
 					// At this point we have a valid note. The rest is optional. Set the duration in case we don't get one below
 					if (canHaveBrokenRhythm && multilineVars.next_note_duration !== 0) {
@@ -1120,25 +1177,27 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 					} else
 						el.duration = multilineVars.default_length;
 					// If the clef is percussion, there is probably some translation of the pitch to a particular drum kit item.
-					if ((multilineVars.clef && multilineVars.clef.type === "perc") ||
-						(multilineVars.currentVoice && multilineVars.currentVoice.clef === "perc")) {
-						let key = line[index];
+					if ((multilineVars.clef.type === "perc") ||
+						(multilineVars.currentVoice?.clef === "perc")) {
+						let key = letter;
 						if (el.accidental) {
 							key = accMap[el.accidental] + key;
 						}
-						if (tune.formatting && tune.formatting.midi && tune.formatting.midi.drummap)
-						el.midipitch = tune.formatting.midi.drummap[key];
+						const drummap = tune.formatting.midi?.drummap;
+						if (drummap)
+						el.midipitch = drummap[key];
 					}
 				} else if (isComplete(state)) {el.endChar = index;return el;}
 				else return null;
 				break;
 			case ',':
-				if (state === 'octave') {el.pitch -= 7; el.name += ','; }
+				// In the octave state, the note has its pitch and name.
+				if (state === 'octave') {el.pitch = (el.pitch as number) - 7; el.name = (el.name as string) + ','; }
 				else if (isComplete(state)) {el.endChar = index;return el;}
 				else return null;
 				break;
 			case '\'':
-				if (state === 'octave') {el.pitch += 7; el.name += "'";  }
+				if (state === 'octave') {el.pitch = (el.pitch as number) + 7; el.name = (el.name as string) + "'";  }
 				else if (isComplete(state)) {el.endChar = index;return el;}
 				else return null;
 				break;
@@ -1148,7 +1207,9 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 			case 'z':
 			case 'Z':
 				if (state === 'startSlur') {
-					el.rest = { type: rests[line[index]] };
+					// A rest letter, which is in the table.
+					const rest: NoteRest = { type: rests[line[index] as string] as RestType };
+					el.rest = rest;
 					// There shouldn't be some of the properties that notes have. If some sneak in due to bad syntax in the abc file,
 					// just nix them here.
 					delete el.accidental;
@@ -1157,11 +1218,10 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 					delete el.endSlur;
 					delete el.endTie;
 					delete el.end_beam;
-					delete el.grace_notes;
 					// At this point we have a valid note. The rest is optional. Set the duration in case we don't get one below
-					if (el.rest.type.indexOf('multimeasure') >= 0) {
+					if (rest.type.includes('multimeasure')) {
 						el.duration = tune.getBarLength();
-						el.rest.text = 1;
+						rest.text = 1;
 						state = 'Zduration';
 					} else {
 						if (canHaveBrokenRhythm && multilineVars.next_note_duration !== 0) {
@@ -1189,7 +1249,8 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 				if (state === 'octave' || state === 'duration') {
 					const fraction = tokenizer.getFraction(line, index);
 					//if (!durationSetByPreviousNote)
-					el.duration = el.duration * fraction.value;
+					// A note or rest has its duration.
+					el.duration = (el.duration as number) * fraction.value;
 					// TODO-PER: We can test the returned duration here and give a warning if it isn't the one expected.
 					el.endChar = fraction.index;
 					while (fraction.index < line.length && (tokenizer.isWhiteSpace(line[fraction.index]) || line[fraction.index] === '-')) {
@@ -1208,7 +1269,8 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 				} else if (state === 'Zduration') {
 					const num = tokenizer.getNumber(line, index);
 					el.duration = num.num * tune.getBarLength();
-					el.rest.text = num.num;
+					// Only a multi-measure rest gets here.
+					(el.rest as NoteRest).text = num.num;
 					el.endChar = num.index;
 					return el;
 				} else return null;
@@ -1265,10 +1327,10 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 			case '<':
 				if (isComplete(state)) {
 					if (canHaveBrokenRhythm) {
-						const br2 = getBrokenRhythm(line, index);
+						const br2 = getBrokenRhythm(line, index) as BrokenRhythm;
 						index += br2[0] - 1;	// index gets incremented below, so we'll let that happen
 						multilineVars.next_note_duration = br2[2];
-						el.duration = br2[1]*el.duration;
+						el.duration = br2[1]*(el.duration as number);
 						state = 'end_slur';
 					} else {
 						el.endChar = index;
@@ -1292,7 +1354,8 @@ function getCoreNote(line, index, el, canHaveBrokenRhythm) {
 	}
 }
 
-function getBrokenRhythm(line, index) {
+// Null for any other character than `<` and `>`, where it is called.
+function getBrokenRhythm(line: string, index: number): BrokenRhythm | null {
 	switch (line[index]) {
 		case '>':
 			if (index < line.length - 2 && line[index + 1] === '>' && line[index + 2] === '>')	// triple >>>
@@ -1312,7 +1375,7 @@ function getBrokenRhythm(line, index) {
 	return null;
 }
 
-function isFirstVoice() {
+function isFirstVoice(): boolean {
 	return multilineVars.currentVoice === undefined || (multilineVars.currentVoice.staffNum ===  0 && multilineVars.currentVoice.index ===  0);
 }
 
