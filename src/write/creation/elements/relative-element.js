@@ -1,5 +1,44 @@
 //    abc_relative_element.js: Definition of the RelativeElement class.
 
+// A RelativeElement is one thing that is drawn for an AbsoluteElement: a glyph, a
+// line, or some text. Its x position is relative to the absolute element, and its
+// y position is a pitch. See absolute-element for how they are placed.
+//
+// The parameters are:
+//   c: what to draw: the name of a glyph, text, a number, or rich text for a part.
+//      null for lines and stems.
+//   dx: the x position, relative to the absolute element.
+//   w: the minimum width taken up by this element (can include gratuitous space).
+//   pitch: the y position, by pitch. Undefined for text that is placed above or
+//      below the staff after the line is laid out.
+//   opt: the options, all optional. Leaving one out, or passing 0 or "", uses its default:
+//     type: what the element is, which decides how it is drawn: "symbol" (the
+//        default), "debug", "lyric", "chord", "text", "part", "decoration",
+//        "barNumber", "multimeasure-text", "stem", "bar", "none", "ledger" or
+//        "tabNumber".
+//     scalex, scaley: the scale of the glyph. Default 1.
+//     pitch2: the other end of a line, such as a stem or bar.
+//     linewidth: the width of a line.
+//     klass: an extra class.
+//     chordPos: the position of the note in its chord.
+//     anchor: how text is aligned. Default "middle".
+//     thickness: the height of the element, centered on the pitch.
+//     stemHeight: the length of a stem, added to the top, or the bottom when negative.
+//     top, bottom: the vertical extent, if not the pitch.
+//     dim: the font and attributes of text.
+//     position: where text goes: "above", "below", "left", "right", or
+//        "relative" for a chord with an explicit offset.
+//     voiceNumber: the voice of a lyric.
+//     height: the height of text, in pitches. Default 4.
+//     name: the name of the element. Default c, or else the type.
+//     realWidth: the width of text, if not w.
+//
+// Text that goes above or below the staff sets one of chordHeightAbove,
+// chordHeightBelow, lyricHeightAbove, lyricHeightBelow or partHeightAbove to its
+// height. The absolute element uses them to make room for it.
+// Others add to it: parent is the absolute element it was added to. A note head
+// gets a stemDir and highestVert, and drawing sets graphelem to what was drawn.
+
 class RelativeElement {
 	constructor(c, dx, w, pitch, opt) {
 		opt = opt || {};
