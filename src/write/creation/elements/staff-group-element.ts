@@ -47,6 +47,16 @@ export interface StaffGroupStaff {
 	bottomLine?: number;
 	/** A tablature staff. */
 	isTabStaff?: boolean;
+	/** The pitch between two lines; set by the tablature, and 2 without it. */
+	linePitch?: number;
+	/** The tablature staffs of a staff; set by the tablature. */
+	hasTab?: StaffGroupStaff[];
+	/** The staff that a tablature staff is for; set by the tablature. */
+	hasStaff?: StaffGroupStaff;
+	/** The top and bottom before the room for the text above and below was added, and where that text goes; kept for the debug boxes. */
+	originalTop?: number;
+	originalBottom?: number;
+	positionY?: Partial<Record<keyof SpecialY, number>>;
 }
 
 class StaffGroupElement {

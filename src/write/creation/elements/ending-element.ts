@@ -16,7 +16,7 @@ class EndingElem {
 	declare anchor2: RelativeElement | null;
 	declare endingHeightAbove: number;
 	declare pitch: number | undefined;
-	declare elemset?: SVGElement[];
+	declare elemset?: Array<SVGElement | null | undefined>;
 
 	constructor(text: string, anchor1: RelativeElement | null, anchor2: RelativeElement | null) {
 		this.type = "EndingElem";

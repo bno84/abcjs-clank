@@ -4,21 +4,30 @@
 import sprintf from './sprintf.ts';
 import spacing from '../helpers/spacing.ts';
 import renderText from './text.ts';
+import type BraceElem from '../creation/elements/brace-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function drawBrace(renderer, params, selectables) {
+/** Seven numbers: the offsets of the points of a curve. */
+type CurveOffsets = [number, number, number, number, number, number, number];
+
+function drawBrace(renderer: DrawRenderer, params: BraceElem, selectables: Selectables): SVGElement | null | undefined {
 	// The absoluteY number is the spot where the note on the first ledger line is drawn (i.e. middle C if treble clef)
 	// The STEP offset here moves it to the top and bottom lines
-	const startY = params.startVoice.staff.absoluteY - spacing.STEP * 10;
+	const startY = (params.startVoice.staff.absoluteY as number) - spacing.STEP * 10;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream, which guards against a missing staff
 	if (params.endVoice && params.endVoice.staff)
-		params.endY = params.endVoice.staff.absoluteY - spacing.STEP * 2;
+		params.endY = (params.endVoice.staff.absoluteY as number) - spacing.STEP * 2;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream, which guards against a missing staff
 	else if (params.lastContinuedVoice && params.lastContinuedVoice.staff)
-		params.endY = params.lastContinuedVoice.staff.absoluteY - spacing.STEP * 2;
+		params.endY = (params.lastContinuedVoice.staff.absoluteY as number) - spacing.STEP * 2;
 	else
-		params.endY = params.startVoice.staff.absoluteY - spacing.STEP * 2;
-	return draw(renderer, params.x, startY, params.endY, params.type, params.header, selectables);
+		params.endY = (params.startVoice.staff.absoluteY as number) - spacing.STEP * 2;
+	// The layout sets the x.
+	return draw(renderer, params.x as number, startY, params.endY, params.type, params.header, selectables);
 }
 
-function straightPath(renderer, xLeft, yTop, yBottom, type) {
+function straightPath(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
 	xLeft += spacing.STEP;
 	const xLineWidth = spacing.STEP * 0.75;
 	const yOverlap = spacing.STEP * 0.75;
@@ -51,7 +60,7 @@ function straightPath(renderer, xLeft, yTop, yBottom, type) {
 	return renderer.paper.path({ path: pathString, stroke: renderer.foregroundColor, fill: renderer.foregroundColor, 'class': renderer.controller.classes.generate(type), "data-name": type });
 }
 
-function curvyPath(renderer, xLeft, yTop, yBottom, type) {
+function curvyPath(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
 	const yHeight = yBottom - yTop;
 
 	let pathString = curve(xLeft,
@@ -67,7 +76,7 @@ function curvyPath(renderer, xLeft, yTop, yBottom, type) {
 	return renderer.paper.path({ path: pathString, stroke: renderer.foregroundColor, fill: renderer.foregroundColor, 'class': renderer.controller.classes.generate(type), "data-name": type });
 }
 
-function curve(xLeft, yTop, xCurve, yCurve) {
+function curve(xLeft: number, yTop: number, xCurve: CurveOffsets, yCurve: CurveOffsets): string {
 	return sprintf("M %f %f C %f %f %f %f %f %f C %f %f %f %f %f %f z",
 		xLeft + xCurve[0], yTop + yCurve[0],
 		xLeft + xCurve[1], yTop + yCurve[1],
@@ -78,8 +87,8 @@ function curve(xLeft, yTop, xCurve, yCurve) {
 		xLeft + xCurve[6], yTop + yCurve[6]);
 }
 
-function draw(renderer, xLeft, yTop, yBottom, type, header, selectables) {//Tony
-	let ret;
+function draw(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: 'brace' | 'bracket', header: string | undefined, selectables: Selectables): SVGElement | null | undefined {//Tony
+	let ret: SVGElement | null | undefined;
 	if (header) {
 		renderer.paper.openGroup({ klass: renderer.controller.classes.generate("staff-extra voice-name"), "data-name": type });
 		let position = yTop + (yBottom - yTop) / 2;
@@ -97,7 +106,7 @@ function draw(renderer, xLeft, yTop, yBottom, type, header, selectables) {//Tony
 	}
 	if (type === "brace")
 		ret = curvyPath(renderer, xLeft, yTop, yBottom, type);
-	else if (type === "bracket")
+	else
 		ret = straightPath(renderer, xLeft, yTop, yBottom, type);
 	if (header) {
 		ret = renderer.paper.closeGroup();
@@ -106,5 +115,4 @@ function draw(renderer, xLeft, yTop, yBottom, type, header, selectables) {//Tony
 
 	return ret;
 }
-
 export default drawBrace;

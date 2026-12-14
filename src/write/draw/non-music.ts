@@ -4,10 +4,36 @@
 
 import drawSeparator from './separator.ts';
 import renderText from './text.ts';
+import type { Font, FontName } from '../../data/model.ts';
+import type { TextBlockRow, TextPhrase } from '../creation/add-text-if.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function nonMusic(renderer, obj, selectables) {
+/** The fields of the kinds of row, each of which a row may or may not have. */
+interface RowFields {
+	absmove?: number | undefined;
+	move?: number | undefined;
+	text?: string | undefined;
+	phrases?: TextPhrase[] | undefined;
+	left?: number | undefined;
+	'dominant-baseline'?: string | undefined;
+	font?: FontName | Font | undefined;
+	klass?: string | undefined;
+	name?: string | undefined;
+	anchor?: string | undefined;
+	absElemType?: string | undefined;
+	startChar?: number | undefined;
+	endChar?: number | undefined;
+	separator?: number | undefined;
+	startGroup?: string | undefined;
+	endGroup?: string | undefined;
+}
+
+function nonMusic(renderer: DrawRenderer, obj: { rows: TextBlockRow[] }, selectables?: Selectables): void {
+	// Only a row with an absElemType needs the selectables, and the callers that pass none have no such rows.
+	const selectable = selectables as Selectables;
 	for (let i = 0; i < obj.rows.length; i++) {
-		const row = obj.rows[i];
+		const row: RowFields = obj.rows[i] as TextBlockRow;
 		if (row.absmove) {
 			renderer.absolutemoveY(row.absmove);
 		} else if (row.move) {
@@ -26,7 +52,7 @@ function nonMusic(renderer, obj, selectables) {
 				anchor: row.anchor
 			});
 			if (row.absElemType) {
-				selectables.wrapSvgEl({
+				selectable.wrapSvgEl({
 					el_type: row.absElemType,
 					name: row.name,
 					startChar: row.startChar,
@@ -42,7 +68,7 @@ function nonMusic(renderer, obj, selectables) {
 			// TODO-PER: also create a history element with the title "row.endGroup"
 			const g = renderer.paper.closeGroup();
 			if (row.absElemType)
-				selectables.wrapSvgEl({
+				selectable.wrapSvgEl({
 					el_type: row.absElemType,
 					name: row.name,
 					startChar: row.startChar,

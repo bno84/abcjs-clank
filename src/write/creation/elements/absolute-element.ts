@@ -128,6 +128,13 @@ class AbsoluteElement {
 	declare beam?: BeamElem;
 	/** A note whose tie starts here. */
 	declare startTie?: boolean;
+	/** The element that this was cloned from, for tablature; it gets the classes of the drawn element. */
+	declare cloned?: AbsoluteElement;
+	/** The classes that replace the drawn ones, for tablature. */
+	declare overrideClasses?: string;
+	/** For a tempo: the range in the ABC, which selecting it needs. */
+	declare startChar?: number | undefined;
+	declare endChar?: number | undefined;
 	/** The SVG elements drawn for it; set when drawn, unless invisible. */
 	declare elemset?: Array<SVGElement | null>;
 	/** The centers of the note heads, in pixels; set when drawn. */

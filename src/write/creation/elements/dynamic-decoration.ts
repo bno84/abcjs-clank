@@ -16,7 +16,7 @@ class DynamicDecoration {
 	declare volumeHeightAbove?: number;
 	declare volumeHeightBelow?: number;
 	declare pitch: number | undefined;
-	declare elemset?: SVGElement[];
+	declare elemset?: Array<SVGElement | null | undefined>;
 
 	constructor(anchor: AbsoluteElement, dec: string, position: string | undefined) {
 		this.type = "DynamicDecoration";

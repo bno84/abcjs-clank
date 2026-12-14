@@ -104,6 +104,8 @@ class RelativeElement {
 	declare name: string | number | RichTextPart[];
 	declare realWidth: number;
 	declare centerVertically: boolean;
+	/** A grace note, for a tablature number. */
+	declare isGrace?: boolean;
 	declare chordHeightAbove?: number;
 	declare chordHeightBelow?: number;
 	declare lyricHeightAbove?: number;
@@ -116,7 +118,7 @@ class RelativeElement {
 	declare parent?: AbsoluteElement;
 	declare stemDir?: StemDirection | null;
 	declare highestVert?: number | undefined;
-	declare graphelem?: SVGElement | null;
+	declare graphelem?: SVGElement | null | undefined;
 
 	constructor(c: RelativeContent, dx: number, w: number, pitch: number | undefined, opt?: RelativeElementOptions) {
 		opt = opt || {};

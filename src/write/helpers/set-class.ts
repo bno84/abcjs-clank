@@ -2,7 +2,7 @@
  * Adds the class `addClass` to each element and removes `removeClass`. Sets the
  * attribute that the element names in `highlight`, or else `fill`, to `color`.
  */
-function setClass(elemset: ArrayLike<Element> | null | undefined, addClass: string, removeClass: string | RegExp, color: string | null): void {
+function setClass(elemset: ArrayLike<Element | null | undefined> | null | undefined, addClass: string, removeClass: string | RegExp, color: string | null): void {
 	if (!elemset)
 		return;
 	for (let i = 0; i < elemset.length; i++) {

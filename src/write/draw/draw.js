@@ -1,6 +1,6 @@
 import drawStaffGroup from './staff-group.js';
 import setPaperSize from './set-paper-size.ts';
-import nonMusic from './non-music.js';
+import nonMusic from './non-music.ts';
 import spacing from '../helpers/spacing.ts';
 import Selectables from './selectables.ts';
 import drawChordGrid from './chord-grid.js';

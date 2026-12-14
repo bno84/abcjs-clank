@@ -10,6 +10,12 @@ class BraceElem {
 	/** The name of the staffs, when only the first one has one. */
 	declare header?: string;
 	declare lastContinuedVoice?: VoiceElement;
+	/** The left edge, set by the layout, and the top and bottom, set when drawn. */
+	declare x?: number;
+	declare startY?: number;
+	declare endY?: number;
+	/** What was drawn for it; set when drawn. */
+	declare elemset?: SVGElement | null | undefined;
 
 	constructor(voice: VoiceElement, type: 'brace' | 'bracket') {
 		this.startVoice = voice;

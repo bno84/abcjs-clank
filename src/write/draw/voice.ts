@@ -6,9 +6,16 @@ import drawEnding from './ending.ts';
 import drawTie from './tie.ts';
 import drawBeam from './beam.ts';
 import renderText from './text.ts';
-import drawAbsolute from './absolute.js';
+import drawAbsolute from './absolute.ts';
+import type AbsoluteElement from '../creation/elements/absolute-element.ts';
+import type VoiceElement from '../creation/elements/voice-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
+import type { StaffPos } from './selectables.ts';
 
-function drawVoice(renderer, params, bartop, selectables, staffPos) {
+function drawVoice(renderer: DrawRenderer, params: VoiceElement, bartop: number, selectables: Selectables, staffPos: StaffPos): void {
+	// The layout sets the width and the start.
+	const startx = params.startx as number;
 	const width = params.w - 1;
 	renderer.staffbottom = params.staff.bottom;
 	const saveColor = renderer.foregroundColor
@@ -16,19 +23,17 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 		renderer.foregroundColor = params.color
 
 	if (params.header) { // print voice name
-		const textEl = renderText(renderer, { x: renderer.padding.left, y: renderer.calcY(params.headerPosition), text: params.header, type: 'voicefont', klass: 'staff-extra voice-name', anchor: 'start', centerVertically: true, name: "voice-name" }, true);
+		const textEl = renderText(renderer, { x: renderer.padding.left, y: renderer.calcY(params.headerPosition as number), text: params.header, type: 'voicefont', klass: 'staff-extra voice-name', anchor: 'start', centerVertically: true, name: "voice-name" }, true);
 		selectables.wrapSvgEl({ el_type: "voiceName", startChar: -1, endChar: -1, text: params.header }, textEl);
 	}
 
-	let i;
-	let child;
 	let foundNote = false;
-	for (i = 0; i < params.children.length; i++) {
-		child = params.children[i];
+	for (const [i, child] of params.children.entries()) {
 		if (child.type === 'note' || child.type === 'rest')
 			foundNote = true;
 		let justInitializedMeasureNumber = false;
-		if (child.type !== 'staff-extra' && !renderer.controller.classes.isInMeasure()) {
+		// The staff-extra types are "staff-extra clef" and so on, never "staff-extra" itself, so this is true for every child (see UPSTREAM-BUGS.md).
+		if ((child.type as string) !== 'staff-extra' && !renderer.controller.classes.isInMeasure()) {
 			renderer.controller.classes.startMeasure();
 			justInitializedMeasureNumber = true;
 		}
@@ -36,7 +41,7 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 			child.invisible = false;
 			if (child.type == 'bar') {
 				if (child.abcelem.lastBar) {
-					bartop = params.topLine;
+					bartop = params.topLine as number;
 				}
 			}
 		}
@@ -51,17 +56,15 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 
 	renderer.controller.classes.startMeasure();
 
-	for (i = 0; i < params.beams.length; i++) {
-		const beam = params.beams[i];
+	for (const beam of params.beams) {
 		if (beam === 'bar') {
 			renderer.controller.classes.incrMeasure();
 		} else
-			drawBeam(renderer, beam, selectables); // beams must be drawn first for proper printing of triplets, slurs and ties.
+			drawBeam(renderer, beam); // beams must be drawn first for proper printing of triplets, slurs and ties.
 	}
 
 	renderer.controller.classes.startMeasure();
-	for (i = 0; i < params.otherchildren.length; i++) {
-		child = params.otherchildren[i];
+	for (const child of params.otherchildren) {
 		if (child === 'bar') {
 			renderer.controller.classes.incrMeasure();
 		} else {
@@ -79,14 +82,15 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 					drawTriplet(renderer, child, selectables);
 					break;
 				case "EndingElem":
-					child.elemset = drawEnding(renderer, child, params.startx + 10, width, selectables);
+					child.elemset = drawEnding(renderer, child, startx + 10, width, selectables);
 					break;
 				case "TieElem":
-					child.elemset = drawTie(renderer, child, params.startx + 10, width, selectables);
+					child.elemset = drawTie(renderer, child, startx + 10, width, selectables);
 					break;
 				default:
+					// No other kind of element is added, so this is not reached. The call does not match drawAbsolute's arguments, hence the cast.
 					console.log(child);
-					drawAbsolute(renderer, child, params.startx + 10, width, selectables, staffPos);
+					(drawAbsolute as (...args: unknown[]) => void)(renderer, child, startx + 10, width, selectables, staffPos)
 			}
 		}
 	}
@@ -94,9 +98,10 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 
 }
 
-function isNonSpacerRest(elem) {
+function isNonSpacerRest(elem: AbsoluteElement): boolean {
 	if (elem.type !== 'rest')
 		return false;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream; an element always has an abcelem
 	if (elem.abcelem && elem.abcelem.rest && elem.abcelem.rest.type !== 'spacer')
 		return true;
 	return false;

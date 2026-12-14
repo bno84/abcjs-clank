@@ -1,6 +1,5 @@
 import highlight from '../interactive/highlight.js';
 import unhighlight from '../interactive/unhighlight.js';
-import type { EngravedItem } from '../creation/elements/absolute-element.ts';
 import type Svg from '../svg.ts';
 import type { SvgAttributes } from '../svg.ts';
 
@@ -26,8 +25,11 @@ import type { SvgAttributes } from '../svg.ts';
 //     an ending or a title, by making an absolute element for it.
 //   getElements(): the list, for the interactive code.
 
-/** What `wrapSvgEl` makes the absolute element's item of. */
-export interface SelectableItem extends EngravedItem {
+/** What `wrapSvgEl` makes the absolute element's item of; an absolute element's item has the first three. */
+export interface SelectableItem {
+	el_type?: string | undefined;
+	startChar?: number | undefined;
+	endChar?: number | undefined;
 	name?: string | undefined;
 	text?: string | undefined;
 	decoration?: string | undefined;

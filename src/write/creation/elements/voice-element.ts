@@ -37,6 +37,7 @@ import type GlissandoElem from './glissando-element.ts';
 import type { StaffGroupStaff } from './staff-group-element.ts';
 import type TieElem from './tie-element.ts';
 import type TripletElem from './triplet-element.ts';
+import type { TextSize } from '../../svg.ts';
 
 /** The elements of a voice that span notes, drawn after the notes and beams. */
 export type VoiceOtherChild = TieElem | TripletElem | CrescendoElem | DynamicDecoration | GlissandoElem | EndingElem;
@@ -72,8 +73,12 @@ class VoiceElement {
 	declare barto?: boolean;
 	declare isPercussion?: boolean;
 	declare color?: string;
+	/** The name of the tablature, written under the staff; set by the tablature. */
+	declare tabNameInfos?: { textSize: TextSize; name: string };
 	// Set by the layout.
 	declare startx?: number;
+	/** The y of the top line of the staff that the bar lines of a tablature staff go up to; set when drawn. */
+	declare topLine?: number;
 
 	constructor(voicenumber: number, voicetotal: number) {
 		this.children = [];

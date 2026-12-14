@@ -1,10 +1,10 @@
 import spacing from '../helpers/spacing.ts';
-import drawBrace from './brace.js';
-import drawVoice from './voice.js';
+import drawBrace from './brace.ts';
+import drawVoice from './voice.ts';
 import printStaff from './staff.ts';
 import printDebugBox from './debug-box.ts';
 import printStem from './print-stem.ts';
-import nonMusic from './non-music.js';
+import nonMusic from './non-music.ts';
 
 function drawStaffGroup(renderer, params, selectables, lineNumber) {
 	// We enter this method with renderer.y pointing to the topmost coordinate that we're allowed to draw.
