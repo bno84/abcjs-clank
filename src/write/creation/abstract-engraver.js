@@ -5,7 +5,7 @@ import BeamElem from './elements/beam-element.ts';
 import BraceElem from './elements/brace-element.ts';
 import createClef from './create-clef.ts';
 import createKeySignature from './create-key-signature.ts';
-import createNoteHead from './create-note-head.js';
+import createNoteHead from './create-note-head.ts';
 import createTimeSignature from './create-time-signature.ts';
 import Decoration from './decoration.js';
 import EndingElem from './elements/ending-element.ts';

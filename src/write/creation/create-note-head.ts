@@ -1,12 +1,48 @@
+import type { NotePitch } from '../../data/model.ts';
+import type AbsoluteElement from './elements/absolute-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
+import type { StemDirection } from './elements/relative-element.ts';
+
+/** What a note head reads from a pitch: a rest has a position only. */
+export type NoteHeadPitch = Pick<NotePitch, 'verticalPos'> & Partial<NotePitch>;
+
+/**
+ * The accidentals of a chord. Each slot holds the pitch of the last head
+ * that has an accidental in that slot, and where the slot is drawn.
+ */
+export type AccidentalSlots = Array<[pitch: number, x: number]>;
+
+export interface NoteHeadOptions {
+	dir?: StemDirection | null | undefined;
+	headx?: number | undefined;
+	extrax?: number | undefined;
+	/** The name of the flag glyph, for the head that has the flag. */
+	flag?: string | null | undefined;
+	/** The number of dots. */
+	dot?: number | undefined;
+	dotshiftx?: number | undefined;
+	scale?: number | undefined;
+	accidentalSlot?: AccidentalSlots | undefined;
+	shouldExtendStem?: boolean | undefined;
+	printAccidentals?: boolean | undefined;
+	chordPos?: number | null | undefined;
+}
+
+export interface NoteHead {
+	/** Not set when the glyph is missing, or for the head of a rest that has none. */
+	notehead: RelativeElement | undefined;
+	accidentalshiftx: number;
+	dotshiftx: number;
+	extraLeft: number;
+}
 
 /**
  * Creates a note head, with its flag, dots and accidental, and adds the parts
  * other than the head to the absolute element. The head is not added; the
  * caller places it, using the shifts that are returned.
  */
-function createNoteHead(abselem, c, pitchelem, options) {
+function createNoteHead(abselem: AbsoluteElement, c: string | undefined, pitchelem: NoteHeadPitch, options?: NoteHeadOptions): NoteHead {
 	if (!options) options = {};
 	const dir = (options.dir !== undefined) ? options.dir : null;
 	const headx = (options.headx !== undefined) ? options.headx : 0;
@@ -22,7 +58,7 @@ function createNoteHead(abselem, c, pitchelem, options) {
 
 	// TODO scale the dot as well
 	const pitch = pitchelem.verticalPos;
-	let notehead;
+	let notehead: RelativeElement | undefined;
 	let accidentalshiftx = 0;
 	let newDotShiftX = 0;
 	let extraLeft = 0;
@@ -62,7 +98,7 @@ function createNoteHead(abselem, c, pitchelem, options) {
 		notehead.highestVert = pitchelem.highestVert;
 
 	if (printAccidentals && pitchelem.accidental) {
-		let symb;
+		let symb: string;
 		switch (pitchelem.accidental) {
 			case "quartersharp":
 				symb = "accidentals.halfsharp";
@@ -88,15 +124,15 @@ function createNoteHead(abselem, c, pitchelem, options) {
 		// if a note is at least a sixth away, it can share a slot with another accidental
 		let accSlotFound = false;
 		let accPlace = extrax;
-		for (let j = 0; j < accidentalSlot.length; j++) {
-			if (pitch - accidentalSlot[j][0] >= 6) {
-				accidentalSlot[j][0] = pitch;
-				accPlace = accidentalSlot[j][1];
+		for (const slot of accidentalSlot) {
+			if (pitch - slot[0] >= 6) {
+				slot[0] = pitch;
+				accPlace = slot[1];
 				accSlotFound = true;
 				break;
 			}
 		}
-		if (accSlotFound === false) {
+		if (!accSlotFound) {
 			accPlace -= (glyphs.getSymbolWidth(symb) * scale + 2);
 			accidentalSlot.push([pitch, accPlace]);
 			accidentalshiftx = (glyphs.getSymbolWidth(symb) * scale + 2);

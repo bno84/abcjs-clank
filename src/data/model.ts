@@ -177,6 +177,10 @@ export interface NotePitch {
 	style?: NoteHeadType;
 	/** The MIDI pitch of a percussion note (`%%percmap`). */
 	midipitch?: number;
+	/** Set by the engraver: a head of a chord that is drawn beside the stem, because it is next to the one before it. */
+	printer_shift?: 'same' | 'different';
+	/** Set by the engraver: the highest pitch that slurs and ties of this head clear. */
+	highestVert?: number;
 }
 
 export interface GraceNote extends NotePitch {

@@ -20,7 +20,7 @@
 //     pitch2: the other end of a line, such as a stem or bar.
 //     linewidth: the width of a line.
 //     klass: an extra class.
-//     chordPos: the position of the note in its chord.
+//     chordPos: the position of the note in its chord, counted from 1; null for a note alone.
 //     anchor: how text is aligned. Default "middle".
 //     thickness: the height of the element, centered on the pitch.
 //     stemHeight: the length of a stem, added to the top, or the bottom when negative.
@@ -61,7 +61,7 @@ export interface RelativeElementOptions {
 	pitch2?: number | undefined;
 	linewidth?: number | undefined;
 	klass?: string | undefined;
-	chordPos?: string | undefined;
+	chordPos?: number | null | undefined;
 	anchor?: string | undefined;
 	thickness?: number | undefined;
 	stemHeight?: number | undefined;
@@ -74,6 +74,9 @@ export interface RelativeElementOptions {
 	name?: string | undefined;
 	realWidth?: number | undefined;
 }
+
+/** Which way a stem points. */
+export type StemDirection = 'up' | 'down';
 
 /** A relative element after it is added to an absolute element. */
 export type PlacedRelativeElement = RelativeElement & { parent: AbsoluteElement };
@@ -90,7 +93,7 @@ class RelativeElement {
 	declare pitch2: number | undefined;
 	declare linewidth: number | undefined;
 	declare klass: string | undefined;
-	declare chordPos: string | undefined;
+	declare chordPos: number | null | undefined;
 	declare anchor: string;
 	declare top: number | undefined;
 	declare bottom: number | undefined;
@@ -111,8 +114,8 @@ class RelativeElement {
 
 	// Set by others, as described above.
 	declare parent?: AbsoluteElement;
-	declare stemDir?: 'up' | 'down';
-	declare highestVert?: number;
+	declare stemDir?: StemDirection | null;
+	declare highestVert?: number | undefined;
 	declare graphelem?: SVGElement | null;
 
 	constructor(c: RelativeContent, dx: number, w: number, pitch: number | undefined, opt?: RelativeElementOptions) {
