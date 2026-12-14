@@ -1,8 +1,20 @@
+import type { FontName, HeaderFooter, MetaText, MetaTextValue } from '../../../data/model.ts';
+import type GetTextSize from '../../helpers/get-text-size.ts';
 import addTextIf from '../add-text-if.ts';
-import richText from './rich-text.js';
+import type { TextBlockRow } from '../add-text-if.ts';
+import richText from './rich-text.ts';
 
+/** The renderer's spacing, as far as the text below the music is concerned. */
+export interface BottomTextSpacing {
+	words: number;
+	info: number;
+}
+
+/** The rows of the text below the music: the words, notes, history and so on, and the footer. */
 class BottomText {
-	constructor(metaText, width, isPrint, paddingLeft, spacing, shouldAddClasses, getTextSize) {
+	declare rows: TextBlockRow[];
+
+	constructor(metaText: MetaText, width: number, isPrint: boolean, paddingLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize) {
 		this.rows = [];
 		if (metaText.unalignedWords && metaText.unalignedWords.length > 0)
 			this.unalignedWords(metaText.unalignedWords, paddingLeft, spacing, shouldAddClasses, getTextSize);
@@ -11,7 +23,7 @@ class BottomText {
 			this.footer(metaText.footer, width, paddingLeft, getTextSize);
 	}
 
-	unalignedWords(unalignedWords, marginLeft, spacing, shouldAddClasses, getTextSize) {
+	unalignedWords(unalignedWords: NonNullable<MetaText['unalignedWords']>, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
 		const klass = shouldAddClasses ? 'abcjs-unaligned-words' : ''
 		const defFont = 'wordsfont';
 		const space = getTextSize.calc("i", defFont, klass);
@@ -22,7 +34,7 @@ class BottomText {
 		this.rows.push({ move: space.height });
 	}
 
-	extraText(metaText, marginLeft, spacing, shouldAddClasses, getTextSize) {
+	extraText(metaText: MetaText, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
 		addSingleLine(this.rows, "Book: ", metaText.book, marginLeft, 'abcjs-book', shouldAddClasses, getTextSize)
 		addSingleLine(this.rows, "Source: ", metaText.source, marginLeft, 'abcjs-source', shouldAddClasses, getTextSize)
 		addSingleLine(this.rows, "Discography: ", metaText.discography, marginLeft, 'abcjs-discography', shouldAddClasses, getTextSize)
@@ -39,7 +51,7 @@ class BottomText {
 
 	}
 
-	footer(footer, width, paddingLeft, getTextSize) {
+	footer(footer: HeaderFooter, width: number, paddingLeft: number, getTextSize: GetTextSize): void {
 		const klass = 'header meta-bottom';
 		const font = "footerfont";
 		this.rows.push({ startGroup: "footer", klass: klass });
@@ -50,13 +62,15 @@ class BottomText {
 	}
 }
 
-function addSingleLine(rows, preface, text, marginLeft, klass, shouldAddClasses, getTextSize) {
+function addSingleLine(rows: TextBlockRow[], preface: string, text: MetaTextValue | undefined, marginLeft: number, klass: string, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
 	if (text) {
 		if (preface) {
 			if (typeof text === 'string')
 				text = preface + text
-			else
-				text = [{text: preface}].concat(text)
+			else {
+				const prefaceRuns: Exclude<MetaTextValue, string> = [{text: preface}]
+				text = prefaceRuns.concat(text)
+			}
 		}
 		klass = shouldAddClasses ? 'abcjs-extra-text '+klass : ''
 		richText(rows, text, 'historyfont', klass, "description", marginLeft, {absElemType: "extraText", anchor: 'start'}, getTextSize)
@@ -64,7 +78,7 @@ function addSingleLine(rows, preface, text, marginLeft, klass, shouldAddClasses,
 
 }
 
-function addMultiLine(rows, preface, content, marginLeft, defFont, absElemType, groupName, klass, name, spacing, shouldAddClasses, getTextSize) {
+function addMultiLine(rows: TextBlockRow[], preface: string, content: MetaTextValue | undefined, marginLeft: number, defFont: FontName, absElemType: string, groupName: string, klass: string, name: string, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
 	if (content) {
 		klass = shouldAddClasses ? 'abcjs-extra-text '+klass : ''
 		const size = getTextSize.calc("A", defFont, klass);
@@ -81,10 +95,10 @@ function addMultiLine(rows, preface, content, marginLeft, defFont, absElemType, 
 				rows.push({move: size.height*3/4})
 			}
 
-			for (let j = 0; j < content.length; j++) {
-				richText(rows, content[j], defFont, '', name, marginLeft, {anchor: 'start'}, getTextSize)
+			for (const [j, line] of content.entries()) {
+				richText(rows, line, defFont, '', name, marginLeft, {anchor: 'start'}, getTextSize)
 				// TODO-PER: Hack! the string and rich lines should have used up the same amount of space without this.
-				if (j < content.length-1 && typeof content[j] === 'string' && typeof content[j+1] !== 'string')
+				if (j < content.length-1 && typeof line === 'string' && typeof content[j+1] !== 'string')
 					rows.push({move: size.height*3/4})
 			}
 			rows.push({ endGroup: groupName, absElemType: absElemType, startChar: -1, endChar: -1, name: name });

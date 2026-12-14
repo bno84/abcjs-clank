@@ -11,15 +11,23 @@
 // The rows are a move down by spaceAbove, if any, the subtitle in the
 // subtitle font, and a move down by its height.
 
+import type { Formatting, SubtitleLine } from '../../../data/model.ts';
+import type GetTextSize from '../../helpers/get-text-size.ts';
+import type { TextBlockRow } from '../add-text-if.ts';
+
 class Subtitle {
-	constructor(spaceAbove, formatting, info, center, paddingLeft, getTextSize) {
+	declare rows: TextBlockRow[];
+
+	constructor(spaceAbove: number | undefined, formatting: Formatting, info: SubtitleLine['subtitle'], center: number, paddingLeft: number, getTextSize: GetTextSize) {
 		this.rows = [];
 		if (spaceAbove)
 			this.rows.push({ move: spaceAbove });
 		const tAnchor = formatting.titleleft ? 'start' : 'middle';
 		const tLeft = formatting.titleleft ? paddingLeft : center;
-		this.rows.push({ left: tLeft, text: info.text, font: 'subtitlefont', klass: 'text subtitle', anchor: tAnchor, startChar: info.startChar, endChar: info.endChar, absElemType: "subtitle", name: "subtitle" });
-		const size = getTextSize.calc(info.text, 'subtitlefont', 'text subtitle');
+		// Runs of text in different fonts crash when drawn, as upstream (see UPSTREAM-BUGS.md).
+		const text = info.text as string;
+		this.rows.push({ left: tLeft, text: text, font: 'subtitlefont', klass: 'text subtitle', anchor: tAnchor, startChar: info.startChar, endChar: info.endChar, absElemType: "subtitle", name: "subtitle" });
+		const size = getTextSize.calc(text, 'subtitlefont', 'text subtitle');
 		this.rows.push({ move: size.height });
 	}
 }

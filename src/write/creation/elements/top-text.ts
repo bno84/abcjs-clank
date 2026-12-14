@@ -1,10 +1,24 @@
+import type { Formatting, MetaText, MetaTextInfo, MetaTextValue, TuneLine } from '../../../data/model.ts';
+import type GetTextSize from '../../helpers/get-text-size.ts';
 import addTextIf from '../add-text-if.ts';
-import richText from './rich-text.js';
+import type { TextBlockRow } from '../add-text-if.ts';
+import richText from './rich-text.ts';
 
+/** The renderer's spacing, as far as the text above the music is concerned. */
+export interface TopTextSpacing {
+	top: number;
+	title: number;
+	subtitle: number;
+	composer: number;
+}
+
+/** The rows of the text above the music: header, title, subtitles, composer and so on. */
 class TopText {
-	constructor(metaText, metaTextInfo, formatting, lines, width, isPrint, paddingLeft, spacing, shouldAddClasses, getTextSize) {
+	declare rows: TextBlockRow[];
+
+	constructor(metaText: MetaText, metaTextInfo: MetaTextInfo, formatting: Formatting, lines: TuneLine[], width: number, isPrint: boolean, paddingLeft: number, spacing: TopTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize) {
 		this.rows = [];
-		let klass;
+		let klass: string;
 
 		if (metaText.header && isPrint) {
 			// Note: whether there is a header or not doesn't change any other positioning, so this doesn't change the Y-coordinate.
@@ -25,11 +39,13 @@ class TopText {
 			richText(this.rows, metaText.title, "titlefont", klass, 'title', tLeft, {marginTop: spacing.title, anchor: tAnchor, absElemType: "title", info: metaTextInfo.title},  getTextSize)
 		}
 		if (lines.length) {
-			let index = 0;
-			while (index < lines.length && lines[index].subtitle) {
+			// The subtitles at the start of the tune.
+			for (const line of lines) {
+				const subtitle = line.subtitle;
+				if (!subtitle)
+					break;
 				klass = shouldAddClasses ? 'abcjs-text abcjs-subtitle' : ''
-				richText(this.rows, lines[index].subtitle.text, "subtitlefont", klass, 'subtitle', tLeft, {marginTop: spacing.subtitle, anchor: tAnchor, absElemType: "subtitle", info: lines[index].subtitle},  getTextSize)
-				index++;
+				richText(this.rows, subtitle.text, "subtitlefont", klass, 'subtitle', tLeft, {marginTop: spacing.subtitle, anchor: tAnchor, absElemType: "subtitle", info: subtitle},  getTextSize)
 			}
 		}
 
@@ -38,17 +54,20 @@ class TopText {
 			if (metaText.rhythm && metaText.rhythm.length > 0) {
 				const noMove = !!(metaText.composer || metaText.origin);
 				klass = shouldAddClasses ? 'abcjs-rhythm' : ''
-				addTextIf(this.rows, { marginLeft: paddingLeft, text: metaText.rhythm, font: 'infofont', klass: klass, absElemType: "rhythm", noMove: noMove, info: metaTextInfo.rhythm, name: "rhythm" }, getTextSize);
+				// Runs of text in different fonts crash here, as upstream (see UPSTREAM-BUGS.md).
+				addTextIf(this.rows, { marginLeft: paddingLeft, text: metaText.rhythm as string, font: 'infofont', klass: klass, absElemType: "rhythm", noMove: noMove, info: metaTextInfo.rhythm, name: "rhythm" }, getTextSize);
 			}
-			let composerLine = metaText.composer ? metaText.composer : '';
+			let composerLine: MetaTextValue = metaText.composer ? metaText.composer : '';
 			if (metaText.origin) {
-				if (typeof composerLine === 'string' && typeof metaText.origin === 'string')
-					composerLine += ' (' + metaText.origin + ')';
-				else if (typeof composerLine === 'string' && typeof metaText.origin !== 'string') {
-					composerLine = [{text:composerLine}]
-					composerLine.push({text:" ("})
-					composerLine = composerLine.concat(metaText.origin)
-					composerLine.push({text:")"})
+				if (typeof composerLine === 'string') {
+					if (typeof metaText.origin === 'string')
+						composerLine += ' (' + metaText.origin + ')';
+					else {
+						composerLine = [{text:composerLine}]
+						composerLine.push({text:" ("})
+						composerLine = composerLine.concat(metaText.origin)
+						composerLine.push({text:")"})
+					}
 				} else {
 					composerLine.push({text:" ("})
 					composerLine = composerLine.concat(metaText.origin)

@@ -6,12 +6,27 @@ type Optional<T> = { [K in keyof T]?: T[K] | undefined };
 
 /** A vertical move in the rows of text. */
 export interface MoveRow { move: number }
-/** A line of text in the rows of text. */
-export interface TextRow extends Optional<{ 'dominant-baseline': string; absElemType: string; klass: string; name: string }> {
-	left: number; text: string; font: FontName | Font; anchor: string; startChar: number; endChar: number;
+/** A move to a y position, in pixels. */
+export interface AbsMoveRow { absmove: number }
+/** A line of text in the rows of text. Centered text and the tablature label have no range. */
+export interface TextRow extends Optional<{ 'dominant-baseline': string; absElemType: string; klass: string; name: string; startChar: number; endChar: number }> {
+	left: number; text: string; font: FontName | Font; anchor: string;
 }
-/** What addTextIf adds to the rows. */
-export type TextBlockRow = MoveRow | TextRow;
+/** A run of text, with the attributes of its font. */
+export interface TextPhrase {
+	content: string;
+	attrs?: { 'font-family': string; 'font-size': number; 'font-weight': Font['weight']; 'font-style': Font['style']; 'font-decoration': Font['decoration'] };
+}
+/** A line of runs of text in different fonts, as richText adds them. */
+export interface PhrasesRow { left: number; anchor: string | undefined; phrases: TextPhrase[]; klass?: string }
+/** Opens an SVG group around the rows up to the matching EndGroupRow. */
+export interface StartGroupRow { startGroup: string; klass: string; name?: string }
+/** Closes a group; with an absElemType, the group can be selected. */
+export interface EndGroupRow { endGroup: string; absElemType: string; startChar: number; endChar: number; name: string }
+/** A separator line of the given length. */
+export interface SeparatorRow { separator: number; absElemType: string }
+/** The rows of text that non-music.js draws: what addTextIf adds, and the other kinds. */
+export type TextBlockRow = MoveRow | AbsMoveRow | TextRow | PhrasesRow | StartGroupRow | EndGroupRow | SeparatorRow;
 /** The text to add and where it goes. */
 export interface AddTextParams extends Optional<{ text: string; marginLeft: number; marginTop: number; marginBottom: number; klass: string; anchor: string; info: CharRange; absElemType: string; 'dominant-baseline': string; inGroup: boolean; name: string; noMove: boolean }> {
 	font: FontName | Font;

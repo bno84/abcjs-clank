@@ -4,8 +4,12 @@
 // spaceAbove, spaceBelow: the room around the line. Leave out or pass 0 for none.
 // lineLength: the length of the line.
 
+import type { TextBlockRow } from '../add-text-if.ts';
+
 class Separator {
-	constructor(spaceAbove, lineLength, spaceBelow) {
+	declare rows: TextBlockRow[];
+
+	constructor(spaceAbove: number | undefined, lineLength: number, spaceBelow: number | undefined) {
 		this.rows = [];
 		if (spaceAbove)
 			this.rows.push({ move: spaceAbove });
