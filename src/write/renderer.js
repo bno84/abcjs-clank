@@ -1,7 +1,7 @@
 //    abc_renderer.js: API to render to SVG/Raphael/whatever rendering engine
 
 import spacing from './helpers/spacing.js';
-import Svg from './svg.js';
+import Svg from './svg.ts';
 
 /**
  * Implements the API for rendering ABCJS Abstract Rendering Structure to a canvas/paper (e.g. SVG, Raphael, etc)
