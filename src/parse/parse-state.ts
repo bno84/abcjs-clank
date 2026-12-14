@@ -1,10 +1,6 @@
 // The state the parser keeps while it reads a tune: `multilineVars` in
-// abc_parse.js, which the tokenizer and the header, directive and music
+// abc_parse.ts, which the tokenizer and the header, directive and music
 // parsers share.
-//
-// It is typed as far as the TypeScript modules use it. The fields that only
-// the parse modules still in JavaScript read or write are left out; they are
-// added when those modules are converted.
 
 import type { KeyAccidental } from '../const/key-accidentals.ts';
 import type { AccidentalName, BracePosition, CharRange, DrumMap, Font, FontName, Formatting, HeaderFooter, KeyAccidentalName, KeyRoot, Meter, MetaText, MidiParams, Mode, NoteHeadType, NotePitch, NoteRest, RichText, Tempo, TempoProperties, TieProperties, VoiceItemBar, VoiceItemNote } from '../data/model.ts';
@@ -86,7 +82,7 @@ export interface VoiceInfo {
 	style?: NoteHeadType;
 	/** `gchords` or `gch`: do not show chord symbols. */
 	suppressChords?: boolean;
-	/** Set by `%%voicecolor` (abc_parse_directive.js). */
+	/** Set by `%%voicecolor` (abc_parse_directive.ts). */
 	color?: string;
 }
 
@@ -111,7 +107,7 @@ export interface StaffInfo {
 	/** The voice names (`name=`) and short names (`sname=`), one per voice. */
 	name?: string[];
 	subname?: string[];
-	// Set by `%%score` (abc_parse_directive.js).
+	// Set by `%%score` (abc_parse_directive.ts).
 	brace?: BracePosition;
 	bracket?: BracePosition;
 	connectBarLines?: BracePosition;
@@ -263,7 +259,7 @@ export interface StartingItems {
 /** The header fields that hold text. */
 export type MetaTextField = Exclude<keyof MetaText, 'tempo' | 'header' | 'footer' | 'decorationPlacement' | 'measurebox' | 'unalignedWords'>;
 
-/** The part of the tune builder (tune-builder.js) that the header, directive and music parsers call. */
+/** The part of the tune builder (tune-builder.ts) that the header, directive and music parsers call. */
 export interface ParseTuneBuilder {
 	/** Whether a music line has started. */
 	hasBeginMusic(): boolean;
@@ -411,7 +407,24 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
 	/** Open ties of chord notes, by the note's position in the chord, from 1. */
 	inTieChord: Record<number, boolean | undefined>;
 
-	// Methods, defined in abc_parse.js.
+	// Set by abc_parse.ts.
+	/** The warnings so far, as HTML: the message and the line, with the bad character underlined. */
+	warnings?: string[];
+	warningObjects?: ParseWarning[];
+	/** The `lineBreaks` option. */
+	lineBreaks?: number[][];
+	/** The slurs still open at the end of the tune. */
+	openSlurs: OpenSlurs;
+	/** The open ties at the start of a repeat ending, for the next ending. */
+	endingHoldOver: { inTie?: boolean[][]; inTieChord?: Record<number, boolean | undefined> };
+	/** Set to an empty object, and not used. */
+	barCounter: Record<string, never>;
+
+	// Methods, defined in abc_parse.ts.
+	/** Deletes every field and sets the fields a tune starts with. */
+	reset(): void;
+	/** Whether the current font differs from the tune's. */
+	differentFont(type: RunningFontName, defaultFonts: Formatting): boolean;
 	/** Adds the placements and fonts that differ from the tune's defaults to a note. */
 	addFormattingOptions(el: PendingNote, defaultFonts: Formatting, elType: 'note' | 'bar'): void;
 	/** Saves the open ties at the start of an ending, for the next ending. */
@@ -426,6 +439,15 @@ export interface MultilineVars extends Record<RunningFontName, Font>, Partial<Re
  * the first one opened. Positions without open slurs are holes.
  */
 export type OpenSlurs = Array<Array<Array<number[] | undefined> | undefined> | undefined>;
+
+/** A parse warning, with where it is. */
+export interface ParseWarning {
+	message: string;
+	/** The line, or " " when the warning gives none. */
+	line: string;
+	startChar: number;
+	column: number;
+}
 
 /** A part (P:) waiting for the next line, or none. */
 export type PendingPart = { title: RichText; startChar: number; endChar: number } | { title?: undefined };

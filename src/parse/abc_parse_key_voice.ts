@@ -6,7 +6,7 @@ import type { Token } from './abc_tokenizer.ts';
 import type { ClefType, KeyAccidentalName, KeyRoot, Mode } from '../data/model.ts';
 import type { CurrentVoice, MultilineVars, ParseKey, ParseKeyAccidental, StaffInfo, StandardKey, VoiceInfo, Warn } from './parse-state.ts';
 
-/** The part of the tune builder (tune-builder.js) that this module calls. */
+/** The part of the tune builder (tune-builder.ts) that this module calls. */
 interface VoiceSwitcher {
 	/** Makes the voice current; returns whether it needs a new line. */
 	setCurrentVoice(staffNum: number, voiceNum: number, name: string): boolean;

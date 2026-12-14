@@ -47,9 +47,9 @@ interface BuildKey extends StandardKey, CharRange {
 	el_type: 'key';
 }
 
-type BuildVoiceItem = BuildNote | BuildClef | BuildKey | Exclude<VoiceItem, VoiceItemNote | VoiceItemClef | VoiceItemKey>;
+export type BuildVoiceItem = BuildNote | BuildClef | BuildKey | Exclude<VoiceItem, VoiceItemNote | VoiceItemClef | VoiceItemKey>;
 
-type BuildVoice = BuildVoiceItem[];
+export type BuildVoice = BuildVoiceItem[];
 
 /** The voice names, until fixTitles picks the name or the short name for the line. */
 interface VoiceTitle {

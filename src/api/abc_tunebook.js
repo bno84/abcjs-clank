@@ -1,6 +1,6 @@
 //    abc_tunebook.js: splits a string representing ABC Music Notation into individual tunes.
 
-import Parse from '../parse/abc_parse.js';
+import Parse from '../parse/abc_parse.ts';
 import bookParser from '../parse/abc_parse_book.ts';
 import tablatures from '../tablatures/abc_tablatures.js';
 

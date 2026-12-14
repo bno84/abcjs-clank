@@ -1,7 +1,7 @@
 import tunebook from './abc_tunebook.js';
 
 import EngraverController from '../write/engraver-controller.js';
-import Parse from '../parse/abc_parse.js';
+import Parse from '../parse/abc_parse.ts';
 import * as wrap from '../parse/wrap_lines.ts';
 
 
