@@ -35,3 +35,19 @@ When one staff has a `Z4` opposite four measures of notes, the engraver assigns 
 - Reproduce: `pnpm oracle tests/oracle-corpus/parse-tie-slur--abcMultipartOneStaffChordTie.abc --options '{"tablature":[{"instrument":"guitar","capo":2}]}'` (also `visual-misc--abcChordClass`). Every rendering channel reports the error on both sides.
 
 With a guitar tablature and `capo` set, `renderAbc` throws a `TypeError` for these tunes (chords with ties). The tab mapping apparently returns `null` for a note and the caller reads `.graces` from it. The cause is not investigated.
+
+## MIDI export of a title with font changes: `str.charCodeAt is not a function`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `create` in `src/midi/abc_midi_create.ts` and `encodeString` in `src/synth/abc_midi_renderer.js`
+- Reproduce: `abcjs.synth.getMidiFile(abc, {midiOutputType: 'encoded'})` with the ABC of `tests/oracle-corpus/visual-misc--abcSetFont.abc`.
+
+A title with font changes (`T:the Title $1bold$0 reg`) is parsed into an array of text runs. The MIDI export passes `metaText.title` to the renderer as the track name, and `encodeString` calls `charCodeAt` on it, which throws a `TypeError`. Found while typing the tune model.
+
+## Transposing `K:none`: `Cannot read properties of undefined (reading 'toUpperCase')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `transposePitch` in `src/str/output.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nK:none\nCDEF|' --transpose 1 --dump tmp/oracle`; both sides report the error in the transpose channel.
+
+`strTranspose` gives a tune in `K:none` the root of `transposeKey("C", steps)`, which can have two characters, such as `Db`. `letters.indexOf("Db")` is -1, so the note letter is `undefined` and the function throws, or for some octaves writes `undefined` into the ABC. Found while typing `src/str`.
