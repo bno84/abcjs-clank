@@ -1,5 +1,32 @@
 //    abc_voice_element.js: Definition of the VoiceElement class.
 
+// VoiceElement holds what is drawn for one voice on one line of music.
+//
+// The parameters are:
+//   voicenumber: the number of the voice on its staff (not in the staff group).
+//   voicetotal: the number of voices on that staff.
+//
+// Members:
+// children: the AbsoluteElements of the voice, in order: notes, rests, bar
+//    lines, clefs and so on. Added with addChild.
+// beams: the BeamElems of the voice. Added with addBeam.
+// otherchildren: the elements that span notes and are drawn after them:
+//    TieElem (ties and slurs), TripletElem, CrescendoElem, DynamicDecoration,
+//    GlissandoElem and EndingElem. Added with addOther.
+//    Both beams and otherchildren also get "bar" at each bar line that is not
+//    at the start of the line, so that drawing can count the measures.
+// top, bottom: the vertical range of the voice, in pitches.
+// specialY: the room needed above and below the staff, as in AbsoluteElement.
+//    setRange takes it from an absolute element's specialY, or from the
+//    same members at the top level of other elements.
+// staff: the staff it is on; set when it is added to a StaffGroupElement.
+// duplicate: true for the second and later voices of a staff, which share
+//    the first voice's clef, key and time signature.
+//
+// The engraver also sets the voice name (header and headerPosition),
+// whether the bar lines connect to the staffs above and below (barfrom,
+// barto), isPercussion and color. The layout sets startx and w.
+
 class VoiceElement {
 	constructor(voicenumber, voicetotal) {
 		this.children = [];
