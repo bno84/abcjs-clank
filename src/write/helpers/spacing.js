@@ -1,7 +1,7 @@
-var spacing = {};
-
-spacing.FONTSIZE = 30;
-spacing.STEP = spacing.FONTSIZE * 93 / 720;
-spacing.SPACE = 10;
+const spacing = {
+	FONTSIZE: 30,
+	STEP: 30 * 93 / 720,
+	SPACE: 10,
+};
 
 export default spacing;
