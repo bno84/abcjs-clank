@@ -127,7 +127,7 @@
 				var key = 't' + t + '/' + (elem.el_type || abs.type || '?') + '@' + elem.startChar + '-' + elem.endChar;
 				seen[key] = (seen[key] || 0) + 1;
 				if (seen[key] > 1) key += '#' + seen[key];
-				var b = null;
+				var b;
 				try { b = sel.svgEl && sel.svgEl.getBBox(); } catch (e) { b = null; }
 				out[key] = b ? { x: roundTo(b.x, 0.1), y: roundTo(b.y, 0.1), w: roundTo(b.width, 0.1), h: roundTo(b.height, 0.1) } : null;
 			});

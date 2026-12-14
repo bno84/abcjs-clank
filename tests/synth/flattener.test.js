@@ -1716,7 +1716,7 @@ describe("Audio flattener", function() {
 				{"cmd":"note","pitch":80,"volume":95,"start":3,"duration":0.25,"instrument":0,"gap":0},
 
 				{"cmd":"note","pitch":76,"volume":70,"start":3.25,"duration":0.041666666666666664,"gap":0,"instrument":0, "style": "grace"},
-				{"cmd":"note","pitch":78,"volume":70,"start":3.2916666666666667,"duration":0.041666666666666664,"gap":0,"instrument":0, "style": "grace"},
+				{"cmd":"note","pitch":78,"volume":70,"start":3.2916666666666665,"duration":0.041666666666666664,"gap":0,"instrument":0, "style": "grace"},
 				{"cmd":"note","pitch":80,"volume":70,"start":3.333333333333333,"duration":0.041666666666666664,"gap":0,"instrument":0, "style": "grace"},
 				{"cmd":"note","pitch":81,"volume":105,"start":3.375,"duration":0.125,"instrument":0,"gap":0},
 
@@ -8184,8 +8184,6 @@ function doTimingObjTest(abc, expected, options) {
 		var t = timing[i];
 		if (t.type === "event") {
 			var midiPitches = [];
-			if (!t.midiPitches)
-				debugger;
 			for (var j = 0; j < t.midiPitches.length; j++)
 				midiPitches.push(t.midiPitches[j].pitch + ' ' + t.midiPitches[j].duration);
 			output.push({

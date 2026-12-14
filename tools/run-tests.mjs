@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs tests/all.html (browser Mocha) in headless Chromium and compares the
 // failures with tests/known-failures.txt. See tests/README.md.
+/* global window -- in the init script and page callbacks, which run in the browser */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

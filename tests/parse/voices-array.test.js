@@ -33,7 +33,7 @@ describe("Voices Array", function() {
 			var out = []
 			for (var j = 0; j < voice.length; j++) {
 				var el = voice[j]
-				var note = ''
+				var note
 				if (el.elem.abcelem.el_type === 'note')
 					note = el.elem.abcelem.pitches[0].name
 				else

@@ -455,7 +455,7 @@ function doItemPlacementTest(abc, expected, selector) {
 }
 
 function doChordLayoutTest(abc, expected) {
-	var visualObj = abcjs.renderAbc("paper", abc, { showDebug: "box", add_classes: true, staffwidth: 260, format: { gchordfont: "20"}});
+	abcjs.renderAbc("paper", abc, { showDebug: "box", add_classes: true, staffwidth: 260, format: { gchordfont: "20"}});
 	var els = document.querySelectorAll("#paper .abcjs-chord")
 	var pos = []
 	for (var i = 0; i < els.length; i++) {

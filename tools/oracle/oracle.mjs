@@ -2,6 +2,7 @@
 // The oracle: render ABC with two versions of the library (side A and side B) in
 // headless Chromium and report, per channel, exactly what differs.
 // See tools/oracle/README.md.
+/* global window, document -- in page.evaluate callbacks, which run in the browser */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +71,7 @@ function parseArgs(argv) {
 			case '--dump': o.dump = next(a); break;
 			case '--text': o.text = true; break;
 			case '--pretty': o.pretty = true; break;
-			case '-h': case '--help': console.log(usage); process.exit(0);
+			case '-h': case '--help': console.log(usage); process.exit(0); break;
 			default:
 				if (a.startsWith('--')) fail(`unknown option ${a}\n${usage}`);
 				o.inputs.push(a);

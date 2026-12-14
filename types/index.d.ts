@@ -423,9 +423,7 @@ declare module 'abcjs' {
 	}
 
 	// make an alias for backwards compatibility
-	export interface TimingEvent extends NoteTimingEvent {
-
-	}
+	export type TimingEvent = NoteTimingEvent;
 
 	export interface PercMapElement {
 		sound: number;
@@ -773,7 +771,7 @@ declare module 'abcjs' {
 			name: string;
 			startSlur?: Array<{label: number}>;
 			endSlur?: Array<number>;
-			startTie?: {};
+			startTie?: TieProperties;
 			endTie?: boolean;
 			verticalPos: number;
 		}>;

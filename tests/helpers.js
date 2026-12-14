@@ -14,7 +14,6 @@ function flattenResults(abc) {
 				results.push({line: lineNum, staff: staffNum, type: 'initial-key', name: staff.key.root + staff.key.mode, accidentals: acc.join(',')})
 			}
 			var z;
-			var acc = ''
 			for (var voiceNum = 0; voiceNum < staff.voices.length; voiceNum++) {
 				var line1 = staff.voices[voiceNum]
 				for (var v = 0; v < line1.length; v++) {

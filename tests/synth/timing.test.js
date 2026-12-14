@@ -31,7 +31,7 @@ describe("Timing", function() {
 		'Q:1/4=140\n' +
 		'M:11/8\n' +
 		'K:C\n' +
-		'V:1 treble nm=\"Piano\"\n' +
+		'V:1 treble nm="Piano"\n' +
 		'V:2 bass\n' +
 		'V:1\n' +
 		'A,B,CD EFD E2 E2 |\n' +
@@ -402,7 +402,6 @@ function doTimingTest(abc, expected) {
 }
 
 function listener(abcElem, expected) {
-	var pitches = [];
 	for (var i = 0; i < abcElem.midiPitches.length; i++)
 		chai.assert.equal(abcElem.midiPitches[i].pitch,expected.pitches[i]);
 	chai.assert.deepStrictEqual(abcElem.currentTrackMilliseconds,expected.ms);

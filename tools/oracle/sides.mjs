@@ -12,8 +12,8 @@ function git(root, args, opts = {}) {
 	try {
 		return execFileSync('git', args, { cwd: root, encoding: opts.encoding ?? 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 30 });
 	} catch (e) {
-		if (e.code === 'ENOENT') throw new Error('git is not installed or not on PATH');
-		throw new Error(`git ${args.join(' ')}: ${String(e.stderr || e.message).trim()}`);
+		if (e.code === 'ENOENT') throw new Error('git is not installed or not on PATH', { cause: e });
+		throw new Error(`git ${args.join(' ')}: ${String(e.stderr || e.message).trim()}`, { cause: e });
 	}
 }
 

@@ -294,7 +294,7 @@ function doWrapTest(abc, expected, expectedLineBreaks, width) {
 	}
 
 	for (var e = 0; e < visualObj[0].explanation.length; e++) {
-		var line = visualObj[0].explanation[e]
+		line = visualObj[0].explanation[e]
 		delete line.attempts;
 		if (line.lineBreakPoint)
 			line.lineBreakPoint = Math.round(line.lineBreakPoint*10)/10

@@ -150,35 +150,6 @@ describe("Synth", function() {
 	// })
 })
 
-function setUpSynth() {
-	midiBuffer = new ABCJS.synth.CreateSynth();
-
-	// midiBuffer.init preloads and caches all the notes needed. There may be significant network traffic here.
-	return midiBuffer.init({
-		visualObj: visualObj,
-		audioContext: audioContext,
-		millisecondsPerMeasure: visualObj.millisecondsPerMeasure()
-	}).then(function (response) {
-		statusDiv.innerHTML += "<div>Audio object has been initialized</div>";
-		// console.log(response); // this contains the list of notes that were loaded.
-		// midiBuffer.prime actually builds the output buffer.
-		return midiBuffer.prime();
-	}).then(function () {
-		statusDiv.innerHTML += "<div>Audio object has been primed</div>";
-		// At this point, everything slow has happened. midiBuffer.start will return very quickly and will start playing very quickly without lag.
-		midiBuffer.start();
-		statusDiv.innerHTML += "<div>Audio started</div>";
-		return Promise.resolve();
-	}).catch(function (error) {
-		if (error.status === "NotSupported") {
-			stopAudioButton.setAttribute("style", "display:none;");
-			var audioError = document.querySelector(".audio-error");
-			audioError.setAttribute("style", "");
-		} else
-			console.warn("synth error", error);
-	});
-}
-
 function getDrumString(meter) {
 	let num;
 	let den;

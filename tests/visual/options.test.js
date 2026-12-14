@@ -132,7 +132,7 @@ var allTextSelectors = ".abcjs-title,.abcjs-subtitle,.abcjs-rhythm,.abcjs-compos
 
 function doFontTest(abc, params, expected, comment) {
 	params.add_classes = true;
-	var visualObj = abcjs.renderAbc("paper", abc, params);
+	abcjs.renderAbc("paper", abc, params);
 	var textElements = document.getElementById("paper").querySelectorAll(allTextSelectors);
 	for (var i = 0; i < textElements.length; i++) {
 		var el = textElements[i];

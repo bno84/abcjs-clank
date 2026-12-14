@@ -460,7 +460,7 @@ describe("Miscellaneous", function () {
 	})
 
 	it("chord-class", function () {
-		var visualObj = abcjs.renderAbc("paper", abcChordClass);
+		abcjs.renderAbc("paper", abcChordClass);
 		var notes = document.querySelectorAll('[data-name="note"] > *')
 		const results = []
 		notes.forEach(note => {
@@ -528,9 +528,9 @@ function extractText(visualObj) {
 				   }
 			   }
 			   if (elem.lyric) {
-				   for (var j = 0; j < elem.lyric.length; j++) {
+				   for (j = 0; j < elem.lyric.length; j++) {
 					   var lyric = elem.lyric[j]
-					   var item = {key: "lyric", text: lyric.syllable}
+					   item = {key: "lyric", text: lyric.syllable}
 					   if (lyric.font)
 						   item.font = lyric.font
 					   textResults.push(item)
@@ -577,7 +577,7 @@ function extractChords(abc, expected) {
 }
 
 function draw(abc, expected) {
-	var visualObj = abcjs.renderAbc("paper", abc);
+	abcjs.renderAbc("paper", abc);
 	var gliss = document.querySelectorAll('[data-name="glissando"]')
 	for (var i = 0; i < gliss.length; i++) {
 		var bb = gliss[i].getBBox()

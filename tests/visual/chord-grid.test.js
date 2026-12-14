@@ -512,7 +512,7 @@ function parserTest(abc, expected) {
 }
 
 function oneSvgTest(abc, expected) {
-	var visualObj = abcjs.renderAbc("paper", abc, { oneSvgPerLine: true, chordGrid: "withMusic", format: {
+	abcjs.renderAbc("paper", abc, { oneSvgPerLine: true, chordGrid: "withMusic", format: {
 		gchordfont: "itim-music, itim, Verdana, sans-serif 18"
 		}
 	});

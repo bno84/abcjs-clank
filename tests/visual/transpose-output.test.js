@@ -324,12 +324,6 @@ describe("Transpose Output", function () {
 		"K:G#min\n" +
 		'{/AB}c | [A3_e3] | =B !arpeggio!B !arpeggio![DFA^d] | E .- E | {B}c"<2"{d}+1+c ""_A-_A"E"|B>c|"<2"(ef)| [cA]>[dB] |\n'
 
-	var abcTemp = `T: Transpose Output
-`
-
-	var abcTempExpected = `T: Transpose Output
-`
-
 	var abcDorWithSpace = "X:1\n" +
 		"K:G dor\n" +
 		"G\n"

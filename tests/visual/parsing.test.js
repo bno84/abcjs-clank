@@ -1,3 +1,4 @@
+/* global flattenResults -- from tests/helpers.js */
 describe("Parsing", function () {
 	var abc1 = "X:3\n{Azzz}e2\n"
 
@@ -421,14 +422,14 @@ C2 "Play 100\\% awesomely"G4 E2 C2| % comment
 	})
 
 	it("dynamics-over-line", function () {
-		var visualObj = abcjs.renderAbc("paper", abcDynamicsHairpin);
+		abcjs.renderAbc("paper", abcDynamicsHairpin);
 
 		var dynamics = document.querySelectorAll('#paper [data-name="dynamics"]')
 		chai.assert.equal(dynamics.length, 4);
 	})
 
 	it("glissando-two-line", function () {
-		var visualObj = abcjs.renderAbc("paper", abcGlissandoTwoLine);
+		abcjs.renderAbc("paper", abcGlissandoTwoLine);
 
 		var glissando = document.querySelectorAll('#paper [data-name="glissando"]')
 		chai.assert.equal(glissando.length, 2);
@@ -442,7 +443,7 @@ C2 "Play 100\\% awesomely"G4 E2 C2| % comment
 	})
 
 	it("random-class", function() {
-		var visualObj = abcjs.renderAbc("paper", abcRandomClass, {add_classes: true});
+		abcjs.renderAbc("paper", abcRandomClass, {add_classes: true});
 		var els = document.querySelectorAll('#paper .alice')
 		chai.assert.equal(els.length, 1)
 		els = document.querySelectorAll('#paper .bob')

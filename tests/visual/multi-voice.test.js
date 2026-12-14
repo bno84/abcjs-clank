@@ -205,49 +205,49 @@ describe("Multi-voice", function () {
 	]
 
 	it('triplet-brackets', function() {
-		var visualObj = abcjs.renderAbc("paper", abcTripletBrackets, {add_classes:true});
+		abcjs.renderAbc("paper", abcTripletBrackets, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-triplet")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedTripletBrackets)
 	})
 
 	it('triplet-bracket-second-line', function() {
-		var visualObj = abcjs.renderAbc("paper", abcTripletSecondLine, {add_classes:true});
+		abcjs.renderAbc("paper", abcTripletSecondLine, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-triplet")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedTripletSecondLine)
 	})
 
 	it('rest-placement-bug', function() {
-		var visualObj = abcjs.renderAbc("paper", abcRestPlacementBug, {add_classes:true});
+		abcjs.renderAbc("paper", abcRestPlacementBug, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-rest")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedRestPlacementBug)
 	})
 
 	it('rest-placement-one', function() {
-		var visualObj = abcjs.renderAbc("paper", abcRestPlacementOne, {add_classes:true});
+		abcjs.renderAbc("paper", abcRestPlacementOne, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-rest")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedRestPlacementOne)
 	})
 
 	it('rest-placement-two-staff', function() {
-		var visualObj = abcjs.renderAbc("paper", abcRestPlacementTwoStaff, {add_classes:true});
+		abcjs.renderAbc("paper", abcRestPlacementTwoStaff, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-rest")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedRestPlacementTwoStaff)
 	})
 
 	it('overlay-rest-placement', function() {
-		var visualObj = abcjs.renderAbc("paper", abcOverlayRests, {add_classes:true});
+		abcjs.renderAbc("paper", abcOverlayRests, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-chord")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedOverlayRests)
 	})
 
 	it('chords-second-voice', function() {
-		var visualObj = abcjs.renderAbc("paper", abcChordsSecondVoice, {add_classes:true});
+		abcjs.renderAbc("paper", abcChordsSecondVoice, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-chord")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedChordsSecondVoice)
@@ -257,28 +257,28 @@ describe("Multi-voice", function () {
 	})
 
 	it('lyrics-two-voices', function() {
-		var visualObj = abcjs.renderAbc("paper", abcLyricsTwoVoices, {add_classes:true});
+		abcjs.renderAbc("paper", abcLyricsTwoVoices, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-lyric")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedLyricsTwoVoices)
 	})
 
 	it('lyrics-two-staves', function() {
-		var visualObj = abcjs.renderAbc("paper", abcLyricsTwoVoicesTwoStaves, {add_classes:true});
+		abcjs.renderAbc("paper", abcLyricsTwoVoicesTwoStaves, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-lyric")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedLyricsTwoVoicesTwoStaves)
 	})
 
 	it('lyrics-only-voice-two', function() {
-		var visualObj = abcjs.renderAbc("paper", abcLyricsOnlyVoiceTwo, {add_classes:true});
+		abcjs.renderAbc("paper", abcLyricsOnlyVoiceTwo, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-lyric")
 		console.log(JSON.stringify(actual))
 		chai.assert.deepEqual(actual, expectedLyricsOnlyVoiceTwo)
 	})
 
 	it('two-voice-rests-triplets-words', function() {
-		var visualObj = abcjs.renderAbc("paper", abcTwoVoiceRestsTripletsWords, {add_classes:true});
+		abcjs.renderAbc("paper", abcTwoVoiceRestsTripletsWords, {add_classes:true});
 		var actual = getElementsBox("#paper .abcjs-lyric")
 		console.log("Lyric")
 		console.log(JSON.stringify(actual))
