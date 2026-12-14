@@ -41,13 +41,12 @@ Don't break what it uses without coordinating a change there.
 
 ## Comparing with upstream
 
-The oracle (`just oracle`, see `tools/oracle/README.md`) renders ABC with two versions, by default the working tree and `clank-fork-point`, and reports what differs in parsing, layout, SVG, audio and timing.
-Run `just oracle corpus` before and after refactors, and use `--b upstream/main` to review what upstream changed.
+The oracle (`pnpm oracle`, see `tools/oracle/README.md`) renders ABC with two versions, by default the working tree and `clank-fork-point`, and reports what differs in parsing, layout, SVG, audio and timing.
+Run `pnpm corpus` before and after refactors, and use `--b upstream/main` to review what upstream changed.
 
 ## Constraints
 
-- The host has no Node or npm. Build and test in containers.
-  The tooling is being overhauled, so check the README and `tests/README.md` for current commands.
+- Use pnpm, not npm. All commands are `package.json` scripts; the tooling is still being overhauled, so check the README for current ones.
 - Tests run Mocha in headless Chromium. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.
   A change must not add new failures. If it fixes a known failure, remove it from the baseline in the same change.
 

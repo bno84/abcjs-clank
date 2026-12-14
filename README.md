@@ -31,21 +31,19 @@ Differences from upstream are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development setup
 
-There are two ways to work on this repo:
+You need Node.js 24 and [pnpm](https://pnpm.io/) (the version is pinned in `packageManager` in `package.json`).
 
-- **Node.js 24 and npm** on your machine. Use the `npm` commands below.
-  The tests also need a Playwright Chromium: `npx playwright install --with-deps chromium`.
-- **[Podman](https://podman.io/), [podman-compose](https://github.com/containers/podman-compose) and [just](https://just.systems/)**, without Node on the host.
-  `compose.yaml` defines a `dev` container (`tools/Containerfile`) with Node and Chromium, and the `justfile` runs the npm scripts in it.
-  Run `just` to list the recipes, and `just image` after changing the Containerfile or the Playwright version.
+```shell
+pnpm install
+pnpm exec playwright install chromium   # once, for the tests and the oracle
+```
 
-The oracle compares rendering between two versions (`npm run oracle`, or `just oracle`); see [tools/oracle/README.md](tools/oracle/README.md).
+All commands are `package.json` scripts. The oracle (`pnpm oracle`, `pnpm corpus`) compares rendering between two versions; see [tools/oracle/README.md](tools/oracle/README.md).
 
 ## Building
 
 ```shell
-npm ci
-npm run build   # or: just build
+pnpm build
 ```
 
 This writes `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js`.
@@ -54,7 +52,7 @@ The package entry point is `index.js`; TypeScript types are in `types/index.d.ts
 ## Tests
 
 ```shell
-npm test        # or: just test
+pnpm test
 ```
 
 This runs the browser suite headless and fails only on failures not listed in

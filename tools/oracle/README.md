@@ -17,18 +17,18 @@ Each side's `index.js` and `src/` are bundled by a small CommonJS loader of ours
 ## Examples
 
 ```shell
-just oracle --abc 'X:1\nK:G\nGABc dedB|]'            # inline; \n is turned into newlines
-just oracle path/in/repo/tune.abc                      # files (must be inside the repository)
-cat ~/tune.abc | just oracle -                         # stdin, for files outside the repository
-just oracle corpus                                     # the whole regression corpus
-just oracle corpus --filter tablature --text           # part of it, as a human summary
-just oracle corpus --b upstream/main                   # what is new upstream
-just oracle corpus --a HEAD~1 --b worktree             # a refactor, before and after
-just oracle --abc '…' --options '{"visualTranspose":2}' # also compares strTranspose(…, 2)
-just oracle --abc '…' --options '{"tablature":[{"instrument":"violin"}]}'
-just oracle --abc '…' --channels parse,audio --max-diffs 30
-just oracle corpus --png tmp/oracle --dump tmp/oracle  # screenshots and raw data of differing entries
-just oracle --help
+pnpm oracle --abc 'X:1\nK:G\nGABc dedB|]'            # inline; \n is turned into newlines
+pnpm oracle path/in/repo/tune.abc                      # files, relative to the repository root
+cat ~/tune.abc | pnpm oracle -                         # stdin
+pnpm corpus                                     # the whole regression corpus
+pnpm corpus --filter tablature --text           # part of it, as a human summary
+pnpm corpus --b upstream/main                   # what is new upstream
+pnpm corpus --a HEAD~1 --b worktree             # a refactor, before and after
+pnpm oracle --abc '…' --options '{"visualTranspose":2}' # also compares strTranspose(…, 2)
+pnpm oracle --abc '…' --options '{"tablature":[{"instrument":"violin"}]}'
+pnpm oracle --abc '…' --channels parse,audio --max-diffs 30
+pnpm corpus --png tmp/oracle --dump tmp/oracle  # screenshots and raw data of differing entries
+pnpm oracle --help
 ```
 
 Exit codes: `0` everything same, `1` something differs, `2` error (bad arguments,
@@ -86,7 +86,7 @@ Write those into `tmp/`, which is ignored.
 `examples/*.html` (string literals and `+` concatenations with an `X:` or `K:` line,
 and `<textarea>` contents), deduplicated, with stable names; `SOURCES.tsv` maps
 names to their origin. It is committed so results are comparable across commits.
-After changing tests or examples, regenerate it with `just oracle corpus-update`
+After changing tests or examples, regenerate it with `pnpm oracle corpus-update`
 and review the diff. The whole corpus runs in one browser in about 4 seconds.
 
 ## Caveats
@@ -97,7 +97,6 @@ and review the diff. The whole corpus runs in one browser in about 4 seconds.
   text and other decorations show up in `svg`.
 - Array diffs are index-aligned: one inserted note shifts every later index.
   Look at the first diff, or `--dump` and diff the files.
-- Text measurement depends on the browser and its fonts; compare results from the same dev image only.
-- Inside the container only the repository is visible: pipe other files through `-`,
-  and write `--png` / `--dump` output inside the repository.
+- Text measurement depends on the browser and its fonts. Both sides render in the same browser,
+  so a comparison is fair, but don't compare raw output across machines.
 - The sides are loaded from source, not from `dist/`; build problems are out of scope.

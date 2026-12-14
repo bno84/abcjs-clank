@@ -1,4 +1,4 @@
-# name	source file:line (regenerate: just oracle corpus-update)
+# name	source file:line (regenerate: pnpm oracle corpus-update)
 parse-book_parser--L9	tests/parse/book_parser.test.js:9
 parse-book_parser--L23	tests/parse/book_parser.test.js:23
 parse-book_parser--L34	tests/parse/book_parser.test.js:34

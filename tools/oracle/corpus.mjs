@@ -1,6 +1,6 @@
 // The oracle's regression corpus: ABC strings extracted from tests/**/*.test.js and
 // examples/*.html, committed as tests/oracle-corpus/<name>.abc so that runs are
-// comparable across commits. Regenerate with `just oracle corpus-update`.
+// comparable across commits. Regenerate with `pnpm oracle corpus-update`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -123,13 +123,13 @@ export function writeCorpus(root, entries) {
 	for (const f of fs.readdirSync(dir)) if (f.endsWith('.abc')) fs.rmSync(path.join(dir, f));
 	for (const e of entries) fs.writeFileSync(path.join(dir, e.name + '.abc'), e.abc);
 	const index = entries.map(e => `${e.name}\t${e.source}`).join('\n') + '\n';
-	fs.writeFileSync(path.join(dir, 'SOURCES.tsv'), '# name\tsource file:line (regenerate: just oracle corpus-update)\n' + index);
+	fs.writeFileSync(path.join(dir, 'SOURCES.tsv'), '# name\tsource file:line (regenerate: pnpm oracle corpus-update)\n' + index);
 }
 
 /** Load the committed corpus: [{name, abc}] sorted by name. */
 export function loadCorpus(root) {
 	const dir = path.join(root, CORPUS_DIR);
-	if (!fs.existsSync(dir)) throw new Error(`no corpus in ${CORPUS_DIR}; run \`just oracle corpus-update\``);
+	if (!fs.existsSync(dir)) throw new Error(`no corpus in ${CORPUS_DIR}; run \`pnpm oracle corpus-update\``);
 	return fs.readdirSync(dir).filter(f => f.endsWith('.abc')).sort()
 		.map(f => ({ name: f.slice(0, -4), abc: fs.readFileSync(path.join(dir, f), 'utf8') }));
 }

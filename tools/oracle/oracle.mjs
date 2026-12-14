@@ -93,7 +93,7 @@ function readInputs(o) {
 		if (f === '-') entries.push({ name: 'stdin', abc: fs.readFileSync(0, 'utf8') });
 		else {
 			try { entries.push({ name: path.basename(f).replace(/\.abc$/, ''), abc: fs.readFileSync(f, 'utf8') }); }
-			catch (e) { fail(`cannot read ${f}: ${e.code || e.message} (inside the container only the repository is visible; pipe other files with -)`); }
+			catch (e) { fail(`cannot read ${f}: ${e.code || e.message}`); }
 		}
 	}
 	if (!entries.length) fail(`no input\n${usage}`);

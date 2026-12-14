@@ -10,16 +10,17 @@ For changes before the fork, see upstream's
 
 ### Added
 
-- A headless browser test runner (`npm test`, `just test`) with a known-failure baseline in `tests/known-failures.txt`, a dev container (`compose.yaml`) driven by a small `justfile`, and GitHub Actions CI.
-- An oracle (`npm run oracle`, `just oracle`) that renders ABC with two versions of the library, such as the working tree and the fork point, and reports per channel what differs, with a regression corpus in `tests/oracle-corpus/`.
+- A headless browser test runner (`pnpm test`) with a known-failure baseline in `tests/known-failures.txt`, and GitHub Actions CI.
+- An oracle (`pnpm oracle`, `pnpm corpus`) that renders ABC with two versions of the library, such as the working tree and the fork point, and reports per channel what differs, with a regression corpus in `tests/oracle-corpus/`.
 
 ### Changed
 
+- The project uses pnpm (`packageManager` in `package.json`) instead of npm. `package-lock.json` is replaced by `pnpm-lock.yaml`, and the build scripts call webpack directly.
 - The package is renamed to `@bno84/abcjs-clank`, and the version restarts at 0.1.0.
 - `abcjs.signature` now starts with `abcjs-clank` instead of `abcjs-basic`.
 - bno84 is the package `author`. Paul Rosen and Gregory Dyke are listed first among the `contributors` as the original authors of abcjs.
 - `index.js` no longer has a license header comment, and the unused `license.js` is gone. The build banner is a short notice from `package.json` metadata, and no `.LICENSE` file is extracted. The full license ships as `LICENSE.md`.
-- `dist/` is no longer committed. Run `npm run build` to create it.
+- `dist/` is no longer committed. Run `pnpm build` to create it.
 - The README, license and changelog describe the fork and credit the original authors.
 
 ### Removed

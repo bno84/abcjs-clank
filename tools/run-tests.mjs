@@ -12,7 +12,7 @@ const HEADER = `# Known test failures: pre-existing upstream abcjs failures at t
 # (tag clank-fork-point, abcjs 6.7.3). One full test title (suite path + test) per line, sorted.
 # The runner only fails on failures that are not listed here. When a listed test
 # passes, the runner reports it so it can be removed. Regenerate with:
-#   just test --update-baseline
+#   pnpm test --update-baseline
 `;
 
 const usage = `Usage: node tools/run-tests.mjs [--grep <pattern>] [--json] [--update-baseline] [--timeout <seconds>] [--page <path>]`;
