@@ -1,4 +1,4 @@
-import sprintf from './sprintf.js';
+import sprintf from './sprintf.ts';
 import roundNumber from './round-number.js';
 
 function printLine(renderer, x1, x2, y, klass, name, dy) {

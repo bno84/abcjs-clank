@@ -27,46 +27,57 @@
  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-function strRepeat(s, count) {
-	const o = [];
+function strRepeat(s: string, count: number): string {
+	const o: string[] = [];
 	while (count > 0)
 		o[--count] = s;
 	return o.join('');
 }
 
-function sprintf(format, ...args) {
+function sprintf(format: string, ...args: unknown[]): string {
 	// The arguments are numbered from the format, as `%1$s` counts them.
-	const argv = [format, ...args];
-	let i = 0;
-	let f = argv[i++];
-	const o = [];
+	const argv: unknown[] = [format, ...args];
+	let i = 1;
+	let f = format;
+	const o: string[] = [];
 	while (f) {
-		let m;
+		let m: RegExpExecArray | null;
 		if ((m = /^[^\x25]+/.exec(f))) o.push(m[0]);
 		else if ((m = /^\x25{2}/.exec(f))) o.push('%');
 		else if ((m = /^\x25(?:(\d+)\$)?(\+)?(0|'[^$])?(-)?(\d+)?(?:\.(\d+))?([b-fosuxX])/.exec(f))) {
-			let a = argv[m[1] || i++];
-			if (a == null) throw ("Too few arguments.");
-			if (/[^s]/.test(m[7]) && (typeof (a) != 'number'))
-				throw ("Expecting number but found " + typeof (a));
-			switch (m[7]) {
-				case 'b': a = a.toString(2); break;
-				case 'c': a = String.fromCharCode(a); break;
-				case 'd': a = parseInt(a); break;
-				case 'e': a = m[6] ? a.toExponential(m[6]) : a.toExponential(); break;
-				case 'f': a = m[6] ? parseFloat(a).toFixed(m[6]) : parseFloat(a); break;
-				case 'o': a = a.toString(8); break;
-				case 's': a = ((a = String(a)) && m[6] ? a.substring(0, m[6]) : a); break;
-				case 'u': a = Math.abs(a); break;
-				case 'x': a = a.toString(16); break;
-				case 'X': a = a.toString(16).toUpperCase(); break;
+			// The position is a property name, as an array has it: "01" is no index.
+			const arg = (argv as unknown as Record<string, unknown>)[m[1] || i++];
+			// eslint-disable-next-line @typescript-eslint/only-throw-error -- sprintf has always thrown strings.
+			if (arg == null) throw ("Too few arguments.");
+			const conversion = m[7] ?? "";
+			let a: string | number;
+			if (conversion === 's') {
+				// eslint-disable-next-line @typescript-eslint/no-base-to-string -- %s formats any value, objects as "[object Object]".
+				a = String(arg);
+				if (a && m[6]) a = a.substring(0, Number(m[6]));
+			} else {
+				// eslint-disable-next-line @typescript-eslint/only-throw-error -- sprintf has always thrown strings.
+				if (typeof arg !== 'number') throw ("Expecting number but found " + typeof arg);
+				a = arg;
+				switch (conversion) {
+					case 'b': a = arg.toString(2); break;
+					case 'c': a = String.fromCharCode(arg); break;
+					case 'd': a = parseInt(String(arg)); break;
+					case 'e': a = m[6] ? arg.toExponential(Number(m[6])) : arg.toExponential(); break;
+					case 'f': a = m[6] ? parseFloat(String(arg)).toFixed(Number(m[6])) : parseFloat(String(arg)); break;
+					case 'o': a = arg.toString(8); break;
+					case 'u': a = Math.abs(arg); break;
+					case 'x': a = arg.toString(16); break;
+					case 'X': a = arg.toString(16).toUpperCase(); break;
+				}
 			}
-			a = (/[def]/.test(m[7]) && m[2] && a > 0 ? '+' + a : a);
-			const c = m[3] ? m[3] == '0' ? '0' : m[3][1] : ' ';
-			const x = m[5] - String(a).length;
+			a = (/[def]/.test(conversion) && m[2] && Number(a) > 0 ? '+' + a : a);
+			const c = m[3] ? m[3] == '0' ? '0' : m[3].charAt(1) : ' ';
+			const x = Number(m[5]) - String(a).length;
 			const p = m[5] ? strRepeat(c, x) : '';
 			o.push(m[4] ? a + p : p + a);
 		}
+		// eslint-disable-next-line @typescript-eslint/only-throw-error -- sprintf has always thrown strings.
 		else throw ("Huh ?!");
 		f = f.substring(m[0].length);
 	}

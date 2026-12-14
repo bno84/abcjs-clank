@@ -3,7 +3,7 @@ describe("sprintf", function() {
 	// The module is loaded on its own with a dynamic import, since the test files are classic scripts.
 	var sprintf;
 	before(function() {
-		return import('../../src/write/draw/sprintf.js').then(function(m) { sprintf = m.default; });
+		return import('../../src/write/draw/sprintf.ts').then(function(m) { sprintf = m.default; });
 	});
 
 	it("pads to a width", function() {

@@ -1,4 +1,4 @@
-import sprintf from './sprintf.js';
+import sprintf from './sprintf.ts';
 import spacing from '../helpers/spacing.ts';
 import renderText from './text.js';
 
