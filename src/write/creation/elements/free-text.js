@@ -20,7 +20,7 @@ function FreeText(info, vskip, getFontAndAttr, paddingLeft, width, getTextSize) 
 	} else if (text) {
 		var maxHeight = 0;
 		var leftSide = paddingLeft;
-		var currentFont = 'textfont';
+		var currentFont;
 		for (var i = 0; i < text.length; i++) {
 			if (text[i].font) {
 				currentFont = text[i].font;

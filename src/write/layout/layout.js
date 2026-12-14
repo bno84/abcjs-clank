@@ -65,7 +65,6 @@ var layout = function (renderer, abctune, width, space, expandToWidest, timeBase
 var setXSpacing = function (renderer, width, space, staffGroup, formatting, isLastLine, debug) {
 	var leftEdge = getLeftEdgeOfStaff(renderer, staffGroup.getTextSize, staffGroup.voices, staffGroup.brace, staffGroup.bracket);
 	var newspace = space;
-	//dumpGroup("before", staffGroup)
 	for (var it = 0; it < 8; it++) { // TODO-PER: shouldn't need multiple passes, but each pass gets it closer to the right spacing. (Only affects long lines: normal lines break out of this loop quickly.)
 		// console.log("iteration", it)
 		var ret = layoutStaffGroup(newspace, renderer.minPadding, debug, staffGroup, leftEdge);
@@ -74,27 +73,9 @@ var setXSpacing = function (renderer, width, space, staffGroup, formatting, isLa
 			console.log("setXSpace", it, staffGroup.w, newspace, staffGroup.minspace);
 		if (newspace === null) break;
 	}
-	//dumpGroup("after",staffGroup)
 	centerWholeRests(staffGroup.voices);
 	return staffGroup.w - leftEdge
 };
-
-function replacer(key, value) {
-	// Filtering out properties
-	if (key === 'parent') {
-		return 'parent';
-	}
-	if (key === 'beam') {
-		return 'beam';
-	}
-	return value;
-}
-
-function dumpGroup(label, staffGroup) {
-	console.log("=================== " + label + " =========================")
-	console.log(staffGroup)
-	console.log(JSON.stringify(staffGroup, replacer, "\t"))
-}
 
 function calcHorizontalSpacing(isLastLine, stretchLast, targetWidth, lineWidth, spacing, spacingUnits, minSpace, padding) {
 	if (isLastLine) {

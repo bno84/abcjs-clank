@@ -32,7 +32,6 @@ var sequence;
 		var drumOn = drumPattern !== "";
 		var drumOffAfterIntro = !!options.drumOff
 		var style = []; // The note head style for each voice.
-		var rhythmHeadThisBar = false; // Rhythm notation was detected.
 		var crescendoSize = 50; // how much to increase or decrease volume when crescendo/diminuendo is encountered.
 
 		// All of the above overrides need to be integers
@@ -284,7 +283,6 @@ var sequence;
 
 										voices[voiceNumber].push(noteElem);
 										if (elem.style === "rhythm") {
-											rhythmHeadThisBar = true;
 											chordVoiceOffThisBar(voices)
 										}
 										noteEventsInBar++;
@@ -319,7 +317,6 @@ var sequence;
 									setDynamics(elem);
 									noteEventsInBar = 0;
 									repeats[voiceNumber].addBar(elem, voiceNumber)
-									rhythmHeadThisBar = false;
 									break;
 								case 'style':
 									style[voiceNumber] = elem.head;
@@ -516,7 +513,7 @@ var sequence;
 				while (voices[vv][insertPoint].el_type !== "note" && voices[vv].length > insertPoint)
 					insertPoint++;
 				if (voices[vv].length > insertPoint) {
-					for (var w = 0; w < drumIntro; w++) {
+					for (w = 0; w < drumIntro; w++) {
 						// If it is the last measure of intro, subtract the pickups.
 						if (pickups === 0 || w < drumIntro-1) {
 							voices[vv].splice(insertPoint, 0, 
@@ -530,7 +527,7 @@ var sequence;
 					}
 					if (drumOffAfterIntro) {
 						drumOn = false
-						voices[vv].splice(insertPoint++, 0, {el_type: 'drum', params: { pattern: drumPattern, bars: drumBars, intro: drumIntro, on: drumOn}});
+						voices[vv].splice(insertPoint, 0, {el_type: 'drum', params: { pattern: drumPattern, bars: drumBars, intro: drumIntro, on: drumOn}});
 						drumOffAfterIntro = false
 					}
 				}
@@ -634,18 +631,19 @@ var sequence;
 				meter = { el_type: 'meter', num: 2, den: 2 };
 				measureLength = 2/2
 				break;
-			case "specified":
-				// TODO-PER: only taking the first meter, so the complex meters are not handled.
-				let num = 0
-				if (element.value && element.value.length > 0 && element.value[0].num.indexOf('+') > 0) {
-					var parts = element.value[0].num.split('+')
-					for (var i = 0; i < parts.length; i++)
-						num += parseInt(parts[i],10)
-				} else
-					num = parseInt(element.value[0].num, 10);
-				meter = { el_type: 'meter', num: num, den: element.value[0].den };
-				measureLength = num / parseInt(element.value[0].den,10)
-				break;
+			case "specified": {
+					// TODO-PER: only taking the first meter, so the complex meters are not handled.
+					let num = 0
+					if (element.value && element.value.length > 0 && element.value[0].num.indexOf('+') > 0) {
+						var parts = element.value[0].num.split('+')
+						for (var i = 0; i < parts.length; i++)
+							num += parseInt(parts[i],10)
+					} else
+						num = parseInt(element.value[0].num, 10);
+					meter = { el_type: 'meter', num: num, den: element.value[0].den };
+					measureLength = num / parseInt(element.value[0].den,10)
+					break;
+			}
 			default:
 				// This should never happen.
 				meter = { el_type: 'meter' };

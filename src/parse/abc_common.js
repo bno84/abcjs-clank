@@ -13,7 +13,7 @@ parseCommon.cloneArray = function(source) {
 parseCommon.cloneHashOfHash = function(source) {
 	var destination = {};
 	for (var property in source)
-		if (source.hasOwnProperty(property))
+		if (Object.hasOwn(source, property))
 			destination[property] = Object.assign({},source[property]);
 	return destination;
 };
@@ -21,7 +21,7 @@ parseCommon.cloneHashOfHash = function(source) {
 parseCommon.cloneHashOfArrayOfHash = function(source) {
 	var destination = {};
 	for (var property in source)
-		if (source.hasOwnProperty(property))
+		if (Object.hasOwn(source, property))
 			destination[property] = parseCommon.cloneArray(source[property]);
 	return destination;
 };

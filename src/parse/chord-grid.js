@@ -76,7 +76,6 @@ function flattenVoices(staves) {
 	staves.forEach((staff, staffNum) => {
 		if (staff.voices) {
 			staff.voices.forEach((voice, voiceNum) => {
-				let currentPartNum = 0
 				let beatNum = 0
 				let measureNum = 0
 				voice.forEach(element => {

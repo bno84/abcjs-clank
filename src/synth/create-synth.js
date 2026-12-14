@@ -440,8 +440,6 @@ function CreateSynth() {
 			}
 			return panDistances;
 		}
-		// There was either no panning, or the parameters were illegal
-		return null;
 	}
 
 	// This is called after everything is set up, so it can quickly make sound

@@ -1,7 +1,5 @@
 //    abc_renderer.js: API to render to SVG/Raphael/whatever rendering engine
 
-/*global Math */
-
 import spacing from './helpers/spacing.js';
 import Svg from './svg.js';
 

@@ -9,7 +9,7 @@ var resizeDivs = {};
 function resizeOuter() {
     var width = window.innerWidth;
     for (var id in resizeDivs) {
-        if (resizeDivs.hasOwnProperty(id)) {
+        if (Object.hasOwn(resizeDivs, id)) {
             var outer = resizeDivs[id];
             var ofs = outer.offsetLeft;
             width -= ofs * 2;
@@ -79,7 +79,7 @@ var renderAbc = function(output, abc, parserParams, engraverParams, renderParams
     var key;
     if (parserParams) {
         for (key in parserParams) {
-            if (parserParams.hasOwnProperty(key)) {
+            if (Object.hasOwn(parserParams, key)) {
                 params[key] = parserParams[key];
             }
         }
@@ -89,7 +89,7 @@ var renderAbc = function(output, abc, parserParams, engraverParams, renderParams
     }
     if (engraverParams) {
         for (key in engraverParams) {
-            if (engraverParams.hasOwnProperty(key)) {
+            if (Object.hasOwn(engraverParams, key)) {
 	            // There is a conflict with the name of the parameter "listener". If it is in the second parameter, then it is for click.
 	            if (key === "listener") {
 	            	if (engraverParams[key].highlight)
@@ -101,7 +101,7 @@ var renderAbc = function(output, abc, parserParams, engraverParams, renderParams
     }
     if (renderParams) {
         for (key in renderParams) {
-            if (renderParams.hasOwnProperty(key)) {
+            if (Object.hasOwn(renderParams, key)) {
                 params[key] = renderParams[key];
             }
         }

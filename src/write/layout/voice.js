@@ -104,25 +104,12 @@ function setLaneForChord(absElems) {
 	return { above: rightMostAbove.length, below: rightMostBelow.length };
 }
 
-function numAnnotationsBelow(absElem) {
-	var count = 0;
-	for (var j = 0; j < absElem.children.length; j++) {
-		var relElem = absElem.children[j];
-		if (relElem.chordHeightBelow)
-			count++;
-	}
-	return count;
-}
-
 function setLane(absElems, numLanesAbove, numLanesBelow) {
 	for (var i = 0; i < absElems.length; i++) {
-		var below = numAnnotationsBelow(absElems[i]);
 		for (var j = 0; j < absElems[i].children.length; j++) {
 			var relElem = absElems[i].children[j];
 			if (relElem.chordHeightAbove) {
 				relElem.invertLane(numLanesAbove);
-				// } else if (relElem.chordHeightBelow) {
-				// 	relElem.invertLane(below);
 			}
 		}
 	}

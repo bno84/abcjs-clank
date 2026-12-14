@@ -14,7 +14,7 @@ function translateChord(chordString, jazzchords, germanAlphabet) {
 	for (let i = 0; i < lines.length; i++) {
 		let chord = lines[i];
 		// If the chord isn't in a recognizable format then just skip it.
-		let reg = chord.match(/^([ABCDEFG][♯♭]?)?([^\/]+)?(\/([ABCDEFG][#b♯♭]?))?/);
+		let reg = chord.match(/^([ABCDEFG][♯♭]?)?([^/]+)?(\/([ABCDEFG][#b♯♭]?))?/);
 		if (!reg) {
 			continue;
 		}

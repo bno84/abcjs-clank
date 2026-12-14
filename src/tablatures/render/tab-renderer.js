@@ -1,4 +1,3 @@
-/* eslint-disable no-debugger */
 import VoiceElement from '../../write/creation/elements/voice-element.js';
 import TabAbsoluteElements from './tab-absolute-elements.js';
 import spacing from '../../write/helpers/spacing.js';

@@ -7,7 +7,7 @@ import RelativeElement from '../../write/creation/elements/relative-element.js';
 function isObject(a) { return a != null && a.constructor === Object; }
 function cloneObject(dest, src) {
 	for (var prop in src) {
-		if (src.hasOwnProperty(prop)) {
+		if (Object.hasOwn(src, prop)) {
 			if (!(Array.isArray(src[prop]) || isObject(src[prop]))) {
 				dest[prop] = src[prop];
 			}
@@ -184,8 +184,8 @@ TabAbsoluteElements.prototype.build = function (plugin,
 	//console.log("RENDER TabAbsoluteElements build")
 	var source = staffAbsolute[staffIndex + voiceIndex];
 	var dest = staffAbsolute[tabVoiceIndex];
-	var tabPos = null;
-	var defNote = null;
+	var tabPos;
+	var defNote;
 	if (source.children[0].abcelem.el_type != 'clef') {
 		// keysig missing => provide one for tabs
 		if (keySig != 'none') {
@@ -245,7 +245,6 @@ TabAbsoluteElements.prototype.build = function (plugin,
 					tabPos = convertToNumber(plugin, null, restGraces);
 					if (tabPos.error) return;
 					// build relative for grace
-					defGrace = { el_type: "note", startChar: absChild.abcelem.startChar, endChar: absChild.abcelem.endChar, notes: [], grace: true };
 					buildGraceRelativesForRest(plugin, abs, absChild, tabPos.graces, tabVoice);
 				}
 				break;

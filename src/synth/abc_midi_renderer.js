@@ -7,7 +7,7 @@ var rendererFactory;
 	"use strict";
 	function setAttributes(elm, attrs) {
 		for (var attr in attrs)
-			if (attrs.hasOwnProperty(attr))
+			if (Object.hasOwn(attrs, attr))
 				elm.setAttribute(attr, attrs[attr]);
 		return elm;
 	}

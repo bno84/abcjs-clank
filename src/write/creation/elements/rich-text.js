@@ -13,7 +13,6 @@ function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSiz
 			rows.push({move: attr.marginTop})
 
 		var largestY = 0;
-		var gap = 0;
 		var row = {
 			left: paddingLeft,
 			anchor: attr.anchor,
@@ -40,9 +39,6 @@ function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSiz
 				row.phrases.push(phrase);
 				var size = getTextSize.calc(thisWord.text, font, klass);
 				largestY = Math.max(largestY, size.height);
-				if (thisWord.text[thisWord.text.length - 1] === ' ') {
-					gap = space.width
-				}
 		}
 		rows.push({ move: largestY });
 	}

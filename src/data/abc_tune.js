@@ -279,7 +279,7 @@ var Tune = function() {
 	function makeSortedArray(hash) {
 		var arr = [];
 		for (var k in hash) {
-			if (hash.hasOwnProperty(k))
+			if (Object.hasOwn(hash, k))
 				arr.push(hash[k]);
 		}
 		arr = arr.sort(function (a, b) {
@@ -371,7 +371,7 @@ var Tune = function() {
 					if (element.abcelem.midiPitches && element.abcelem.midiPitches.length) {
 						if (!eventHash["event" + voiceTimeMilliseconds].midiPitches)
 							eventHash["event" + voiceTimeMilliseconds].midiPitches = [];
-						for (var i = 0; i < element.abcelem.midiPitches.length; i++)
+						for (i = 0; i < element.abcelem.midiPitches.length; i++)
 							eventHash["event" + voiceTimeMilliseconds].midiPitches.push(element.abcelem.midiPitches[i]);
 					}
 					if (element.abcelem.midiGraceNotePitches && element.abcelem.midiGraceNotePitches.length) {
@@ -437,8 +437,6 @@ var Tune = function() {
 
 	this.setupEvents = function(startingDelay, timeDivider, startingBpm, warp) {
 		if (!warp) warp = 1;
-		var timingEvents = [];
-
 		var eventHash = {};
 		// The time is the number of seconds from the beginning of the piece.
 		// The units we are scanning are in notation units (i.e. 0.25 is a quarter note)
@@ -516,7 +514,7 @@ var Tune = function() {
 			maxVoiceTimeMilliseconds = Math.max(maxVoiceTimeMilliseconds, voiceTimeMilliseconds)
 		}
 		// now we have all the events, but if there are multiple voices then there may be events out of order or duplicated, so normalize it.
-		timingEvents = makeSortedArray(eventHash);
+		var timingEvents = makeSortedArray(eventHash);
 		addVerticalInfo(timingEvents);
 		addEndPoints(this.lines, timingEvents)
 		timingEvents.push({ type: "end", milliseconds: maxVoiceTimeMilliseconds });

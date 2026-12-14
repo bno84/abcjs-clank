@@ -1,7 +1,5 @@
 //    abc_engraver_controller.js: Controls the engraving process of an ABCJS abstract syntax tree as produced by ABCJS/parse
 
-/*global Math */
-
 import spacing from './helpers/spacing.js';
 import AbstractEngraver from './creation/abstract-engraver.js';
 import Renderer from './renderer.js';
@@ -339,7 +337,6 @@ function splitSvgIntoLines(renderer, output, title, responsive, scale) {
 	var width = responsive === 'resize' ? source.viewBox.baseVal.width : source.getAttribute("width")
 	var sections = output.querySelectorAll("svg > g") // each section is a line, or the top matter or the bottom matter, or text that has been inserted.
 	var nextTop = 0 // There are often gaps between the elements for spacing, so the actual top and height needs to be inferred.
-	var wrappers = [] // Create all the elements and place them at once because we use the current svg to get data. It would disappear after placing the first line.
 	var svgs = []
 	for (var i = 0; i < sections.length; i++) {
 		var section = sections[i]
@@ -370,11 +367,8 @@ function splitSvgIntoLines(renderer, output, title, responsive, scale) {
 		wrapper.appendChild(svg)
 		svgs.push(svg)
 		output.appendChild(wrapper)
-		//wrappers.push(wrapper)
 		nextTop = box.y + box.height
 	}
-	// for (i = 0; i < wrappers.length; i++)
-	// 	output.appendChild(wrappers[i])
 	output.removeChild(source)
 	return svgs;
 }

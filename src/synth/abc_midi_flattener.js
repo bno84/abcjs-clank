@@ -15,7 +15,6 @@ var flatten;
 	var barAccidentals;
 	var accidentals;
 	var transpose;
-	var bagpipes;
 	var tracks;
 	var startingTempo;
 	var startingMeter;
@@ -24,7 +23,6 @@ var flatten;
 	var currentInstrument;
 	// var channel;
 	var currentTrack;
-	var lastNoteDurationPosition;
 	var currentTrackName;
 	var lastEventTime;
 	var chordTrack;
@@ -43,7 +41,6 @@ var flatten;
 	var slurCount = 0;
 
 	var drumTrack;
-	var drumTrackFinished;
 	var drumDefinition = {};
 	var drumBars;
 
@@ -60,7 +57,6 @@ var flatten;
 		if (!midiOptions) midiOptions = {};
 		barAccidentals = [];
 		accidentals = [0,0,0,0,0,0,0];
-		bagpipes = false;
 		tracks = [];
 		startingTempo = options.qpm;
 		startingMeter = undefined;
@@ -87,7 +83,6 @@ var flatten;
 
 		// For the drum/metronome track.
 		drumTrack = [];
-		drumTrackFinished = false;
 		drumDefinition = {};
 		drumBars = 1;
 
@@ -113,7 +108,6 @@ var flatten;
 		for (var i = 0; i < voices.length; i++) {
 			transpose = 0;
 			chordTrack.setTranspose(transpose)
-			lastNoteDurationPosition = -1;
 			var voice = voices[i];
 			currentTrack = [{ cmd: 'program', channel: i, instrument: instrument }];
 			currentTrackName = undefined;
@@ -166,7 +160,7 @@ var flatten;
 						chordTrack.setLastBarTime(lastBarTime)
 						break;
 					case "bagpipes":
-						bagpipes = true;
+						// Nothing to do: the flattener plays bagpipe tunes like any other.
 						break;
 					case "instrument":
 						if (instrument === undefined)
@@ -231,8 +225,6 @@ var flatten;
 				currentTrack.unshift(currentTrackName);
 			tracks.push(currentTrack);
 			chordTrack.finish()
-			if (drumTrack.length > 0) // Don't do drums on more than one track, so turn off drum after we create it.
-				drumTrackFinished = true;
 		}
 		// See if any notes are octaves played at the same time. If so, raise the pitch of the higher one.
 		if (options.detuneOctave)
@@ -320,7 +312,7 @@ var flatten;
 				}
 			}
 			for (var key in ties) {
-				if (ties.hasOwnProperty(key)) {
+				if (Object.hasOwn(ties, key)) {
 					var item = ties[key];
 					delete voice[item.el].pitches[item.pitch].startTie;
 				}
@@ -424,10 +416,7 @@ var flatten;
 	}
 
 	function doModifiedNotes(noteModification, p) {
-		var noteTime;
-		var numNotes;
 		var start = p.start;
-		var pp;
 		var runningDuration = p.duration;
 		var shortestNote = durationRounded(1.0 / 32);
 
@@ -442,7 +431,7 @@ var flatten;
 				}
 				break;
 		      case "trillh":
-			        var note = 1;
+			        note = 1;
 			        while (runningDuration > 0) {
 			          currentTrack.push({
 			            cmd: 'note',
@@ -618,8 +607,6 @@ var flatten;
 					currentTrack.push(p);
 				}
 			}
-			lastNoteDurationPosition = currentTrack.length-1;
-
 		}
 		var realDur = getRealDuration(elem);
 		lastEventTime = Math.max(lastEventTime, timeToRealTime(elem.time)+durationRounded(realDur));

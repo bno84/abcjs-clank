@@ -60,7 +60,6 @@ var abcTablatures = {
 			this.inited = true;
 		}
 		var returned = null;
-		var nbPlugins = 0;
 		if (params.tablature) {
 			// validate requested plugins 
 			var tabs = params.tablature;
@@ -93,7 +92,6 @@ var abcTablatures = {
 					// proceed with tab plugin  init 
 					// plugin.init(tune, tuneNumber, args, ii);
 					returned.push(pluginInstance);
-					nbPlugins++;
 				} else if (instrument === '') {
 					// create a placeholder - there is no tab for this staff
 					returned.push(null)
@@ -140,8 +138,8 @@ var abcTablatures = {
 			// If tab param "firstStaffOnly", remove the tab label after the first staff
 			if (staffLineCount > 1) {
 				if (tabs && (tabs.length > 0)) {
-					var nTabs = tabs.length;
-					for (var kk = 0; kk < nTabs; ++kk) {
+					nTabs = tabs.length;
+					for (kk = 0; kk < nTabs; ++kk) {
 						if (tabs[kk].params.firstStaffOnly) {
 							// Set the staff draw suppression flag
 							tabs[kk].params.suppress = true;

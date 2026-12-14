@@ -125,7 +125,7 @@ var TuneBuilder = function (tune) {
 			}
 		}
 
-		for (var i = 0; i < tune.lines.length; i++) {
+		for (i = 0; i < tune.lines.length; i++) {
 			var staff = tune.lines[i].staff;
 			if (staff) {
 				for (tune.staffNum = 0; tune.staffNum < staff.length; tune.staffNum++) {
@@ -620,9 +620,9 @@ function resolveOverlays(tune) {
 
 
 function findLastBar(voice, start) {
-	for (var i = start - 1; i > 0 && voice[i].el_type !== "bar"; i--) {
-
-	}
+	var i = start - 1;
+	while (i > 0 && voice[i].el_type !== "bar")
+		i--;
 	return i;
 }
 

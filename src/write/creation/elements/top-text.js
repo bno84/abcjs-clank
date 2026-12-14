@@ -25,7 +25,7 @@ function TopText(metaText, metaTextInfo, formatting, lines, width, isPrint, padd
 	if (lines.length) {
 		var index = 0;
 		while (index < lines.length && lines[index].subtitle) {
-			var klass = shouldAddClasses ? 'abcjs-text abcjs-subtitle' : ''
+			klass = shouldAddClasses ? 'abcjs-text abcjs-subtitle' : ''
 			richText(this.rows, lines[index].subtitle.text, "subtitlefont", klass, 'subtitle', tLeft, {marginTop: spacing.subtitle, anchor: tAnchor, absElemType: "subtitle", info: lines[index].subtitle},  getTextSize)
 			index++;
 		}
@@ -35,15 +35,9 @@ function TopText(metaText, metaTextInfo, formatting, lines, width, isPrint, padd
 		this.rows.push({ move: spacing.composer });
 		if (metaText.rhythm && metaText.rhythm.length > 0) {
 			var noMove = !!(metaText.composer || metaText.origin);
-			var klass = shouldAddClasses ? 'abcjs-rhythm' : ''
+			klass = shouldAddClasses ? 'abcjs-rhythm' : ''
 			addTextIf(this.rows, { marginLeft: paddingLeft, text: metaText.rhythm, font: 'infofont', klass: klass, absElemType: "rhythm", noMove: noMove, info: metaTextInfo.rhythm, name: "rhythm" }, getTextSize);
 		}
-		var hasSimpleComposerLine = true
-		if (metaText.composer && typeof metaText.composer !== 'string')
-			hasSimpleComposerLine = false
-		if (metaText.origin && typeof metaText.origin !== 'string')
-			hasSimpleComposerLine = false
-			
 		var composerLine = metaText.composer ? metaText.composer : '';
 		if (metaText.origin) {
 			if (typeof composerLine === 'string' && typeof metaText.origin === 'string')
@@ -60,18 +54,18 @@ function TopText(metaText, metaTextInfo, formatting, lines, width, isPrint, padd
 			}
 		}
 		if (composerLine) {
-			var klass = shouldAddClasses ? 'abcjs-composer' : ''
+			klass = shouldAddClasses ? 'abcjs-composer' : ''
 			richText(this.rows, composerLine, 'composerfont', klass, "composer", paddingLeft+width, {anchor: "end", absElemType: "composer", info: metaTextInfo.composer, ingroup: true}, getTextSize)
 		}
 	}
 
 	if (metaText.author && metaText.author.length > 0) {
-		var klass = shouldAddClasses ? 'abcjs-author' : ''
+		klass = shouldAddClasses ? 'abcjs-author' : ''
 		richText(this.rows, metaText.author, 'composerfont', klass, "author", paddingLeft+width, {anchor: "end", absElemType: "author", info: metaTextInfo.author}, getTextSize)
 	}
 
 	if (metaText.partOrder && metaText.partOrder.length > 0) {
-		var klass = shouldAddClasses ? 'abcjs-part-order' : ''
+		klass = shouldAddClasses ? 'abcjs-part-order' : ''
 		richText(this.rows, metaText.partOrder, 'partsfont', klass, "part-order", paddingLeft, {absElemType: "partOrder", info: metaTextInfo.partOrder, anchor: 'start'}, getTextSize)
 
 	}

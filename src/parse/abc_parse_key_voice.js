@@ -7,13 +7,11 @@ var parseKeyVoice = {};
 	var tokenizer;
 	var warn;
 	var multilineVars;
-	var tune;
 	var tuneBuilder;
 	parseKeyVoice.initialize = function(tokenizer_, warn_, multilineVars_, tune_, tuneBuilder_) {
 		tokenizer = tokenizer_;
 		warn = warn_;
 		multilineVars = multilineVars_;
-		tune = tune_;
 		tuneBuilder = tuneBuilder_;
 	};
 
@@ -633,7 +631,7 @@ var parseKeyVoice = {};
 			if (token.warn) {
 				warn("Error parsing voice: " + token.warn, line, start);
 			} else {
-				var attr = null;
+				var attr;
 				switch (token.token) {
 					case 'clef':
 					case 'cl':
@@ -679,8 +677,7 @@ var parseKeyVoice = {};
 					case 'tenor,,':
 					case 'alto,,':
 					case 'none,,':
-// MAE 26 May 2025 Start of additional clefs
-					case 'treble+8':
+					case 'treble+8': // MAE 26 May 2025 Start of additional clefs
 					case 'treble-8':
 					case 'treble^8':
 					case 'treble_8':
@@ -845,7 +842,7 @@ var parseKeyVoice = {};
 			multilineVars.voices[id].staffNum = multilineVars.staves.length-1;
 			var vi = 0;
 			for(var v in multilineVars.voices) {
-				if(multilineVars.voices.hasOwnProperty(v)) {
+				if(Object.hasOwn(multilineVars.voices, v)) {
 					if (multilineVars.voices[v].staffNum === multilineVars.voices[id].staffNum)
 						vi++;
 				}

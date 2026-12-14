@@ -5,7 +5,7 @@ var getMidiFile = function(source, options) {
 	var params = {};
 	if (options) {
 		for (var key in options) {
-			if (options.hasOwnProperty(key)) {
+			if (Object.hasOwn(options, key)) {
 				params[key] = options[key];
 			}
 		}

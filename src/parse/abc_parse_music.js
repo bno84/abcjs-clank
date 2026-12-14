@@ -153,7 +153,7 @@ MusicParser.prototype.parseMusic = function(line) {
 			// Else see if we have a chord, core-note, slur, triplet, or bar.
 
 			var ret;
-			while (1) {
+			while (true) {
 				ret = tokenizer.eatWhiteSpace(line, i);
 				if (ret > 0) {
 					i += ret;
@@ -1052,7 +1052,7 @@ var getCoreNote = function(line, index, el, canHaveBrokenRhythm) {
 	}
 	var state = 'startSlur';
 	var durationSetByPreviousNote = false;
-	while (1) {
+	while (true) {
 		switch(line[index]) {
 			case '(':
 				if (state === 'startSlur') {
@@ -1282,7 +1282,6 @@ var getCoreNote = function(line, index, el, canHaveBrokenRhythm) {
 			else return null;
 		}
 	}
-	return null;
 };
 
 var getBrokenRhythm = function(line, index) {

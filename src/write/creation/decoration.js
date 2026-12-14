@@ -406,7 +406,7 @@ Decoration.prototype.createDecoration = function (voice, decoration, pitch, widt
 
 	yPos.above = Math.max(yPos.above, this.minTop);
 	yPos.below = Math.min(yPos.below, minPitch);
-	var hasOne = stackedDecoration(decoration, width, abselem, yPos, positioning.ornamentPosition, this.minTop, minPitch, accentAbove);
+	stackedDecoration(decoration, width, abselem, yPos, positioning.ornamentPosition, this.minTop, minPitch, accentAbove);
 	//if (hasOne) {
 		//			abselem.top = Math.max(yPos.above + 3, abselem.top); // TODO-PER: Not sure why we need this fudge factor.
 	//}

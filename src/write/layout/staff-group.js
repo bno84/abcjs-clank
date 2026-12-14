@@ -28,7 +28,7 @@ var layoutStaffGroup = function (spacing, minPadding, debug, staffGroup, leftEdg
 	staffGroup.startx = x;
 	var i;
 
-	var currentduration = 0;
+	var currentduration;
 	if (debug) console.log("init layout", spacing);
 	for (i = 0; i < staffGroup.voices.length; i++) {
 		layoutVoiceElements.beginLayout(x, staffGroup.voices[i]);

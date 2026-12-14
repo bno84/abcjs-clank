@@ -31,7 +31,7 @@ function printStem(renderer, x, dx, y1, y2, klass, name) {
 		return renderer.paper.lineToBack(attr);
 	}
 	var pathArray = [["M", x, y1], ["L", x, y2], ["L", x2, y2], ["L", x2, y1], ["z"]];
-	var attr = { path: "" };
+	attr = { path: "" };
 	for (var i = 0; i < pathArray.length; i++)
 		attr.path += pathArray[i].join(" ");
 	if (klass)

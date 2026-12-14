@@ -108,7 +108,6 @@ var Tokenizer = function(lines, multilineVars) {
 					default:
 						return {len: 1, token: "bar_invisible"};
 				}
-				break;
 			case ':':
 				++i;
 				switch (line[i]) {
@@ -126,7 +125,6 @@ var Tokenizer = function(lines, multilineVars) {
 									default:
 										return {len: 3, token: "bar_right_repeat"};
 								}
-								break;
 							case '|':	// :||
 								++i;
 								if (line[i] === ':')  return {len: 4, token: "bar_dbl_repeat"};
@@ -134,11 +132,9 @@ var Tokenizer = function(lines, multilineVars) {
 							default:
 								return {len: 2, token: "bar_right_repeat"};
 						}
-						break;
 					default:
 						return {len: 1, warn: "Unknown bar symbol"};
 				}
-				break;
 			case '[':	// [
 				++i;
 				if (line[i] === '|') {	// [|
@@ -153,7 +149,6 @@ var Tokenizer = function(lines, multilineVars) {
 						return {len: 1, token: "bar_invisible"};
 					return {len: 0};
 				}
-				break;
 			case '|':	// |
 				++i;
 				switch (line[i]) {
@@ -168,7 +163,6 @@ var Tokenizer = function(lines, multilineVars) {
 						return { len: 1+colons, token: "bar_left_repeat"};
 					default: return {len: 1, token: "bar_thin"};
 				}
-				break;
 		}
 		return {len: 0};
 	};
@@ -318,20 +312,16 @@ var Tokenizer = function(lines, multilineVars) {
 				else
 					while (i < end && isLetter(line[i])) i++;
 				tokens.push({ type: 'alpha', token: line.substring(start, i), continueId: isNumber(line[i]), start: start, end: i});
-				start = i + 1;
 			} else if (line[start] === '.' && isNumber(line[i+1])) {
 				i = start+1;
 				var int2 = null;
-				var float2 = null;
 				while (i < end && isNumber(line[i])) i++;
 
-				float2 = parseFloat(line.substring(start, i));
+				var float2 = parseFloat(line.substring(start, i));
 				tokens.push({ type: 'number', token: line.substring(start, i), intt: int2, floatt: float2, continueId: isLetter(line[i]), start: start, end: i});
-				start = i + 1;
 			} else if (isNumber(line[start]) || (line[start] === '-' && isNumber(line[i+1]))) {
 				i = start+1;
 				var intt = null;
-				var floatt = null;
 				while (i < end && isNumber(line[i])) i++;
 				if (line[i] === '.' && isNumber(line[i+1])) {
 					i++;
@@ -339,9 +329,8 @@ var Tokenizer = function(lines, multilineVars) {
 				} else
 					intt = parseInt(line.substring(start, i));
 
-				floatt = parseFloat(line.substring(start, i));
+				var floatt = parseFloat(line.substring(start, i));
 				tokens.push({ type: 'number', token: line.substring(start, i), intt: intt, floatt: floatt, continueId: isLetter(line[i]), start: start, end: i});
-				start = i + 1;
 			} else if (line[start] === ' ' || line[start] === '\t') {
 				i = start+1;
 			} else {

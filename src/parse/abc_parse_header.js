@@ -78,7 +78,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					var tok = tokens.shift();
 					if (tok.token === '(')
 						tok = tokens.shift();
-					while (1) {
+					while (true) {
 						if (tok.type !== 'number') throw "Expected top number of meter";
 						ret.value += parseInt(tok.token);
 						ret.num += tok.token;
@@ -93,7 +93,6 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 						if (tokens.length === 0) throw "Expected top number of meter";
 						tok = tokens.shift();
 					}
-					return ret;	// just to suppress warning
 				};
 
 				var parseFraction = function() {
@@ -112,7 +111,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 				if (tokens.length === 0) throw "Expected meter definition in M: line";
 				var meter = {type: 'specified', value: [ ]};
 				var totalLength = 0;
-				while (1) {
+				while (true) {
 					var ret = parseFraction();
 					totalLength += ret.value;
 					var mv = { num: ret.num };
@@ -341,7 +340,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 
 	this.letter_to_inline_header = function(line, i, startLine)
 	{
-		var needsNewLine = false
+		var needsNewLine;
 		var ws = tokenizer.eatWhiteSpace(line, i);
 		i +=ws;
 		if (line.length >= i+5 && line[i] === '[' && line[i+2] === ':') {
@@ -416,7 +415,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 
 	this.letter_to_body_header = function(line, i)
 	{
-		var needsNewLine = false
+		var needsNewLine;
 		if (line.length >= i+3) {
 			switch(line.substring(i, i+2))
 			{

@@ -205,7 +205,7 @@ var TimingCallbacks = function(target, params) {
 			}
 
 			var position = {};
-			var debugInfo = {};
+			var debugInfo;
 			if (ev) {
 				position.top = ev.top;
 				position.height = ev.height;

@@ -399,7 +399,7 @@ function getClassSet(el) {
 function setClassSet(el, klassSet) {
 	var klasses = [];
 	for (var key in klassSet) {
-		if (klassSet.hasOwnProperty(key))
+		if (Object.hasOwn(klassSet, key))
 			klasses.push(key);
 	}
 	el.setAttribute('class', klasses.join(' '));

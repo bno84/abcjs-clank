@@ -15,7 +15,6 @@ function TabNote(note, clefTranspose) {
 	var newNote = midiToNote(pitch);
 	var isFlat = false;
 	var isSharp = false;
-	var isAltered = false;
 	var natural = null;
 	var quarter = null;
 	var isDouble = false;
@@ -51,7 +50,7 @@ function TabNote(note, clefTranspose) {
 		natural = true;
 		acc = 0;
 	}
-	isAltered = isFlat || isSharp || (quarter != null);
+	var isAltered = isFlat || isSharp || (quarter != null);
 	if (isAltered || natural) {
 		if ((quarter != null) || (isDouble)) {
 			newNote = note.slice(2);

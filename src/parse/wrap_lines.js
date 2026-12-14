@@ -341,7 +341,7 @@ function getRevisedTuneParams(lineBreaks, staffWidth, params) {
 		staffwidth: staffWidth
 	};
 	for (var key in params) {
-		if (params.hasOwnProperty(key) && key !== 'wrap' && key !== 'staffwidth') {
+		if (Object.hasOwn(params, key) && key !== 'wrap' && key !== 'staffwidth') {
 			revisedParams[key] = params[key];
 		}
 	}

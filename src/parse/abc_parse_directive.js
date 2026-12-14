@@ -234,7 +234,7 @@ var parseDirective = {};
 								warn("This font style doesn't support \"box\"", str, position);
 							state = "finished";
 						} else if (word === "utf") {
-							currToken = tokens.shift(); // this gets rid of the "8" after "utf"
+							tokens.shift(); // this gets rid of the "8" after "utf"
 							state = "size";
 						} else
 							warn("Unknown parameter " + currToken.token + " in font definition.", str, position);
@@ -641,24 +641,6 @@ var parseDirective = {};
 				midi_params.push(midi[3].intt);
 				midi_params.push(midi[4].intt);
 			}
-		} else if (midiCmdParam1Integer1OptionalInteger.indexOf(midi_cmd) >= 0) {
-			// ONE INT PARAMETER, ONE OPTIONAL OCTAVE PARAMETER
-			if (midi.length !== 1 || midi.length !== 4)
-				warn("Expected one or two parameters in MIDI " + midi_cmd, restOfString, 0);
-			else if (midi[0].type !== "number")
-				warn("Expected integer parameter in MIDI " + midi_cmd, restOfString, 0);
-			else if (midi.length === 4) {
-				if (midi[1].token !== "octave")
-					warn("Expected octave parameter in MIDI " + midi_cmd, restOfString, 0);
-				if (midi[2].token !== "=")
-					warn("Expected octave parameter in MIDI " + midi_cmd, restOfString, 0);
-				if (midi[3].type !== "number")
-					warn("Expected integer parameter for octave in MIDI " + midi_cmd, restOfString, 0);
-			} else {
-				midi_params.push(midi[0].intt);
-				if (midi.length === 4)
-					midi_params.push(midi[3].intt);
-			}
 		} else if (midiCmdParam1StringVariableIntegers.indexOf(midi_cmd) >= 0) {
 			// ONE STRING, VARIABLE INT PARAMETERS
 			if (midi.length < 2)
@@ -734,18 +716,18 @@ var parseDirective = {};
 				textarr.push({ text: textParts[0] })
 			for (var i = 1; i < textParts.length; i++) {
 				if (textParts[i][0] === '0')
-					textarr.push({ text: textParts[i].substring(1).replace(/\x03/g,"$$") });
+					textarr.push({ text: textParts[i].substring(1).replaceAll("\x03", "$$") });
 				else {
 					var whichFont = parseInt(textParts[i][0],10)
 					if (multilineVars.setfont[whichFont])
-						textarr.push({font: multilineVars.setfont[whichFont], text: textParts[i].substring(1).replace(/\x03/g,"$$") });
+						textarr.push({font: multilineVars.setfont[whichFont], text: textParts[i].substring(1).replaceAll("\x03", "$$") });
 					else
-						textarr[textarr.length-1].text += '$' + textParts[i].replace(/\x03/g,"$$");
+						textarr[textarr.length-1].text += '$' + textParts[i].replaceAll("\x03", "$$");
 				}				
 			}
 			return textarr;
 		}
-		return textstr.replace(/\x03/g,"$$");
+		return textstr.replaceAll("\x03", "$$");
 	};
 
 	var positionChoices = [ 'auto', 'above', 'below', 'hidden' ];
@@ -755,7 +737,7 @@ var parseDirective = {};
 		var restOfString = str.substring(str.indexOf(tokens[0].token)+tokens[0].token.length);
 		restOfString = tokenizer.stripComment(restOfString);
 		var cmd = tokens.shift().token.toLowerCase();
-		var scratch = "";
+		var scratch;
 		var line;
 		switch (cmd)
 		{
@@ -1170,7 +1152,7 @@ var parseDirective = {};
 				if (footerStr[0] === '"' && footerStr[footerStr.length-1] === '"' )
 					footerStr = footerStr.substring(1, footerStr.length-1);
 				var footerArr = footerStr.split('\t');
-				var footer = {};
+				var footer;
 				if (footerArr.length === 1)
 					footer = { left: "", center: footerArr[0], right: "" };
 				else if (footerArr.length === 2)
@@ -1226,7 +1208,7 @@ var parseDirective = {};
 	};
 	parseDirective.globalFormatting = function(formatHash) {
 		for (var cmd in formatHash) {
-			if (formatHash.hasOwnProperty(cmd)) {
+			if (Object.hasOwn(formatHash, cmd)) {
 				var value = ''+formatHash[cmd];
 				var tokens = tokenizer.tokenize(value, 0, value.length);
 				var scratch;

@@ -278,8 +278,7 @@ var strTranspose;
 	}
 
 	var regPitch = /([_^=]*)([A-Ga-g])([,']*)/
-	var regNote = /([_^=]*[A-Ga-g][,']*)(\d*\/*\d*)([\>\<\-\)\.\s\\]*)/
-	var regOptionalNote = /([_^=]*[A-Ga-g][,']*)?(\d*\/*\d*)?([\>\<\-\)]*)?/
+	var regOptionalNote = /([_^=]*[A-Ga-g][,']*)?(\d*\/*\d*)?([><\-)]*)?/
 	//var regSpace = /(\s*)$/
 	//var regOptionalSpace = /(\s*)/
 
@@ -396,7 +395,7 @@ var strTranspose;
 		// I don't know how to capture more than one note, so I'm separating them. There is a limit of the number of notes in a chord depending on the repeats I have here, but it is unlikely to happen in real music.
 		var regOpenBrace = /\{/
 		var regCloseBrace = /\}/
-		var regPreBrace = /([^\{]*)/
+		var regPreBrace = /([^{]*)/
 		var regPreNote = /(\/*)/
 		var match = note.match(new RegExp(regPreBrace.source + regOpenBrace.source + regPreNote.source + regOptionalNote.source +
 			regPreNote.source + regOptionalNote.source + regPreNote.source + regOptionalNote.source + regPreNote.source + regOptionalNote.source +

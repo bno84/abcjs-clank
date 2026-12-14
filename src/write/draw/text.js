@@ -6,8 +6,7 @@ function renderText(renderer, params, alreadyInGroup) {
 	// TODO-PER: Probably need to merge the regular text and rich text better. At the least, rich text loses the font box.
 	if (params.phrases) {
 		//richTextLine = function (phrases, x, y, klass, anchor, target)
-		var elem = renderer.paper.richTextLine(params.phrases, params.x, params.y, params.klass, params.anchor);
-		return elem;
+		return renderer.paper.richTextLine(params.phrases, params.x, params.y, params.klass, params.anchor);
 	}
 
 	if (params.lane) {

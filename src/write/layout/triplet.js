@@ -52,7 +52,7 @@ function layoutTriplet(element) {
 			} else {
 				// See if the middle note is really low.
 				var min = 0;
-				for (var i = 0; i < element.middleElems.length; i++) {
+				for (i = 0; i < element.middleElems.length; i++) {
 					min = Math.min(min, element.middleElems[i].bottom-element.middleElems[i].height);
 				}
 				min -= 3;

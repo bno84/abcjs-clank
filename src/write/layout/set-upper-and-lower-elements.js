@@ -159,7 +159,7 @@ function setUpperAndLowerAbsoluteElements(specialYResolved, element, spacing) {
 	for (var i = 0; i < element.children.length; i++) {
 		var child = element.children[i];
 		for (var key in element.specialY) { // for each class of element that needs to be placed vertically
-			if (element.specialY.hasOwnProperty(key)) {
+			if (Object.hasOwn(element.specialY, key)) {
 				if (child[key]) { // If this relative element has defined a height for this class of element
 					child.pitch = specialYResolved[key];
 					if (key === 'lyricHeightBelow' && child.type === 'lyric' && child.voiceNumber) {

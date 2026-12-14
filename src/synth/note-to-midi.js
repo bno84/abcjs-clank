@@ -12,7 +12,7 @@ var accidentals = {
 var notesInOrder = ['C', '-', 'D', '-', 'E', 'F', '-', 'G', '-', 'A', '-', 'B', 'c', '-', 'd', '-', 'e', 'f', '-', 'g', '-', 'a', '-', 'b']
 
 function noteToMidi(note) {
-	var reg = note.match(/([_^\/]*)([ABCDEFGabcdefg])(,*)('*)/)
+	var reg = note.match(/([_^/]*)([ABCDEFGabcdefg])(,*)('*)/)
 	if (reg && reg.length === 5) {
 		var acc = accidentals[reg[1]]
 		var pitch = notesInOrder.indexOf(reg[2])

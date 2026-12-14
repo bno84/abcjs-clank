@@ -22,8 +22,7 @@ var ChordTrack = function ChordTrack(numVoices, chordsOff, midiOptions, meter) {
 	this.chordTrackFinished = false;
 	this.chordChannel = numVoices; // first free channel for chords
 	this.currentChords = [];
-	this.lastChord;
-	this.chordLastBar;
+	// this.lastChord and this.chordLastBar are set later.
 	this.chordsOff = !!chordsOff
 	this.gChordTacet = this.chordsOff;
 	this.hasRhythmHead = false;
@@ -214,9 +213,6 @@ ChordTrack.prototype.interpretChord = function (name) {
 	bass += this.bassOctaveShift * 12;
 
 	var bass2 = bass - 5;	// The alternating bass is a 4th below
-	var chick;
-	if (name.length === 1)
-		chick = this.chordNotes(bass, '');
 	var remaining = name.substring(1);
 	var acc = remaining.substring(0, 1);
 	if (acc === 'b' || acc === '♭') {
@@ -231,7 +227,7 @@ ChordTrack.prototype.interpretChord = function (name) {
 		remaining = remaining.substring(1);
 	}
 	var arr = remaining.split('/');
-	chick = this.chordNotes(unshiftedBass, arr[0]);
+	var chick = this.chordNotes(unshiftedBass, arr[0]);
 	// If the 5th is altered then the bass is altered. Normally the bass is 7 from the root, so adjust if it isn't.
 	if (chick.length >= 3) {
 		var fifth = chick[2] - chick[0];
@@ -330,7 +326,7 @@ ChordTrack.prototype.resolveChords = function (startTime, endTime) {
 	}
 	if (!thisPattern) {
 		thisPattern = []
-		for (var p = 0; p < (8*num/den)/2; p++) {
+		for (p = 0; p < (8*num/den)/2; p++) {
 			thisPattern.push('chick')
 			thisPattern.push("");
 		}
@@ -338,7 +334,7 @@ ChordTrack.prototype.resolveChords = function (startTime, endTime) {
 	var firstBoom = true
 	// If the pattern is overridden, it might be longer than the length of a measure. If so, then ignore the rest of it
 	var minLength = Math.min(thisPattern.length, currentChordsExpanded.length)
-	for (var p = 0; p < minLength; p++) {
+	for (p = 0; p < minLength; p++) {
 		if (p > 0 && currentChordsExpanded[p-1] && currentChordsExpanded[p] && currentChordsExpanded[p-1].boom !== currentChordsExpanded[p].boom)
 			firstBoom = true
 		var type = thisPattern[p]
@@ -453,7 +449,6 @@ function parseGChord(gchord) {
 
 // This returns an array that has a chord for each 1/8th note position in the current measure
 function expandCurrentChords(currentChords, num8thNotes, beatLength) {
-	beatLength = beatLength * 8 // this is expressed as a fraction, so that 0.25 is a quarter notes. We want it to be the number of 8th notes
 	var chords = []
 	if (currentChords.length === 0)
 		return chords

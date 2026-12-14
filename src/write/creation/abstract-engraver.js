@@ -234,7 +234,7 @@ AbstractEngraver.prototype.createABCVoice = function (abcline, tempo, s, v, isSi
 	}
 	var voiceNumber = voice.voicetotal < 2 ? -1 : voice.voicenumber;
 	for (var slur in this.slurs) {
-		if (this.slurs.hasOwnProperty(slur)) {
+		if (Object.hasOwn(this.slurs, slur)) {
 			// this is already a slur element, but it was created for the last line, so recreate it.
 			this.slurs[slur] = new TieElem({ force: this.slurs[slur].force, voiceNumber: voiceNumber, stemDir: this.slurs[slur].stemDir, style: this.slurs[slur].dotted });
 			if (hint) this.slurs[slur].setHint();
@@ -778,9 +778,9 @@ AbstractEngraver.prototype.addLyric = function (abselem, elem, voiceNumber) {
 };
 
 AbstractEngraver.prototype.createNote = function (elem, nostem, isSingleLineStaff, voice) { //stem presence: true for drawing stemless notehead
-	var notehead = null;
-	var roomtaken = 0; // room needed to the left of the note
-	var roomtakenright = 0; // room needed to the right of the note
+	var notehead;
+	var roomtaken; // room needed to the left of the note
+	var roomtakenright; // room needed to the right of the note
 	var symbolWidth = 0;
 	var additionalLedgers = []; // PER: handle the case of [bc'], where the b doesn't have a ledger line
 
@@ -850,9 +850,7 @@ AbstractEngraver.prototype.createNote = function (elem, nostem, isSingleLineStaf
 	ledgerLines(abselem, elem.minpitch, elem.maxpitch, elem.rest, symbolWidth, additionalLedgers, dir, -2, 1);
 
 	if (elem.chord !== undefined) {
-		var ret3 = addChord(this.getTextSize, abselem, elem, roomtaken, roomtakenright, symbolWidth, this.jazzchords, this.germanAlphabet);
-		roomtaken = ret3.roomTaken;
-		roomtakenright = ret3.roomTakenRight;
+		addChord(this.getTextSize, abselem, elem, roomtaken, roomtakenright, symbolWidth, this.jazzchords, this.germanAlphabet);
 	}
 
 	if (elem.startTriplet) {
@@ -926,7 +924,7 @@ AbstractEngraver.prototype.addSlursAndTies = function (abselem, pitchelem, noteh
 		}
 	} else if (!isGrace) {
 		for (var s in this.slurs) {
-			if (this.slurs.hasOwnProperty(s)) {
+			if (Object.hasOwn(this.slurs, s)) {
 				this.slurs[s].addInternalNote(notehead);
 			}
 		}
@@ -975,7 +973,7 @@ AbstractEngraver.prototype.createBarLine = function (voice, elem, isFirstStaff) 
 	// limit positioning of slurs
 	if (firstdots || seconddots) {
 		for (var slur in this.slurs) {
-			if (this.slurs.hasOwnProperty(slur)) {
+			if (Object.hasOwn(this.slurs, slur)) {
 				this.slurs[slur].setEndX(abselem);
 			}
 		}
@@ -1045,7 +1043,7 @@ AbstractEngraver.prototype.createBarLine = function (voice, elem, isFirstStaff) 
 	abselem.extraw -= 5;
 
 	if (elem.chord !== undefined) {
-		var ret3 = addChord(this.getTextSize, abselem, elem, 0, 0, 0, false, this.germanAlphabet);
+		addChord(this.getTextSize, abselem, elem, 0, 0, 0, false, this.germanAlphabet);
 	}
 
 	return abselem;

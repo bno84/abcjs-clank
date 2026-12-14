@@ -250,9 +250,8 @@ StringPatterns.prototype.tabInfos = function (plugin) {
 	var name = plugin.params.label;
 	if (name) {
 		var tunePos = name.indexOf('%T');
-		var tuning = "";
 		if (tunePos != -1) {
-			tuning = this.toString();
+			var tuning = this.toString();
 			if (plugin.capo > 0) {
 				tuning += ' capo:' + plugin.capo;
 			}

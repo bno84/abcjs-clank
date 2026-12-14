@@ -72,7 +72,7 @@ var Parse = function() {
 	var multilineVars = {
 		reset: function() {
 			for (var property in this) {
-				if (this.hasOwnProperty(property) && typeof this[property] !== "function") {
+				if (Object.hasOwn(this, property) && typeof this[property] !== "function") {
 					delete this[property];
 				}
 			}
@@ -151,7 +151,7 @@ var Parse = function() {
 				}
 			}
 			for (var key in this.inTieChord) {
-				if (this.inTieChord.hasOwnProperty(key))
+				if (Object.hasOwn(this.inTieChord, key))
 					this.endingHoldOver.inTieChord[key] = this.inTieChord[key];
 			}
 		},
@@ -167,7 +167,7 @@ var Parse = function() {
 				}
 			}
 			for (var key in this.endingHoldOver.inTieChord) {
-				if (this.endingHoldOver.inTieChord.hasOwnProperty(key))
+				if (Object.hasOwn(this.endingHoldOver.inTieChord, key))
 					this.inTieChord[key] = this.endingHoldOver.inTieChord[key];
 			}
 		},
@@ -186,7 +186,7 @@ var Parse = function() {
 	};
 
 	var encode = function(str) {
-		var ret = str.replace(/\x12/g, ' ');
+		var ret = str.replaceAll('\x12', ' ');
 		ret = ret.replace(/&/g, '&amp;');
 		ret = ret.replace(/</g, '&lt;');
 		return ret.replace(/>/g, '&gt;');

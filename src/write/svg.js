@@ -1,7 +1,5 @@
 //    abc_voice_element.js: Definition of the VoiceElement class.
 
-/*global module */
-
 var svgNS = "http://www.w3.org/2000/svg";
 
 function Svg(wrapper) {
@@ -95,7 +93,7 @@ Svg.prototype.insertStyles = function (styles) {
 Svg.prototype.setParentStyles = function (attr) {
 	// This is needed to get the size right when there is scaling involved.
 	for (var key in attr) {
-		if (attr.hasOwnProperty(key)) {
+		if (Object.hasOwn(attr, key)) {
 			if (this.svg.parentNode)
 				this.svg.parentNode.style[key] = attr[key];
 		}
@@ -172,7 +170,7 @@ Svg.prototype.text = function (text, attr, target, spanAttr) {
 	var el = document.createElementNS(svgNS, 'text');
 	el.setAttribute("stroke", "none");
 	for (var key in attr) {
-		if (attr.hasOwnProperty(key)) {
+		if (Object.hasOwn(attr, key)) {
 			el.setAttribute(key, attr[key]);
 		}
 	}
@@ -187,7 +185,7 @@ Svg.prototype.text = function (text, attr, target, spanAttr) {
 		var line = document.createElementNS(svgNS, 'tspan');
 		if (spanAttr) {
 			for (var skey in spanAttr) {
-				if (spanAttr.hasOwnProperty(skey)) {
+				if (Object.hasOwn(spanAttr, skey)) {
 					line.setAttribute(skey, spanAttr[skey]);
 				}
 			}
@@ -374,7 +372,7 @@ Svg.prototype.closeGroup = function () {
 Svg.prototype.path = function (attr) {
 	var el = document.createElementNS(svgNS, "path");
 	for (var key in attr) {
-		if (attr.hasOwnProperty(key)) {
+		if (Object.hasOwn(attr, key)) {
 			if (key === 'path')
 				el.setAttributeNS(null, 'd', attr.path);
 			else if (key === 'klass')
@@ -390,7 +388,7 @@ Svg.prototype.path = function (attr) {
 Svg.prototype.pathToBack = function (attr) {
 	var el = document.createElementNS(svgNS, "path");
 	for (var key in attr) {
-		if (attr.hasOwnProperty(key)) {
+		if (Object.hasOwn(attr, key)) {
 			if (key === 'path')
 				el.setAttributeNS(null, 'd', attr.path);
 			else if (key === 'klass')
@@ -430,7 +428,7 @@ Svg.prototype.prepend = function (el) {
 
 Svg.prototype.setAttributeOnElement = function (el, attr) {
 	for (var key in attr) {
-		if (attr.hasOwnProperty(key)) {
+		if (Object.hasOwn(attr, key)) {
 			el.setAttributeNS(null, key, attr[key]);
 		}
 	}

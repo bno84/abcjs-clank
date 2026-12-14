@@ -17,7 +17,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 	if (steps > 11) steps = steps % 12;
 
 	// (chord name w/accidental) (a bunch of stuff) (/) (bass note) (anything else)
-	var match = chord.match(/^([A-G][b#♭♯]?)([^\/]+)?\/?([A-G][b#♭♯]?)?(.+)?/)
+	var match = chord.match(/^([A-G][b#♭♯]?)([^/]+)?\/?([A-G][b#♭♯]?)?(.+)?/)
 	if (!match)
 		return chord; // We don't recognize the format of the chord, so skip it.
 	var name = match[1]
@@ -57,7 +57,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 		chord += extra1
 
 	if (bass) {
-		var index = sharpChords.indexOf(bass)
+		index = sharpChords.indexOf(bass)
 		if (index < 0)
 			index = flatChords.indexOf(bass)
 		if (index < 0)
