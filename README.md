@@ -2,8 +2,9 @@
 
 A JavaScript library that renders [ABC music notation](https://abcnotation.com/) as sheet music in the browser and plays it back with Web Audio.
 
-abcjs-clank is a fork of [abcjs](https://github.com/paulrosen/abcjs) by Paul Rosen, Gregory Dyke and contributors.
-It is published on npm as `@bno84/abcjs-clank`.
+abcjs-clank is a fork of [abcjs](https://github.com/paulrosen/abcjs), created by Paul Rosen and Gregory Dyke and built up by its contributors since 2009.
+Nearly all of the code here is their work; the fork changes it for its own goals.
+It is maintained by bno84 and published on npm as `@bno84/abcjs-clank`.
 
 ## Fork point
 
@@ -28,15 +29,25 @@ The API is still largely the same as upstream abcjs, so the upstream documentati
 
 Differences from upstream are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Development setup
+
+There are two ways to work on this repo:
+
+- **Node.js 24 and npm** on your machine. Use the `npm` commands below.
+  The tests also need a Playwright Chromium: `npx playwright install --with-deps chromium`.
+- **[Podman](https://podman.io/) and [just](https://just.systems/)**, without Node on the host.
+  The `justfile` builds a dev container (`tools/Containerfile`) with Node and Chromium, and runs every command in it.
+  Run `just` to list the recipes.
+  The oracle (`just oracle`, see [tools/oracle/README.md](tools/oracle/README.md)) is only wired up through `just` for now.
+
 ## Building
 
 ```shell
 npm ci
-npm run build
+npm run build   # or: just build
 ```
 
 This writes `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js`.
-Without node on the host, use `just build` (needs only podman and just).
 The package entry point is `index.js`; TypeScript types are in `types/index.d.ts`.
 
 ## Tests
@@ -51,4 +62,4 @@ This runs the browser suite headless and fails only on failures not listed in
 ## License
 
 MIT, see [LICENSE.md](LICENSE.md).
-The original copyright of Paul Rosen and Gregory Dyke is kept.
+The original copyright of Paul Rosen and Gregory Dyke is kept, alongside the fork's.
