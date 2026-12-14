@@ -1,5 +1,11 @@
 // The measurements that the layout is in, in pixels.
-const spacing = {
+export interface Spacing {
+	FONTSIZE: number;
+	STEP: number;
+	SPACE: number;
+}
+
+const spacing: Spacing = {
 	// The size of the font that the glyphs are drawn at.
 	FONTSIZE: 30,
 	// The height of one step of the staff: half the distance between two lines.

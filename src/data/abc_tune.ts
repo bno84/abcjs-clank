@@ -1,6 +1,6 @@
 //    abc_tune.ts: a computer usable internal structure representing one tune.
 
-import spacing from '../write/helpers/spacing.js';
+import spacing from '../write/helpers/spacing.ts';
 import sequence from '../synth/abc_midi_sequencer.js';
 import flatten from '../synth/abc_midi_flattener.js';
 import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';

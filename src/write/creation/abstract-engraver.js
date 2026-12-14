@@ -11,7 +11,7 @@ import Decoration from './decoration.js';
 import EndingElem from './elements/ending-element.js';
 import glyphs from './glyphs.js';
 import RelativeElement from './elements/relative-element.js';
-import spacing from '../helpers/spacing.js';
+import spacing from '../helpers/spacing.ts';
 import StaffGroupElement from './elements/staff-group-element.js';
 import TempoElement from './elements/tempo-element.js';
 import TieElem from './elements/tie-element.js';

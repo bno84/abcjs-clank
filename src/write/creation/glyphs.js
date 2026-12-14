@@ -1,4 +1,4 @@
-import spacing from '../helpers/spacing.js';
+import spacing from '../helpers/spacing.ts';
 
 /**
  * Glyphs and some methods to adjust for their x and y baseline

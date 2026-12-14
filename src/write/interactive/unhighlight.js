@@ -1,4 +1,4 @@
-import setClass from '../helpers/set-class.js';
+import setClass from '../helpers/set-class.ts';
 
 var unhighlight = function (klass, color) {
 	if (klass === undefined)

@@ -1,6 +1,6 @@
 //    abc_engraver_controller.js: Controls the engraving process of an ABCJS abstract syntax tree as produced by ABCJS/parse
 
-import spacing from './helpers/spacing.js';
+import spacing from './helpers/spacing.ts';
 import AbstractEngraver from './creation/abstract-engraver.js';
 import Renderer from './renderer.js';
 import FreeText from './creation/elements/free-text.js';
@@ -10,9 +10,9 @@ import TopText from './creation/elements/top-text.js';
 import BottomText from './creation/elements/bottom-text.js';
 import setupSelection from './interactive/selection.js';
 import layout from './layout/layout.js';
-import Classes from './helpers/classes.js';
-import GetFontAndAttr from './helpers/get-font-and-attr.js';
-import GetTextSize from './helpers/get-text-size.js';
+import Classes from './helpers/classes.ts';
+import GetFontAndAttr from './helpers/get-font-and-attr.ts';
+import GetTextSize from './helpers/get-text-size.ts';
 import draw from './draw/draw.js';
 import tablatures from '../tablatures/abc_tablatures.js';
 import findSelectableElement from './interactive/find-selectable-element.js';

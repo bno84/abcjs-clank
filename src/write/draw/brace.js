@@ -1,5 +1,5 @@
 import sprintf from './sprintf.js';
-import spacing from '../helpers/spacing.js';
+import spacing from '../helpers/spacing.ts';
 import renderText from './text.js';
 
 function drawBrace(renderer, params, selectables) {

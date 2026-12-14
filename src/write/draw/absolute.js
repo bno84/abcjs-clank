@@ -1,7 +1,7 @@
 import drawTempo from './tempo.js';
 import drawRelativeElement from './relative.js';
-import spacing from '../helpers/spacing.js';
-import setClass from '../helpers/set-class.js';
+import spacing from '../helpers/spacing.ts';
+import setClass from '../helpers/set-class.ts';
 import elementGroup from './group-elements.js';
 
 function drawAbsolute(renderer, params, bartop, selectables, staffPos) {

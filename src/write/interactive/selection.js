@@ -1,4 +1,4 @@
-import spacing from '../helpers/spacing.js';
+import spacing from '../helpers/spacing.ts';
 import createAnalysis from './create-analysis.js';
 
 function setupSelection(engraver, svgs) {

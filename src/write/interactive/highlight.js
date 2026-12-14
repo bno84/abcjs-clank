@@ -1,4 +1,4 @@
-import setClass from '../helpers/set-class.js';
+import setClass from '../helpers/set-class.ts';
 
 var highlight = function (klass, color) {
 	if (klass === undefined)
