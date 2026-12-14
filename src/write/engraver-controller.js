@@ -13,7 +13,7 @@ import layout from './layout/layout.js';
 import Classes from './helpers/classes.ts';
 import GetFontAndAttr from './helpers/get-font-and-attr.ts';
 import GetTextSize from './helpers/get-text-size.ts';
-import draw from './draw/draw.js';
+import draw from './draw/draw.ts';
 import tablatures from '../tablatures/abc_tablatures.js';
 import findSelectableElement from './interactive/find-selectable-element.js';
 

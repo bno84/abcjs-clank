@@ -78,7 +78,7 @@ class VoiceElement {
 	// Set by the layout.
 	declare startx?: number;
 	/** The y of the top line of the staff that the bar lines of a tablature staff go up to; set when drawn. */
-	declare topLine?: number;
+	declare topLine?: number | undefined;
 
 	constructor(voicenumber: number, voicetotal: number) {
 		this.children = [];

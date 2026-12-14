@@ -4,8 +4,11 @@
 
 import printSymbol from './print-symbol.ts';
 import printStem from './print-stem.ts';
+import type { ChordGridLine, ChordGridMeasure, Font, Formatting, RichText } from '../../data/model.ts';
+import type { SvgAttributes } from '../svg.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
 
-function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
+function drawChordGrid(renderer: DrawRenderer, parts: ChordGridLine[], leftMargin: number, pageWidth: number, fonts: Formatting): void {
 	const chordFont = fonts.gchordfont
 	const annotationFont = fonts.annotationfont
 	const endingFont = fonts.repeatfont
@@ -37,17 +40,17 @@ function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 					text(renderer, part.name, leftMargin, renderer.y+PART_MARGIN_TOP, 20, subtitleFont, part.name, "abcjs-part", false )
 
 					renderer.moveY(PART_MARGIN_BOTTOM)
-					const numCols = part.lines[0].length
+					const numCols = (part.lines[0] as ChordGridMeasure[]).length
 					const colWidth = pageWidth / numCols
 					part.lines.forEach((line, lineNum) => {
 						let hasEnding = false
 						let hasAnnotation = false
-						line.forEach(measure => {
+						for (const measure of line) {
 							if (measure.ending)
 								hasEnding = true
 							if (measure.annotations && measure.annotations.length > 0)
 								hasAnnotation = true
-						})
+						}
 						const extraTop = hasAnnotation ? ANNOTATION_HEIGHT : hasEnding ? ENDING_HEIGHT : 0
 						line.forEach((measure, barNum) => {
 							const RECT_WIDTH = 1
@@ -91,7 +94,7 @@ function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 	renderer.paper.closeGroup()
 }
 
-function drawPercent(renderer, x, y, offset) {
+function drawPercent(renderer: DrawRenderer, x: number, y: number, offset: number): void {
 	const lineX1 = x - 10
 	const lineX2 = x + 10
 	const lineY1 = y + 10
@@ -119,7 +122,7 @@ function drawPercent(renderer, x, y, offset) {
 
 }
 
-function drawRepeat(renderer, x, y1, y2, isStart, offset) {
+function drawRepeat(renderer: DrawRenderer, x: number, y1: number, y2: number, isStart: boolean, offset: number): void {
 	const lineX = isStart ? x+2 : x-4
 	const circleX = isStart ? x+9 : x-11
 
@@ -148,33 +151,34 @@ const symbols = {
 	"fermata": "scripts.ufermata",
 }
 
-function drawAnnotations(renderer, offset, left, annotations, annotationFont) {
+function drawAnnotations(renderer: DrawRenderer, offset: number, left: number, annotations: string[], annotationFont: Font): void {
 	left += 3
 	let el
-	for (let a = 0; a < annotations.length; a++) {
-		switch (annotations[a]) {
+	for (const annotation of annotations) {
+		switch (annotation) {
 			case 'segno':
 			case 'coda':
 			case "fermata": {
 				left += 12
-				el = printSymbol(renderer, left, -3, symbols[annotations[a]], {
+				el = printSymbol(renderer, left, -3, symbols[annotation], {
 					scalex: 1,
 					scaley: 1,
 					//klass: renderer.controller.classes.generate(klass),
-					name: symbols[annotations[a]]
+					name: symbols[annotation]
 				});
-				const box = el.getBBox()
+				// A symbol that is not found fails here, as before.
+				const box = (el as SVGGraphicsElement).getBBox()
 				left += box.width
 			}
 				break;
 			default:
-				text(renderer, annotations[a], left, offset + 12, 12, annotationFont, null, null, false )
+				text(renderer, annotation, left, offset + 12, 12, annotationFont, null, null, false )
 		}
 	}
 
 }
 
-function drawMeasure(renderer, offset, leftMargin, colWidth, lineNum, barNum, chords, chordFont, margin, height, extraTop) {
+function drawMeasure(renderer: DrawRenderer, offset: number, leftMargin: number, colWidth: number, lineNum: number, barNum: number, chords: ChordGridMeasure['chord'], chordFont: Font, margin: number, height: number, extraTop: number): void {
 	const left = leftMargin + colWidth * barNum
 	if (!chords[1] && !chords[2] && !chords[3])
 		drawSingleChord(renderer, left, offset+extraTop, colWidth-margin, height, chords[0], chordFont, extraTop)
@@ -184,13 +188,13 @@ function drawMeasure(renderer, offset, leftMargin, colWidth, lineNum, barNum, ch
 		drawFourChords(renderer, left, offset, colWidth-margin, height, chords, chordFont, extraTop)
 }
 
-function renderChord(renderer, x, y, size, chord, font, maxWidth) {
+function renderChord(renderer: DrawRenderer, x: number, y: number, size: number, chord: string | undefined, font: Font, maxWidth: number): void {
 	const el = text(renderer, chord, x, y, size, font, null, "abcjs-chord", true)
 	let bb = el.getBBox()
 	let fontSize = size
 	while (bb.width > maxWidth && fontSize >= 14) {
 		fontSize -= 2
-		el.setAttribute('font-size', fontSize)
+		el.setAttribute('font-size', String(fontSize))
 		bb = el.getBBox()
 	}
 }
@@ -200,20 +204,20 @@ const MAX_TWO_CHORDS = 26
 const MAX_FOUR_CHORDS = 20
 const TOP_MARGIN = -3
 
-function drawSingleChord(renderer, left, top, width, height, chord, font, extraTop) {
+function drawSingleChord(renderer: DrawRenderer, left: number, top: number, width: number, height: number, chord: string | undefined, font: Font, extraTop: number): void {
 	if (chord === '%')
 		drawPercent(renderer, left+width/2, top+height/2, extraTop+height/2)
 	else
 		renderChord(renderer, left+width/2, top+height/2+TOP_MARGIN, MAX_ONE_CHORD, chord, font, width)
 }
 
-function drawTwoChords(renderer, left, top, width, height, chord1, chord2, font, extraTop) {
+function drawTwoChords(renderer: DrawRenderer, left: number, top: number, width: number, height: number, chord1: string | undefined, chord2: string | undefined, font: Font, extraTop: number): void {
 	renderer.paper.lineToBack({x1: left, x2: left+width, y1: top+height+extraTop, y2: top+2 })
 	renderChord(renderer, left+width/4, top+height/4+5+extraTop+TOP_MARGIN, MAX_TWO_CHORDS, chord1, font, width/2)
 	renderChord(renderer, left+3*width/4, top+3*height/4+extraTop+TOP_MARGIN, MAX_TWO_CHORDS, chord2, font, width/2)
 }
 
-function drawFourChords(renderer, left, top, width, height, chords, font, extraTop) {
+function drawFourChords(renderer: DrawRenderer, left: number, top: number, width: number, height: number, chords: ChordGridMeasure['chord'], font: Font, extraTop: number): void {
 	const MARGIN = 3
 	renderer.paper.lineToBack({x1: left+MARGIN, x2: left+width-MARGIN, y1: top+height/2+extraTop, y2: top+height/2+extraTop })
 	renderer.paper.lineToBack({x1: left+width/2, x2: left+width/2, y1: top+MARGIN+extraTop, y2: top+height-MARGIN+extraTop })
@@ -228,14 +232,14 @@ function drawFourChords(renderer, left, top, width, height, chords, font, extraT
 		renderChord(renderer, left+3*width/4, top+3*height/4+extraTop+TOP_MARGIN, MAX_FOUR_CHORDS, shortenChord(chords[3]), font, width / 2)
 }
 
-function shortenChord(chord) {
+function shortenChord(chord: string): string {
 	if (chord === "No Chord")
 		return "N.C."
 	return chord
 }
 
-function text(renderer, str, x, y, size, font, dataName, klass, alignCenter) {
-	const attr = {
+function text(renderer: DrawRenderer, str: RichText | undefined, x: number, y: number, size: number, font: Font, dataName: RichText | null, klass: string | null, alignCenter: boolean): SVGTextElement {
+	const attr: SvgAttributes = {
 		x: x,
 		y: y,
 		stroke:"none",
@@ -246,12 +250,13 @@ function text(renderer, str, x, y, size, font, dataName, klass, alignCenter) {
 		'text-decoration':font.decoration,
 	}
 	if (dataName)
-		attr['data-name'] = dataName
+		attr['data-name'] = dataName as string
 	if (klass)
 		attr['class'] = klass
 	attr["text-anchor"] = alignCenter ? "middle" : "start"
 
-	return renderer.paper.text(str, attr, null, {"alignment-baseline": "middle"})
+	// A text of several runs, or of none (centered text), is written as it is turned into a string.
+	return renderer.paper.text(str as string, attr, null, {"alignment-baseline": "middle"})
 }
 
 export default drawChordGrid;

@@ -2,16 +2,53 @@
 // non-music lines between them, the chord grid if there is one, and the text below.
 // It sets the size of the paper last. Returns the staff groups and the selectable elements.
 
-import drawStaffGroup from './staff-group.js';
+import drawStaffGroup from './staff-group.ts';
 import setPaperSize from './set-paper-size.ts';
 import nonMusic from './non-music.ts';
 import spacing from '../helpers/spacing.ts';
 import Selectables from './selectables.ts';
-import drawChordGrid from './chord-grid.js';
+import drawChordGrid from './chord-grid.ts';
+import type { ChordGridLine, Formatting } from '../../data/model.ts';
+import type { TextBlockRow } from '../creation/add-text-if.ts';
+import type StaffGroupElement from '../creation/elements/staff-group-element.ts';
+import type { StaffGroupStaff } from '../creation/elements/staff-group-element.ts';
+import type Classes from '../helpers/classes.ts';
+import type { GroupOptions } from '../svg.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type { Selectable, SelectTypes } from './selectables.ts';
 
-function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, selectTypes, tuneNumber, lineOffset, chordGrid) {
+/** Rows of text, as a TopText, a BottomText, a Subtitle, a FreeText or a Separator has them. */
+export interface TextRows {
+	rows: TextBlockRow[];
+}
+
+/** A line of the tune, as the engraver controller has prepared it for drawing. */
+export interface DrawnLine {
+	/** Set for a line of music; then there is a staffGroup. */
+	staff?: unknown;
+	vskip?: number | undefined;
+	staffGroup: StaffGroupElement;
+	nonMusic?: TextRows;
+}
+
+/** The tune, as the engraver controller has prepared it for drawing. */
+export interface DrawnTune {
+	formatting: Formatting;
+	lines: DrawnLine[];
+	topText: TextRows;
+	bottomText?: TextRows;
+	chordGrid?: ChordGridLine[];
+}
+
+/** What draw returns. The staff groups know which line they are from. */
+export interface DrawResult {
+	staffgroups: StaffGroupElement[];
+	selectables: Selectable[];
+}
+
+function draw(renderer: DrawRenderer, classes: Classes, abcTune: DrawnTune, width: number, maxWidth: number, responsive: string | undefined, scale: number, selectTypes: SelectTypes, tuneNumber: number, lineOffset: number, chordGrid: string | boolean | undefined): DrawResult {
 	const selectables = new Selectables(renderer.paper, selectTypes, tuneNumber);
-	const groupClasses = {}
+	const groupClasses: GroupOptions = {}
 	if (classes.shouldAddClasses)
 		groupClasses.klass = "abcjs-meta-top"
 	renderer.paper.openGroup(groupClasses)
@@ -27,12 +64,11 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 			suppressMusic = true
 	}
 
-	const staffgroups = [];
+	const staffgroups: StaffGroupElement[] = [];
 	let nStaves = 0;
 	if (!suppressMusic) {
-		for (let line = 0; line < abcTune.lines.length; line++) {
+		for (const [line, abcLine] of abcTune.lines.entries()) {
 			classes.incrLine();
-			const abcLine = abcTune.lines[line];
 			if (abcLine.staff) {
 				// MAE 26 May 2025 - for incipits staff count limiting
 				nStaves++;
@@ -42,13 +78,14 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 					}
 				}
 				if (classes.shouldAddClasses)
-					groupClasses.klass = "abcjs-staff-wrapper abcjs-l" + classes.lineNumber
+					groupClasses.klass = "abcjs-staff-wrapper abcjs-l" + String(classes.lineNumber)
 				renderer.paper.openGroup(groupClasses)
 				if (abcLine.vskip) {
 					renderer.moveY(abcLine.vskip);
 				}
-				if (staffgroups.length >= 1)
-					addStaffPadding(renderer, renderer.spacing.staffSeparation, staffgroups[staffgroups.length - 1], abcLine.staffGroup);
+				const lastStaffGroup = staffgroups[staffgroups.length - 1];
+				if (lastStaffGroup)
+					addStaffPadding(renderer, renderer.spacing.staffSeparation, lastStaffGroup, abcLine.staffGroup);
 				else if (line > 0) // This happens if there is non-music stuff before the first staff line
 					renderer.moveY(renderer.spacing.staffSeparation)
 				const staffgroup = engraveStaffLine(renderer, abcLine.staffGroup, selectables, line);
@@ -67,6 +104,7 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 
 	classes.reset();
 	if (!suppressMusic) {
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream, which guards against a footer without rows
 		if (abcTune.bottomText && abcTune.bottomText.rows && abcTune.bottomText.rows.length > 0) {
 			if (classes.shouldAddClasses)
 				groupClasses.klass = "abcjs-meta-bottom"
@@ -80,17 +118,17 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 	return { staffgroups: staffgroups, selectables: selectables.getElements() };
 }
 
-function engraveStaffLine(renderer, staffGroup, selectables, lineNumber) {
+function engraveStaffLine(renderer: DrawRenderer, staffGroup: StaffGroupElement, selectables: Selectables, lineNumber: number): StaffGroupElement {
 	drawStaffGroup(renderer, staffGroup, selectables, lineNumber);
 	const height = staffGroup.height * spacing.STEP;
 	renderer.moveY(height);
 	return staffGroup;
 }
 
-function addStaffPadding(renderer, staffSeparation, lastStaffGroup, thisStaffGroup) {
-	const lastStaff = lastStaffGroup.staffs[lastStaffGroup.staffs.length - 1];
+function addStaffPadding(renderer: DrawRenderer, staffSeparation: number, lastStaffGroup: StaffGroupElement, thisStaffGroup: StaffGroupElement): void {
+	const lastStaff = lastStaffGroup.staffs[lastStaffGroup.staffs.length - 1] as StaffGroupStaff;
 	const lastBottomLine = -(lastStaff.bottom - 2); // The 2 is because the scale goes to 2 below the last line.
-	const nextTopLine = thisStaffGroup.staffs[0].top - 10; // Because 10 represents the top line.
+	const nextTopLine = (thisStaffGroup.staffs[0] as StaffGroupStaff).top - 10; // Because 10 represents the top line.
 	const naturalSeparation = nextTopLine + lastBottomLine; // This is how far apart they'd be without extra spacing
 	const separationInPixels = naturalSeparation * spacing.STEP;
 	if (separationInPixels < staffSeparation)
