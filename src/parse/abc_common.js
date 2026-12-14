@@ -1,44 +1,43 @@
 //    abc_common.js: Some common utility functions.
 
-var parseCommon = {};
-
-parseCommon.cloneArray = function(source) {
-	var destination = [];
-	for (var i = 0; i < source.length; i++) {
+function cloneArray(source) {
+	const destination = [];
+	for (let i = 0; i < source.length; i++) {
 		destination.push(Object.assign({},source[i]));
 	}
 	return destination;
-};
+}
 
-parseCommon.cloneHashOfHash = function(source) {
-	var destination = {};
-	for (var property in source)
+function cloneHashOfHash(source) {
+	const destination = {};
+	for (const property in source)
 		if (Object.hasOwn(source, property))
 			destination[property] = Object.assign({},source[property]);
 	return destination;
-};
+}
 
-parseCommon.cloneHashOfArrayOfHash = function(source) {
-	var destination = {};
-	for (var property in source)
+function cloneHashOfArrayOfHash(source) {
+	const destination = {};
+	for (const property in source)
 		if (Object.hasOwn(source, property))
-			destination[property] = parseCommon.cloneArray(source[property]);
+			destination[property] = cloneArray(source[property]);
 	return destination;
-};
+}
 
-parseCommon.strip = function(str) {
+function strip(str) {
 	return str.replace(/^\s+/, '').replace(/\s+$/, '');
-};
+}
 
-parseCommon.startsWith = function(str, pattern) {
+function startsWith(str, pattern) {
 	return str.indexOf(pattern) === 0;
-};
+}
 
-parseCommon.last = function(arr) {
+function last(arr) {
 	if (arr.length === 0)
 		return null;
 	return arr[arr.length-1];
-};
+}
 
+const parseCommon = { cloneArray, cloneHashOfHash, cloneHashOfArrayOfHash, strip, startsWith, last };
 
 export default parseCommon;

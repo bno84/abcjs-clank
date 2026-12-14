@@ -1,7 +1,7 @@
-var sharpChords = ['C', 'C♯', 'D', "D♯", 'E', 'F', "F♯", 'G', 'G♯', 'A', 'A♯', 'B'];
-var flatChords = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-var sharpChordsFree = ['C', 'C#', 'D', "D#", 'E', 'F', "F#", 'G', 'G#', 'A', 'A#', 'B'];
-var flatChordsFree = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const sharpChords = ['C', 'C♯', 'D', "D♯", 'E', 'F', "F♯", 'G', 'G♯', 'A', 'A♯', 'B'];
+const flatChords = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const sharpChordsFree = ['C', 'C#', 'D', "D#", 'E', 'F', "F#", 'G', 'G#', 'A', 'A#', 'B'];
+const flatChordsFree = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 /**
  * Types for the TypeScript modules that call this one, until it is TypeScript itself.
@@ -25,14 +25,14 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 	if (steps > 11) steps = steps % 12;
 
 	// (chord name w/accidental) (a bunch of stuff) (/) (bass note) (anything else)
-	var match = chord.match(/^([A-G][b#♭♯]?)([^/]+)?\/?([A-G][b#♭♯]?)?(.+)?/)
+	const match = chord.match(/^([A-G][b#♭♯]?)([^/]+)?\/?([A-G][b#♭♯]?)?(.+)?/)
 	if (!match)
 		return chord; // We don't recognize the format of the chord, so skip it.
-	var name = match[1]
-	var extra1 = match[2]
-	var bass = match[3]
-	var extra2 = match[4]
-	var index = sharpChords.indexOf(name)
+	const name = match[1]
+	const extra1 = match[2]
+	const bass = match[3]
+	const extra2 = match[4]
+	let index = sharpChords.indexOf(name)
 	if (index < 0)
 		index = flatChords.indexOf(name)
 	if (index < 0)
@@ -53,7 +53,7 @@ function transposeChordName(chord, steps, preferFlats, freeGCchord) {
 		else chord = sharpChords[index]
 	}
 
-	var isDim = extra1 && (extra1.indexOf('dim') >= 0 || extra1.indexOf('°') >= 0)
+	const isDim = extra1 && (extra1.indexOf('dim') >= 0 || extra1.indexOf('°') >= 0)
 	//console.log(isDim, chord, extra1)
 	// We never want A#dim or D#dim
 	if (isDim && chord === 'A#') chord = 'Bb'

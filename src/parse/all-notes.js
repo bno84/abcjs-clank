@@ -1,5 +1,3 @@
-var allNotes = {};
-
 const allPitches = [
 	'C,,,', 'D,,,', 'E,,,', 'F,,,', 'G,,,', 'A,,,', 'B,,,',
 	'C,,', 'D,,', 'E,,', 'F,,', 'G,,', 'A,,', 'B,,',
@@ -11,12 +9,14 @@ const allPitches = [
 	"c'''", "d'''", "e'''", "f'''", "g'''", "a'''", "b'''",
 ];
 
-allNotes.pitchIndex = function(noteName) {
+function pitchIndex(noteName) {
 	return allPitches.indexOf(noteName)
 }
 
-allNotes.noteName = function(pitchIndex) {
+function noteName(pitchIndex) {
 	return allPitches[pitchIndex]
 }
+
+const allNotes = { pitchIndex, noteName };
 
 export default allNotes;
