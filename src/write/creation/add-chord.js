@@ -2,13 +2,17 @@ import RelativeElement from './elements/relative-element.ts';
 import spacing from '../helpers/spacing.ts';
 import translateChord from './translate-chord.ts';
 
-var addChord = function (getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet) {
-	for (var i = 0; i < elem.chord.length; i++) {
-		var pos = elem.chord[i].position;
-		var rel_position = elem.chord[i].rel_position;
-		var isAnnotation = pos === "left" || pos === "right" || pos === "below" || pos === "above" || !!rel_position
-		var font;
-		var klass;
+/**
+ * Adds the chord symbols and annotations of a note to its absolute element,
+ * and returns how much room they took to the left and right of the note.
+ */
+function addChord(getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet) {
+	for (let i = 0; i < elem.chord.length; i++) {
+		const pos = elem.chord[i].position;
+		const rel_position = elem.chord[i].rel_position;
+		const isAnnotation = pos === "left" || pos === "right" || pos === "below" || pos === "above" || !!rel_position
+		let font;
+		let klass;
 		if (isAnnotation) {
 			font = 'annotationfont';
 			klass = "abcjs-annotation";
@@ -16,17 +20,17 @@ var addChord = function (getTextSize, abselem, elem, roomTaken, roomTakenRight, 
 			font = 'gchordfont';
 			klass = "abcjs-chord";
 		}
-		var attr = getTextSize.attr(font, klass);
+		const attr = getTextSize.attr(font, klass);
 
-		var name = elem.chord[i].name
-		var ret;
+		const name = elem.chord[i].name
+		let ret;
 		//console.log("chord",name)
 		if (typeof name === "string") {
 			ret = chordString(name, pos, rel_position, isAnnotation, font, klass, attr, getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet)
 			roomTaken = ret.roomTaken
 			roomTakenRight = ret.roomTakenRight
 		} else {
-			for (var j = 0; j < name.length; j++) {
+			for (let j = 0; j < name.length; j++) {
 				ret = chordString(name[j].text, pos, rel_position, isAnnotation, font, klass, attr, getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet)
 				roomTaken = ret.roomTaken
 				roomTakenRight = ret.roomTakenRight
@@ -34,19 +38,19 @@ var addChord = function (getTextSize, abselem, elem, roomTaken, roomTakenRight, 
 		}
 	}
 	return { roomTaken: roomTaken, roomTakenRight: roomTakenRight };
-};
+}
 
 function chordString(chordString, pos, rel_position, isAnnotation, font, klass, attr, getTextSize, abselem, elem, roomTaken, roomTakenRight, noteheadWidth, jazzchords, germanAlphabet) {
-	var chords = chordString.split("\n");
-	for (var j = chords.length - 1; j >= 0; j--) { // parse these in opposite order because we place them from bottom to top.
-		var chord = chords[j];
-		var x = 0;
-		var y;
+	const chords = chordString.split("\n");
+	for (let j = chords.length - 1; j >= 0; j--) { // parse these in opposite order because we place them from bottom to top.
+		let chord = chords[j];
+		let x = 0;
+		let y;
 		if (!isAnnotation)
 			chord = translateChord(chord, jazzchords, germanAlphabet);
-		var dim = getTextSize.calc(chord, font, klass);
-		var chordWidth = dim.width;
-		var chordHeight = dim.height / spacing.STEP;
+		const dim = getTextSize.calc(chord, font, klass);
+		const chordWidth = dim.width;
+		const chordHeight = dim.height / spacing.STEP;
 		switch (pos) {
 			case "left":
 				roomTaken += chordWidth + 7;
@@ -92,7 +96,7 @@ function chordString(chordString, pos, rel_position, isAnnotation, font, klass, 
 				break;
 			default:
 				if (rel_position) {
-					var relPositionY = rel_position.y + 3 * spacing.STEP; // TODO-PER: this is a fudge factor to make it line up with abcm2ps
+					const relPositionY = rel_position.y + 3 * spacing.STEP; // TODO-PER: this is a fudge factor to make it line up with abcm2ps
 					abselem.addRight(new RelativeElement(chord, x + rel_position.x, 0, elem.minpitch + relPositionY / spacing.STEP, {
 						position: "relative",
 						type: "text",
@@ -101,7 +105,7 @@ function chordString(chordString, pos, rel_position, isAnnotation, font, klass, 
 					}));
 				} else {
 					// setting the y-coordinate to undefined for now: it will be overwritten later on, after we figure out what the highest element on the line is.
-					var pos2 = 'above';
+					let pos2 = 'above';
 					if (elem.positioning && elem.positioning.chordPosition)
 						pos2 = elem.positioning.chordPosition;
 
