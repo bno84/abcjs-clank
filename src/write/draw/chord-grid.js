@@ -1,5 +1,5 @@
 import printSymbol from './print-symbol.js';
-import printStem from './print-stem.js';
+import printStem from './print-stem.ts';
 
 function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 	const chordFont = fonts.gchordfont

@@ -2,7 +2,7 @@ import drawTempo from './tempo.js';
 import drawRelativeElement from './relative.js';
 import spacing from '../helpers/spacing.ts';
 import setClass from '../helpers/set-class.ts';
-import elementGroup from './group-elements.js';
+import elementGroup from './group-elements.ts';
 
 function drawAbsolute(renderer, params, bartop, selectables, staffPos) {
 	if (params.invisible) return;

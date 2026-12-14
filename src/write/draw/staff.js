@@ -1,4 +1,4 @@
-import printStaffLine from './staff-line.js';
+import printStaffLine from './staff-line.ts';
 
 function printStaff(renderer, startx, endx, numLines, linePitch, dy) {
 	var klass = "abcjs-top-line";

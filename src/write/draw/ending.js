@@ -1,6 +1,6 @@
 import sprintf from './sprintf.ts';
 import renderText from './text.js';
-import printPath from './print-path.js';
+import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
 
 function drawEnding(renderer, params, linestartx, lineendx, selectables) {

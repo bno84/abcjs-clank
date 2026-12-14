@@ -1,7 +1,9 @@
 import sprintf from './sprintf.ts';
 import roundNumber from './round-number.ts';
+import type { SvgAttributes } from '../svg.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
 
-function printLine(renderer, x1, x2, y, klass, name, dy) {
+function printLine(renderer: DrawRenderer, x1: number, x2: number, y: number, klass: string | null | undefined, name: string | null | undefined, dy: number): SVGLineElement | SVGPathElement {
 	const fill = renderer.foregroundColor;
 	x1 = roundNumber(x1);
 	x2 = roundNumber(x2);
@@ -10,7 +12,7 @@ function printLine(renderer, x1, x2, y, klass, name, dy) {
 	// TODO-PER: This fixes a firefox bug where it isn't displayed
 	if (renderer.firefox) {
 		y += dy / 2; // Because the y coordinate is the edge of where the line goes but the width widens from the middle.
-		const attr = {
+		const attr: SvgAttributes = {
 			x1: x1,
 			x2: x2,
 			y1: y,
@@ -28,7 +30,7 @@ function printLine(renderer, x1, x2, y, klass, name, dy) {
 
 	const pathString = sprintf("M %f %f L %f %f L %f %f L %f %f z", x1, y1, x2, y1,
 		x2, y2, x1, y2);
-	const options = { path: pathString, stroke: "none", fill: fill };
+	const options: SvgAttributes = { path: pathString, stroke: "none", fill: fill };
 	if (name)
 		options['data-name'] = name;
 	if (klass)

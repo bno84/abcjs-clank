@@ -1,28 +1,37 @@
+import type Svg from '../svg.ts';
+import type { DrawController } from './draw-renderer.ts';
+
 /**
  * Begin a group of glyphs that will always be moved, scaled and highlighted together
  */
 
 class Group {
+	declare ingroup: boolean;
+	declare paper?: Svg;
+	declare controller?: DrawController;
+
 	constructor() {
 		this.ingroup = false;
 	}
 
-	beginGroup(paper, controller) {
+	beginGroup(paper: Svg, controller: DrawController): void {
 		this.paper = paper;
 		this.controller = controller;
 		this.ingroup = true;
 		this.paper.openGroup();
 	}
 
-	isInGroup() {
+	isInGroup(): boolean {
 		return this.ingroup;
 	}
 
 	/**
 	 * End a group of glyphs that will always be moved, scaled and highlighted together
 	 */
-	endGroup(klass, name, extraClass) {
+	endGroup(klass: string, name: string, extraClass?: string): SVGGElement | null | undefined {
 		this.ingroup = false;
+		if (!this.paper || !this.controller)
+			throw new Error("endGroup was called before beginGroup");
 		const ret = this.paper.closeGroup();
 		if (ret) {
 			let c = this.controller.classes.generate(klass)

@@ -1,6 +1,6 @@
 import renderText from './text.js';
-import printStem from './print-stem.js';
-import printStaffLine from './staff-line.js';
+import printStem from './print-stem.ts';
+import printStaffLine from './staff-line.ts';
 import printSymbol from './print-symbol.js';
 
 function drawRelativeElement(renderer, params, bartop) {

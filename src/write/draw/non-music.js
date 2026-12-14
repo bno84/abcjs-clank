@@ -1,4 +1,4 @@
-import drawSeparator from './separator.js';
+import drawSeparator from './separator.ts';
 import renderText from './text.js';
 
 function nonMusic(renderer, obj, selectables) {

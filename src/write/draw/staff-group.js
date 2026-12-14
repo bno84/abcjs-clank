@@ -2,8 +2,8 @@ import spacing from '../helpers/spacing.ts';
 import drawBrace from './brace.js';
 import drawVoice from './voice.js';
 import printStaff from './staff.js';
-import printDebugBox from './debug-box.js';
-import printStem from './print-stem.js';
+import printDebugBox from './debug-box.ts';
+import printStem from './print-stem.ts';
 import nonMusic from './non-music.js';
 
 function drawStaffGroup(renderer, params, selectables, lineNumber) {
