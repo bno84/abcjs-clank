@@ -48,7 +48,7 @@ export type RelativeElementType = 'symbol' | 'debug' | 'lyric' | 'chord' | 'text
 	'barNumber' | 'multimeasure-text' | 'stem' | 'bar' | 'none' | 'ledger' | 'tabNumber';
 
 /** Where text is put relative to its note; "relative" for a chord with an explicit offset. */
-export type RelativePosition = ChordPlacement | 'relative';
+export type RelativePosition = ChordPlacement | 'relative' | 'hidden';
 
 /** What a relative element shows: a glyph name, text, a number, or rich text for a part. Null for lines and stems. */
 export type RelativeContent = string | number | RichTextPart[] | null;

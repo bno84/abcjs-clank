@@ -7,7 +7,7 @@ import createClef from './create-clef.ts';
 import createKeySignature from './create-key-signature.ts';
 import createNoteHead from './create-note-head.ts';
 import createTimeSignature from './create-time-signature.ts';
-import Decoration from './decoration.js';
+import Decoration from './decoration.ts';
 import EndingElem from './elements/ending-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
