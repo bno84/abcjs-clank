@@ -1,8 +1,0 @@
-.idea/
-tests/
-tmp/
-
-.babelrc
-.eslintrc
-webpack.config.js
-to-*.sh
