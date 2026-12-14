@@ -1,9 +1,24 @@
 import spacing from '../helpers/spacing.ts';
+import type Svg from '../svg.ts';
+import type { SvgAttributes } from '../svg.ts';
+
+/** One command of an SVG path: its letter, then its numbers. */
+export type PathCommand = [command: string, ...numbers: number[]];
+
+/** The outline of a glyph, in SVG path commands. It starts with an absolute move, so it can be shifted. */
+export type GlyphPath = [start: ['M', x: number, y: number], ...rest: PathCommand[]];
+
+/** A glyph: its outline, and its width and height. */
+export interface Glyph {
+	d: GlyphPath;
+	w: number;
+	h: number;
+}
 
 /**
  * Glyphs and some methods to adjust for their x and y baseline
  */
-const glyphs = {
+const builtInGlyphs = {
 	'0': { d: [['M', 4.83, -14.97], ['c', 0.33, -0.03, 1.11, 0.00, 1.47, 0.06], ['c', 1.68, 0.36, 2.97, 1.59, 3.78, 3.60], ['c', 1.20, 2.97, 0.81, 6.96, -0.90, 9.27], ['c', -0.78, 1.08, -1.71, 1.71, -2.91, 1.95], ['c', -0.45, 0.09, -1.32, 0.09, -1.77, 0.00], ['c', -0.81, -0.18, -1.47, -0.51, -2.07, -1.02], ['c', -2.34, -2.07, -3.15, -6.72, -1.74, -10.20], ['c', 0.87, -2.16, 2.28, -3.42, 4.14, -3.66], ['z'], ['m', 1.11, 0.87], ['c', -0.21, -0.06, -0.69, -0.09, -0.87, -0.06], ['c', -0.54, 0.12, -0.87, 0.42, -1.17, 0.99], ['c', -0.36, 0.66, -0.51, 1.56, -0.60, 3.00], ['c', -0.03, 0.75, -0.03, 4.59, 0.00, 5.31], ['c', 0.09, 1.50, 0.27, 2.40, 0.60, 3.06], ['c', 0.24, 0.48, 0.57, 0.78, 0.96, 0.90], ['c', 0.27, 0.09, 0.78, 0.09, 1.05, 0.00], ['c', 0.39, -0.12, 0.72, -0.42, 0.96, -0.90], ['c', 0.33, -0.66, 0.51, -1.56, 0.60, -3.06], ['c', 0.03, -0.72, 0.03, -4.56, 0.00, -5.31], ['c', -0.09, -1.47, -0.27, -2.37, -0.60, -3.03], ['c', -0.24, -0.48, -0.54, -0.78, -0.93, -0.90], ['z']], w: 10.78, h: 14.959 },
 	'1': { d: [['M', 3.30, -15.06], ['c', 0.06, -0.06, 0.21, -0.03, 0.66, 0.15], ['c', 0.81, 0.39, 1.08, 0.39, 1.83, 0.03], ['c', 0.21, -0.09, 0.39, -0.15, 0.42, -0.15], ['c', 0.12, 0.00, 0.21, 0.09, 0.27, 0.21], ['c', 0.06, 0.12, 0.06, 0.33, 0.06, 5.94], ['c', 0.00, 3.93, 0.00, 5.85, 0.03, 6.03], ['c', 0.06, 0.36, 0.15, 0.69, 0.27, 0.96], ['c', 0.36, 0.75, 0.93, 1.17, 1.68, 1.26], ['c', 0.30, 0.03, 0.39, 0.09, 0.39, 0.30], ['c', 0.00, 0.15, -0.03, 0.18, -0.09, 0.24], ['c', -0.06, 0.06, -0.09, 0.06, -0.48, 0.06], ['c', -0.42, 0.00, -0.69, -0.03, -2.10, -0.24], ['c', -0.90, -0.15, -1.77, -0.15, -2.67, 0.00], ['c', -1.41, 0.21, -1.68, 0.24, -2.10, 0.24], ['c', -0.39, 0.00, -0.42, 0.00, -0.48, -0.06], ['c', -0.06, -0.06, -0.06, -0.09, -0.06, -0.24], ['c', 0.00, -0.21, 0.06, -0.27, 0.36, -0.30], ['c', 0.75, -0.09, 1.32, -0.51, 1.68, -1.26], ['c', 0.12, -0.27, 0.21, -0.60, 0.27, -0.96], ['c', 0.03, -0.18, 0.03, -1.59, 0.03, -4.29], ['c', 0.00, -3.87, 0.00, -4.05, -0.06, -4.14], ['c', -0.09, -0.15, -0.18, -0.24, -0.39, -0.24], ['c', -0.12, 0.00, -0.15, 0.03, -0.21, 0.06], ['c', -0.03, 0.06, -0.45, 0.99, -0.96, 2.13], ['c', -0.48, 1.14, -0.90, 2.10, -0.93, 2.16], ['c', -0.06, 0.15, -0.21, 0.24, -0.33, 0.24], ['c', -0.24, 0.00, -0.42, -0.18, -0.42, -0.39], ['c', 0.00, -0.06, 3.27, -7.62, 3.33, -7.74], ['z']], w: 8.94, h: 15.058 },
 	'2': { d: [['M', 4.23, -14.97], ['c', 0.57, -0.06, 1.68, 0.00, 2.34, 0.18], ['c', 0.69, 0.18, 1.50, 0.54, 2.01, 0.90], ['c', 1.35, 0.96, 1.95, 2.25, 1.77, 3.81], ['c', -0.15, 1.35, -0.66, 2.34, -1.68, 3.15], ['c', -0.60, 0.48, -1.44, 0.93, -3.12, 1.65], ['c', -1.32, 0.57, -1.80, 0.81, -2.37, 1.14], ['c', -0.57, 0.33, -0.57, 0.33, -0.24, 0.27], ['c', 0.39, -0.09, 1.26, -0.09, 1.68, 0.00], ['c', 0.72, 0.15, 1.41, 0.45, 2.10, 0.90], ['c', 0.99, 0.63, 1.86, 0.87, 2.55, 0.75], ['c', 0.24, -0.06, 0.42, -0.15, 0.57, -0.30], ['c', 0.12, -0.09, 0.30, -0.42, 0.30, -0.51], ['c', 0.00, -0.09, 0.12, -0.21, 0.24, -0.24], ['c', 0.18, -0.03, 0.39, 0.12, 0.39, 0.30], ['c', 0.00, 0.12, -0.15, 0.57, -0.30, 0.87], ['c', -0.54, 1.02, -1.56, 1.74, -2.79, 2.01], ['c', -0.42, 0.09, -1.23, 0.09, -1.62, 0.03], ['c', -0.81, -0.18, -1.32, -0.45, -2.01, -1.11], ['c', -0.45, -0.45, -0.63, -0.57, -0.96, -0.69], ['c', -0.84, -0.27, -1.89, 0.12, -2.25, 0.90], ['c', -0.12, 0.21, -0.21, 0.54, -0.21, 0.72], ['c', 0.00, 0.12, -0.12, 0.21, -0.27, 0.24], ['c', -0.15, 0.00, -0.27, -0.03, -0.33, -0.15], ['c', -0.09, -0.21, 0.09, -1.08, 0.33, -1.71], ['c', 0.24, -0.66, 0.66, -1.26, 1.29, -1.89], ['c', 0.45, -0.45, 0.90, -0.81, 1.92, -1.56], ['c', 1.29, -0.93, 1.89, -1.44, 2.34, -1.98], ['c', 0.87, -1.05, 1.26, -2.19, 1.20, -3.63], ['c', -0.06, -1.29, -0.39, -2.31, -0.96, -2.91], ['c', -0.36, -0.33, -0.72, -0.51, -1.17, -0.54], ['c', -0.84, -0.03, -1.53, 0.42, -1.59, 1.05], ['c', -0.03, 0.33, 0.12, 0.60, 0.57, 1.14], ['c', 0.45, 0.54, 0.54, 0.87, 0.42, 1.41], ['c', -0.15, 0.63, -0.54, 1.11, -1.08, 1.38], ['c', -0.63, 0.33, -1.20, 0.33, -1.83, 0.00], ['c', -0.24, -0.12, -0.33, -0.18, -0.54, -0.39], ['c', -0.18, -0.18, -0.27, -0.30, -0.36, -0.51], ['c', -0.24, -0.45, -0.27, -0.84, -0.21, -1.38], ['c', 0.12, -0.75, 0.45, -1.41, 1.02, -1.98], ['c', 0.72, -0.72, 1.74, -1.17, 2.85, -1.32], ['z']], w: 10.764, h: 14.97 },
@@ -101,40 +116,52 @@ const glyphs = {
 	'noteheads.slash.quarter': { d: [['M', 9, -6], ['l', 0, 4], ['l', -9, 9], ['l', 0, -4], ['z']], w: 9, h: 9 },
 	'noteheads.harmonic.quarter': { d: [['M', 3.63, -4.02], ['c', 0.09, -0.06, 0.18, -0.09, 0.24, -0.03], ['c', 0.03, 0.03, 0.87, 0.93, 1.83, 2.01], ['c', 1.50, 1.65, 1.80, 1.98, 1.80, 2.04], ['c', 0.00, 0.06, -0.30, 0.39, -1.80, 2.04], ['c', -0.96, 1.08, -1.80, 1.98, -1.83, 2.01], ['c', -0.06, 0.06, -0.15, 0.03, -0.24, -0.03], ['c', -0.12, -0.09, -3.54, -3.84, -3.60, -3.93], ['c', -0.03, -0.03, -0.03, -0.09, -0.03, -0.15], ['c', 0.03, -0.06, 3.45, -3.84, 3.63, -3.96], ['z']], w: 7.5, h: 8.165 },
 	'noteheads.triangle.quarter': { d: [['M', 0, 4], ['l', 9, 0], ['l', -4.5, -9], ['z']], w: 9, h: 9 },
-};
+} satisfies Record<string, Glyph>;
 
-function pathClone(pathArray) {
-	return pathArray.map(function (command) {
-		return command.slice();
-	});
+/** The names of the glyphs that are built in. More can be added with `setSymbol`. */
+export type GlyphName = keyof typeof builtInGlyphs;
+
+const glyphs: Record<string, Glyph> = builtInGlyphs;
+
+function pathClone(pathArray: GlyphPath): GlyphPath {
+	const [start, ...rest] = pathArray;
+	return [[...start], ...rest.map<PathCommand>(function (command) {
+		return [...command];
+	})];
 }
 
-function pathScale(pathArray, kx, ky) {
+function pathScale(pathArray: GlyphPath, kx: number, ky: number): void {
 	for (const p of pathArray) {
 		for (let j = 1; j < p.length; j++) {
-			p[j] *= (j % 2) ? kx : ky;
+			const value = p[j];
+			if (typeof value === 'number')
+				p[j] = value * ((j % 2) ? kx : ky);
 		}
 	}
 }
 
 const Glyphs = {
-	printSymbol(x, y, symb, paper, attrs) {
-		if (!glyphs[symb]) return null;
-		const pathArray = pathClone(glyphs[symb].d);
+	/** Draws the glyph `symb` at (x, y) on `paper`, with the attributes `attrs`. Null if there is no such glyph. */
+	printSymbol(x: number, y: number, symb: string, paper: Svg, attrs: SvgAttributes): SVGPathElement | null {
+		const glyph = glyphs[symb];
+		if (!glyph) return null;
+		const pathArray = pathClone(glyph.d);
 		pathArray[0][1] += x;
 		pathArray[0][2] += y;
 		let path = "";
-		for (let i = 0; i < pathArray.length; i++)
-			path += pathArray[i].join(" ");
+		for (const command of pathArray)
+			path += command.join(" ");
 		attrs.path = path;
 		return paper.path(attrs);
 	},
 
-	getPathForSymbol(x, y, symb, scalex, scaley) {
+	/** The outline of the glyph `symb` moved to (x, y) and scaled. Null if there is no such glyph. */
+	getPathForSymbol(x: number, y: number, symb: string, scalex?: number, scaley?: number): GlyphPath | null {
 		scalex = scalex || 1;
 		scaley = scaley || 1;
-		if (!glyphs[symb]) return null;
-		const pathArray = pathClone(glyphs[symb].d);
+		const glyph = glyphs[symb];
+		if (!glyph) return null;
+		const pathArray = pathClone(glyph.d);
 		if (scalex !== 1 || scaley !== 1) pathScale(pathArray, scalex, scaley);
 		pathArray[0][1] += x;
 		pathArray[0][2] += y;
@@ -142,17 +169,19 @@ const Glyphs = {
 		return pathArray;
 	},
 
-	getSymbolWidth(symbol) {
-		if (glyphs[symbol]) return glyphs[symbol].w;
+	getSymbolWidth(symbol: string): number {
+		const glyph = glyphs[symbol];
+		if (glyph) return glyph.w;
 		return 0;
 	},
 
-	symbolHeightInPitches(symbol) {
-		const height = glyphs[symbol] ? glyphs[symbol].h : 0;
+	symbolHeightInPitches(symbol: string): number {
+		const glyph = glyphs[symbol];
+		const height = glyph ? glyph.h : 0;
 		return height / spacing.STEP;
 	},
 
-	getSymbolAlign(symbol) {
+	getSymbolAlign(symbol: string): "center" | "left" {
 		if (symbol.substring(0, 7) === "scripts" &&
 			symbol !== "scripts.roll") {
 			return "center";
@@ -160,7 +189,8 @@ const Glyphs = {
 		return "left";
 	},
 
-	getYCorr(symbol) {
+	/** How far a glyph is moved vertically, to line up with the staff. */
+	getYCorr(symbol: string): number {
 		switch (symbol) {
 			case "0":
 			case "1":
@@ -207,7 +237,8 @@ const Glyphs = {
 			default: return 0;
 		}
 	},
-	setSymbol(name, path) {
+	/** Adds a glyph, or replaces one. */
+	setSymbol(name: string, path: Glyph): void {
 		glyphs[name] = path;
 	}
 };

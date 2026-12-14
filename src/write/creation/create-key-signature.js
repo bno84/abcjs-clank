@@ -1,7 +1,7 @@
 //    abc_create_key_signature.js
 
 import AbsoluteElement from './elements/absolute-element.js';
-import glyphs from './glyphs.js';
+import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.js';
 
 var createKeySignature = function (elem, tuneNumber) {

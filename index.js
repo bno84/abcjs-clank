@@ -5,7 +5,7 @@ import strTranspose from './src/str/output.ts';
 import renderAbc from './src/api/abc_tunebook_svg.js';
 import tuneMetrics from './src/api/tune-metrics.js';
 import TimingCallbacks from './src/api/abc_timing_callbacks.js';
-import glyphs from './src/write/creation/glyphs.js';
+import glyphs from './src/write/creation/glyphs.ts';
 import CreateSynth from './src/synth/create-synth.js';
 import instrumentIndexToName from './src/synth/instrument-index-to-name.js';
 import pitchToNoteName from './src/synth/pitch-to-note-name.js';

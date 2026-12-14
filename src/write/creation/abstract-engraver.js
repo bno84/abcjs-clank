@@ -9,7 +9,7 @@ import createNoteHead from './create-note-head.js';
 import createTimeSignature from './create-time-signature.js';
 import Decoration from './decoration.js';
 import EndingElem from './elements/ending-element.js';
-import glyphs from './glyphs.js';
+import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.js';
 import spacing from '../helpers/spacing.ts';
 import StaffGroupElement from './elements/staff-group-element.js';

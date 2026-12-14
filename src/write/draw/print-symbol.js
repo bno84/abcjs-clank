@@ -1,5 +1,5 @@
 import renderText from './text.js';
-import glyphs from '../creation/glyphs.js';
+import glyphs from '../creation/glyphs.ts';
 import elementGroup from './group-elements.js';
 
 /**
