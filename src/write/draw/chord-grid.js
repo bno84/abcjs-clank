@@ -3,7 +3,6 @@ const printStem = require("./print-stem");
 
 function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 	const chordFont = fonts.gchordfont
-	const partFont = fonts.partsfont
 	const annotationFont = fonts.annotationfont
 	const endingFont = fonts.repeatfont
 	const textFont = fonts.textfont

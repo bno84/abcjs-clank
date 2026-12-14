@@ -99,14 +99,6 @@ function TabAbsoluteElements() {
 	this.accidentals = null;
 }
 
-function getInitialStaffSize(staffGroup) {
-	var returned = 0;
-	for (var ii = 0; ii < staffGroup.length; ii++) {
-		if (!staffGroup[ii].tabNameInfos) returned++;
-	}
-	return returned;
-}
-
 function buildRelativeTabNote(plugin, relX, def, curNote, isGrace) {
 	var strNote = curNote.num;
 	if (curNote.note.quarter != null) {
@@ -190,7 +182,6 @@ TabAbsoluteElements.prototype.build = function (plugin,
 	keySig,
 	tabVoiceIndex) {
 	//console.log("RENDER TabAbsoluteElements build")
-	var staffSize = getInitialStaffSize(staffAbsolute);
 	var source = staffAbsolute[staffIndex + voiceIndex];
 	var dest = staffAbsolute[tabVoiceIndex];
 	var tabPos = null;

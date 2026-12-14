@@ -25,6 +25,11 @@ For changes before the fork, see upstream's
 
 ### Removed
 
+- **BREAKING:** the deprecated animation API, `abcjs.startAnimation`, `abcjs.pauseAnimation` and `abcjs.stopAnimation` (`src/api/abc_animation.js`).
+  Use `TimingCallbacks` instead.
+- **BREAKING:** the `abcjs.test` export, which exposed the internal `Parse` and `EngraverController`.
+- Dead code: the unreachable `src/write/draw/` helpers `horizontal-line.js`, `print-vertical-line.js` and `tab-line.js`,
+  the outdated `src/write/README.md`, and unused internal constants, methods and variables (for example `spacing.INDENT`).
 - The Greasemonkey plugin build (`plugin.js`, `src/plugin/`, `dist/abcjs-plugin-min.js`) and its examples.
 - The `docs/` redirect stubs, VuePress leftovers, docs submodule and deploy script.
   The documentation now lives at <https://codeberg.org/abcjs/abcjs-docs>.

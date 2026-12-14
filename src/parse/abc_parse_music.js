@@ -341,7 +341,6 @@ MusicParser.prototype.parseMusic = function(line) {
 
 				// handle chords.
 				if (line[i] === '[') {
-					var chordStartChar = i;
 					i++;
 					var chordDuration = null;
 					var rememberEndBeam = false;

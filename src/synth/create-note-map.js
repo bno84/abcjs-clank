@@ -8,7 +8,6 @@ var createNoteMap = function(sequence) {
 		map.push([]);
 
 	// TODO-PER: handle more than one note in a track
-	var nextNote = {};
 	var currentInstrument = instrumentIndexToName[0];
 	// ev.start and ev.duration are in whole notes. Need to turn them into
 	sequence.tracks.forEach(function(track, i) {

@@ -389,13 +389,6 @@ var TuneBuilder = function (tune) {
 		return false;
 	};
 
-	this.isFirstLine = function (index) {
-		for (var i = index - 1; i >= 0; i--) {
-			if (tune.lines[i].staff !== undefined) return false;
-		}
-		return true;
-	};
-
 	this.getCurrentVoice = function () {
 		//console.log("getCurrentVoice", tune.lineNum)
 		var currLine = getPrevMusicLine(tune.lines, tune.lineNum)
@@ -1043,7 +1036,6 @@ function voiceUseful(lines, voiceNum) {
 				if (voiceNum < staff.voices.length) {
 					voiceExists = true
 					var voice = staff.voices[voiceNum];
-					var output = []
 					for (var e = 0; e < voice.length; e++) {
 						var el = voice[e]
 						if (el.el_type === 'note' && (!el.rest || el.chord))

@@ -731,7 +731,6 @@ var pitchesToPerc = require('./pitches-to-perc');
 		return midiGrace;
 	}
 
-	var quarterToneFactor = 0.02930223664349;
 	function adjustForMicroTone(description) {
 		// if the pitch is not a whole number then make it a whole number and add a tuning factor
 		var pitch = ''+description.pitch;

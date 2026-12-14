@@ -34,11 +34,6 @@ parseCommon.startsWith = function(str, pattern) {
 	return str.indexOf(pattern) === 0;
 };
 
-parseCommon.endsWith = function(str, pattern) {
-	var d = str.length - pattern.length;
-	return d >= 0 && str.lastIndexOf(pattern) === d;
-};
-
 parseCommon.last = function(arr) {
 	if (arr.length === 0)
 		return null;

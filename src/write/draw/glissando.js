@@ -17,7 +17,6 @@ function drawGlissando(renderer, params, selectables) {
 	var marginRight = params.anchor2.w / 2 + margin
 	var s = slope(leftX, leftY, rightX, rightY)
 	var leftYAdj = getY(leftY, s, marginLeft)
-	var rightYAdj = getY(rightY, s, -marginRight)
 	var num = numSquigglies(len - marginLeft - marginRight)
 
 	var el = drawSquiggly(renderer, leftX + marginLeft, leftYAdj, num, s)

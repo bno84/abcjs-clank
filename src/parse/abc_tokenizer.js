@@ -92,69 +92,6 @@ var Tokenizer = function(lines, multilineVars) {
 		return {len: 0};
 	};
 
-	this.getClef = function(str, bExplicitOnly) {
-		var strOrig = str;
-		var i = this.skipWhiteSpace(str);
-		if (finished(str, i))
-			return {len: 0};
-		// The word 'clef' is optional, but if it appears, a clef MUST appear
-		var needsClef = false;
-		var strClef = str.substring(i);
-		if (parseCommon.startsWith(strClef, 'clef=')) {
-			needsClef = true;
-			strClef = strClef.substring(5);
-			i += 5;
-		}
-		if (strClef.length === 0 && needsClef)
-			return {len: i+5, warn: "No clef specified: " + strOrig};
-
-		var j = this.skipWhiteSpace(strClef);
-		if (finished(strClef, j))
-			return {len: 0};
-		if (j > 0) {
-			i += j;
-			strClef = strClef.substring(j);
-		}
-		var name = null;
-		if (parseCommon.startsWith(strClef, 'treble'))
-			name = 'treble';
-		else if (parseCommon.startsWith(strClef, 'bass3'))
-			name = 'bass3';
-		else if (parseCommon.startsWith(strClef, 'bass'))
-			name = 'bass';
-		else if (parseCommon.startsWith(strClef, 'tenor'))
-			name = 'tenor';
-		else if (parseCommon.startsWith(strClef, 'alto2'))
-			name = 'alto2';
-		else if (parseCommon.startsWith(strClef, 'alto1'))
-			name = 'alto1';
-		else if (parseCommon.startsWith(strClef, 'alto'))
-			name = 'alto';
-		else if (!bExplicitOnly && (needsClef && parseCommon.startsWith(strClef, 'none')))
-			name = 'none';
-		else if (parseCommon.startsWith(strClef, 'perc'))
-			name = 'perc';
-		else if (!bExplicitOnly && (needsClef && parseCommon.startsWith(strClef, 'C')))
-			name = 'tenor';
-		else if (!bExplicitOnly && (needsClef && parseCommon.startsWith(strClef, 'F')))
-			name = 'bass';
-		else if (!bExplicitOnly && (needsClef && parseCommon.startsWith(strClef, 'G')))
-			name = 'treble';
-		else
-			return {len: i+5, warn: "Unknown clef specified: " + strOrig};
-
-		strClef = strClef.substring(name.length);
-		j = this.isMatch(strClef, '+8');
-		if (j > 0)
-			name += "+8";
-		else {
-			j = this.isMatch(strClef, '-8');
-			if (j > 0)
-				name += "-8";
-		}
-		return {len: i+name.length, token: name, explicit: needsClef};
-	};
-
 	// This returns one of the legal bar lines
 	// This is called alot and there is no obvious tokenable items, so this is broken apart.
 	this.getBarLine = function(line, i) {
@@ -253,16 +190,6 @@ var Tokenizer = function(lines, multilineVars) {
 		return str.substring(start, i);
 	};
 
-	// This just sees if the next token is the word passed in, with possible leading spaces
-	this.isMatch = function(str, match) {
-		var i = this.skipWhiteSpace(str);
-		if (finished(str, i))
-			return 0;
-		if (parseCommon.startsWith(str.substring(i), match))
-			return i+match.length;
-		return 0;
-	};
-
 	this.getPitchFromTokens = function(tokens) {
 		var ret = { };
 		var pitches = {A: 5, B: 6, C: 0, D: 1, E: 2, F: 3, G: 4, a: 12, b: 13, c: 7, d: 8, e: 9, f: 10, g: 11};
@@ -338,83 +265,6 @@ var Tokenizer = function(lines, multilineVars) {
 			}
 		}
 		return { accs: accs };
-	};
-
-	// This gets an accidental marking for the key signature. It has the accidental then the pitch letter.
-	this.getKeyAccidental = function(str) {
-		var accTranslation = {
-			'^': 'sharp',
-			'^^': 'dblsharp',
-			'=': 'natural',
-			'_': 'flat',
-			'__': 'dblflat',
-			'_/': 'quarterflat',
-			'^/': 'quartersharp'
-		};
-		var i = this.skipWhiteSpace(str);
-		if (finished(str, i))
-			return {len: 0};
-		var acc = null;
-		switch (str[i])
-		{
-			case '^':
-			case '_':
-			case '=':
-				acc = str[i];
-				break;
-			default:return {len: 0};
-		}
-		i++;
-		if (finished(str, i))
-			return {len: 1, warn: 'Expected note name after accidental'};
-		switch (str[i])
-		{
-			case 'a':
-			case 'b':
-			case 'c':
-			case 'd':
-			case 'e':
-			case 'f':
-			case 'g':
-			case 'A':
-			case 'B':
-			case 'C':
-			case 'D':
-			case 'E':
-			case 'F':
-			case 'G':
-				return {len: i+1, token: {acc: accTranslation[acc], note: str[i]}};
-			case '^':
-			case '_':
-			case '/':
-				acc += str[i];
-				i++;
-				if (finished(str, i))
-					return {len: 2, warn: 'Expected note name after accidental'};
-				switch (str[i])
-				{
-					case 'a':
-					case 'b':
-					case 'c':
-					case 'd':
-					case 'e':
-					case 'f':
-					case 'g':
-					case 'A':
-					case 'B':
-					case 'C':
-					case 'D':
-					case 'E':
-					case 'F':
-					case 'G':
-						return {len: i+1, token: {acc: accTranslation[acc], note: str[i]}};
-					default:
-						return {len: 2, warn: 'Expected note name after accidental'};
-				}
-				break;
-			default:
-				return {len: 1, warn: 'Expected note name after accidental'};
-		}
 	};
 
 	this.isWhiteSpace = function(ch) {

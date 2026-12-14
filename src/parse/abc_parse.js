@@ -208,10 +208,6 @@ var Parse = function() {
 	this.getWarnings = function() {
 		return multilineVars.warnings;
 	};
-	this.getWarningObjects = function() {
-		return multilineVars.warningObjects;
-	};
-
 	var addWords = function(line, words) {
 		if (words.indexOf('\x12') >= 0) {
 			wordsContinuation += words

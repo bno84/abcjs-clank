@@ -1,5 +1,4 @@
 var version = require('./version');
-var animation = require('./src/api/abc_animation');
 var tuneBook = require('./src/api/abc_tunebook');
 var sequence = require('./src/synth/abc_midi_sequencer');
 var strTranspose = require('./src/str/output');
@@ -7,10 +6,6 @@ var strTranspose = require('./src/str/output');
 var abcjs = {};
 
 abcjs.signature = "abcjs-clank v" + version;
-
-Object.keys(animation).forEach(function (key) {
-	abcjs[key] = animation[key];
-});
 
 Object.keys(tuneBook).forEach(function (key) {
 	abcjs[key] = tuneBook[key];
@@ -55,11 +50,5 @@ abcjs.synth = {
 
 abcjs['Editor'] = require('./src/edit/abc_editor');
 abcjs['EditArea'] = require('./src/edit/abc_editarea');
-
-// For testing - probably not needed for most uses
-abcjs.test = {
-	Parse: require('./src/parse/abc_parse'),
-	EngraverController: require('./src/write/engraver-controller')
-}
 
 module.exports = abcjs;
