@@ -52,4 +52,10 @@ describe("Parser Key and Voice", function() {
 		chai.assert.equal(tune.lines[0].staff[0].clef.verticalPos, -12);
 		chai.assert.equal(tune.warnings.length, 1);
 	});
+
+	it("warns about a missing close quote in score=", function() {
+		var tune = parse("X:1\nK:C\nV:1 score=\"_B\nC|\n");
+		chai.assert.equal(tune.warnings.length, 1);
+		chai.assert.include(tune.warnings[0], "Missing close quote");
+	});
 });

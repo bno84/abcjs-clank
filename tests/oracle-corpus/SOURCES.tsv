@@ -13,6 +13,7 @@ parse-key-voice--L34	tests/parse/key-voice.test.js:34
 parse-key-voice--L41	tests/parse/key-voice.test.js:41
 parse-key-voice--L48	tests/parse/key-voice.test.js:48
 parse-key-voice--L50	tests/parse/key-voice.test.js:50
+parse-key-voice--L57	tests/parse/key-voice.test.js:57
 parse-note-id--abcOctave1	tests/parse/note-id.test.js:2
 parse-note--abcZeroLength	tests/parse/note.test.js:2
 parse-start-char--abcSlurs	tests/parse/start-char.test.js:2

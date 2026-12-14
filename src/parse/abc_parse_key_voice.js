@@ -611,6 +611,8 @@ function parseVoice(line, i, e) {
 		const attr = tokenizer.getVoiceToken(line, start, end);
 		if (attr.warn !== undefined)
 			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice: " + attr.warn, line, start);
+		else if (attr.err !== undefined)
+			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice: " + attr.err, line, start);
 		else if (attr.token.length === 0 && line[start] !== '"')
 			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice", line, start);
 		else {
