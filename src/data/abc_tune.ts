@@ -6,48 +6,18 @@ import flatten from '../synth/abc_midi_flattener.js';
 import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
-import type { ChordGridLine, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, NoteRest, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemTempo } from './model.ts';
+import type AbsoluteElement from '../write/creation/elements/absolute-element.ts';
+import type StaffGroupElement from '../write/creation/elements/staff-group-element.ts';
+import type { ChordGridLine, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemTempo } from './model.ts';
 
 // ---- What the timing code reads from the engraver ----
-// Provisional: these describe only the fields used here, and give way to the
-// engraver's own types when src/write is TypeScript.
 
-/** The voice item an engraved element was made from, as far as timing reads it. */
-export interface TimingAbcElem {
-	startChar: number;
-	endChar: number;
-	rest?: NoteRest;
-	/** A bar's type. */
-	type?: string;
-	/** A bar's ending. */
-	startEnding?: string;
-	midiPitches?: MidiPitch[];
-	midiGraceNotePitches?: MidiGracePitch[];
-}
-
-/** An engraved element: a note, rest, bar or other item drawn on a staff. */
-export interface TimingElement {
-	type: string;
-	abcelem: TimingAbcElem;
-	hint?: boolean;
-	duration: number;
-	durationClass?: number;
-	elemset: Array<SVGElement | null>;
-	startTie?: boolean;
-	x: number;
-	w: number;
-}
-
-/** One engraved system. */
-export interface TimingStaffGroup {
-	line: number;
-	staffs?: Array<{ absoluteY: number; top: number; bottom: number }>;
-	voices: Array<{ staff?: { isTabStaff?: boolean }; children: TimingElement[] }>;
-}
-
-/** The engraver of a drawn tune (`tune.engraver`). */
+/**
+ * The engraver of a drawn tune (`tune.engraver`): the engraver controller,
+ * which is not TypeScript yet, so this is only what the timing code reads.
+ */
 export interface TimingEngraver {
-	staffgroups: Array<TimingStaffGroup | null | undefined>;
+	staffgroups: Array<StaffGroupElement | null | undefined>;
 	selectables?: unknown[];
 	findSelectableElement(target: Element): unknown;
 }
@@ -89,12 +59,12 @@ export interface EndTimingEvent {
 export type TimingEvent = NoteTimingEvent | EndTimingEvent;
 
 /** An engraved element with where it is, as `makeVoicesArray` lists them per voice. */
-export interface VoiceTimingElement {
+export interface VoiceAbsoluteElement {
 	top: number;
 	height: number;
 	line: number;
 	measureNumber: number;
-	elem: TimingElement;
+	elem: AbsoluteElement;
 }
 
 export interface AddElementResult {
@@ -334,7 +304,7 @@ export class Tune {
 		return null;
 	}
 
-	addElementToEvents(this: TuneObject, eventHash: Record<string, NoteTimingEvent>, element: TimingElement, voiceTimeMilliseconds: number, top: number, height: number, line: number, measureNumber: number, timeDivider: number, isTiedState: number | undefined, nextIsBar: boolean | undefined): AddElementResult {
+	addElementToEvents(this: TuneObject, eventHash: Record<string, NoteTimingEvent>, element: AbsoluteElement, voiceTimeMilliseconds: number, top: number, height: number, line: number, measureNumber: number, timeDivider: number, isTiedState: number | undefined, nextIsBar: boolean | undefined): AddElementResult {
 		if (element.hint)
 			return { isTiedState: undefined, duration: 0 };
 		let realDuration = element.durationClass ? element.durationClass : element.duration;
@@ -343,11 +313,15 @@ export class Tune {
 		if (realDuration > 0) {
 			const es: SVGElement[] = [];
 			// If there is an invisible rest, then there are not elements, so don't push a null one.
-			for (const svgElement of element.elemset) {
+			// A drawn element has its elemset, unless it is invisible, and that has no duration.
+			for (const svgElement of element.elemset as Array<SVGElement | null>) {
 				if (svgElement !== null)
 					es.push(svgElement);
 			}
 			const isTiedToNext = element.startTie;
+			// An element with a duration is made from an item that was written, so it has its position.
+			const startChar = element.abcelem.startChar as number;
+			const endChar = element.abcelem.endChar as number;
 			const key = "event" + voiceTimeMilliseconds;
 			if (isTiedState !== undefined) {
 				// Not reached: nothing sets isTiedState (see the TODO below). Upstream throws a TypeError if the tied event is missing.
@@ -392,10 +366,10 @@ export class Tune {
 						left: element.x,
 						width: element.w,
 						elements: [es],
-						startChar: element.abcelem.startChar,
-						endChar: element.abcelem.endChar,
-						startCharArray: [element.abcelem.startChar],
-						endCharArray: [element.abcelem.endChar],
+						startChar: startChar,
+						endChar: endChar,
+						startCharArray: [startChar],
+						endCharArray: [endChar],
 						midiPitches: element.abcelem.midiPitches ? element.abcelem.midiPitches.map(pitch => ({ ...pitch })) : []
 					};
 					eventHash[key] = event;
@@ -408,12 +382,12 @@ export class Tune {
 					else
 						event.left = element.x;
 					event.elements.push(es);
-					event.startCharArray.push(element.abcelem.startChar);
-					event.endCharArray.push(element.abcelem.endChar);
+					event.startCharArray.push(startChar);
+					event.endCharArray.push(endChar);
 					if (event.startChar === null)
-						event.startChar =element.abcelem.startChar;
+						event.startChar = startChar;
 					if (event.endChar === null)
-						event.endChar =element.abcelem.endChar;
+						event.endChar = endChar;
 					if (element.abcelem.midiPitches && element.abcelem.midiPitches.length) {
 						if (!event.midiPitches)
 							event.midiPitches = [];
@@ -439,27 +413,28 @@ export class Tune {
 		return { isTiedState: isTiedState, duration: realDuration / timeDivider, nextIsBar: nextIsBar || element.type === 'bar' };
 	}
 
-	makeVoicesArray(this: TuneObject): VoiceTimingElement[][] {
+	makeVoicesArray(this: TuneObject): VoiceAbsoluteElement[][] {
 		// First make a new array that is arranged by voice so that the repeats that span different lines are handled correctly.
-		const voicesArr: VoiceTimingElement[][] = [];
+		const voicesArr: VoiceAbsoluteElement[][] = [];
 		const measureNumber: number[] = [];
 		const tempos: Record<number, number> = {};
 		// For a drawn tune only (setTiming checks); upstream throws a TypeError otherwise.
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
 		for (const group of this.engraver!.staffgroups) {
-			if (group && group.staffs && group.staffs.length > 0) {
+			if (group && group.staffs.length > 0) {
 				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- staffs is not empty
 				const firstStaff = group.staffs[0]!;
-				let middleC = firstStaff.absoluteY;
+				// The layout has placed the staffs.
+				let middleC = firstStaff.absoluteY as number;
 				const top = middleC - firstStaff.top * spacing.STEP;
 				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- staffs is not empty
 				const lastStaff = group.staffs[group.staffs.length - 1]!;
-				middleC = lastStaff.absoluteY;
+				middleC = lastStaff.absoluteY as number;
 				const bottom = middleC - lastStaff.bottom * spacing.STEP;
 				const height = bottom - top;
 
 				for (const [v, voice] of group.voices.entries()) {
-					if (voice.staff && voice.staff.isTabStaff)
+					if (voice.staff.isTabStaff)
 						continue;
 					let noteFound = false;
 					const voiceArr = voicesArr[v] ?? [];
@@ -469,7 +444,7 @@ export class Tune {
 						if (element.type === "tempo")
 							// The engraver makes tempo elements from tempo items.
 							tempos[measure] = this.getBpm(element.abcelem as VoiceItemTempo);
-						voiceArr.push({top: top, height: height, line: group.line, measureNumber: measure, elem: element});
+						voiceArr.push({top: top, height: height, line: group.line as number, measureNumber: measure, elem: element});
 						if (element.type === 'bar' && noteFound) // Count the measures by counting the bar lines, but skip a bar line that appears at the left of the music, before any notes.
 							measure++;
 						if (element.type === 'note' || element.type === 'rest')
