@@ -26,10 +26,10 @@ export interface TextSize {
 
 /** What openGroup makes of a group's attributes. */
 export interface GroupOptions {
-	klass?: string;
-	fill?: string;
-	stroke?: string;
-	'data-name'?: string;
+	klass?: string | undefined;
+	fill?: string | undefined;
+	stroke?: string | undefined;
+	'data-name'?: string | undefined;
 	/** Put the group in front of the other elements, instead of after them. */
 	prepend?: boolean;
 }

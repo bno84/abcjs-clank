@@ -2,9 +2,10 @@
 // Returns the y of the top line and of the bottom line, for connecting staves.
 
 import printStaffLine from './staff-line.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
 
-function printStaff(renderer, startx, endx, numLines, linePitch, dy) {
-	let klass = "abcjs-top-line";
+function printStaff(renderer: DrawRenderer, startx: number, endx: number, numLines: number, linePitch: number | undefined, dy: number): [number, number] {
+	let klass: string | undefined = "abcjs-top-line";
 	let pitch = 2;
 	if (linePitch) {
 		pitch = linePitch;

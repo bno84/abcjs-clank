@@ -1,5 +1,5 @@
 import drawRelativeElement from './relative.js';
-import renderText from './text.js';
+import renderText from './text.ts';
 
 function drawTempo(renderer, params) {
 	var x = params.x;

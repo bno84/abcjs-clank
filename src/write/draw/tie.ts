@@ -1,16 +1,22 @@
 import sprintf from './sprintf.ts';
 import roundNumber from './round-number.ts';
+import type { ClassCounters } from '../helpers/classes.ts';
+import type TieElem from '../creation/elements/tie-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function drawTie(renderer, params, linestartx, lineendx, selectables) {
+function drawTie(renderer: DrawRenderer, params: TieElem, linestartx: number, lineendx: number, selectables: Selectables): SVGPathElement[] {
 	layout(params, linestartx, lineendx);
 
 	let klass = '';
 	if (params.anchor1) {
-		klass += 'abcjs-start-m' + params.anchor1.parent.counters.measure + '-n' + params.anchor1.parent.counters.note;
+		const counters = params.anchor1.parent.counters as ClassCounters;
+		klass += 'abcjs-start-m' + String(counters.measure) + '-n' + String(counters.note);
 	} else
 		klass += 'abcjs-start-edge';
 	if (params.anchor2) {
-		klass += ' abcjs-end-m' + params.anchor2.parent.counters.measure + '-n' + params.anchor2.parent.counters.note;
+		const counters = params.anchor2.parent.counters as ClassCounters;
+		klass += ' abcjs-end-m' + String(counters.measure) + '-n' + String(counters.note);
 	} else
 		klass += ' abcjs-end-edge';
 	if (params.hint)
@@ -20,17 +26,17 @@ function drawTie(renderer, params, linestartx, lineendx, selectables) {
 	let startChar = -1
 	// This gets the start and end points of the contents of the slur. We assume that the parenthesis are just to the outside of that.
 	if (params.anchor1 && !params.isTie)
-		startChar = params.anchor1.parent.abcelem.startChar - 1
+		startChar = (params.anchor1.parent.abcelem.startChar as number) - 1
 	let endChar = -1
 	if (params.anchor2 && !params.isTie)
-		endChar = params.anchor2.parent.abcelem.endChar + 1
+		endChar = (params.anchor2.parent.abcelem.endChar as number) + 1
 
 	selectables.wrapSvgEl({ el_type: "slur", startChar: startChar, endChar: endChar }, el);
 	return [el];
 }
 
 // TODO-PER: I think params part should have been done earlier in the layout pass.
-function layout(params, lineStartX, lineEndX) {
+function layout(params: TieElem, lineStartX: number, lineEndX: number): void {
 	// We now have all of the input variables set, so we can figure out the start and ending x,y coordinates, and finalize the direction of the arc.
 
 	// Ties and slurs are handled a little differently, so do calculations for them separately.
@@ -54,7 +60,7 @@ function layout(params, lineStartX, lineEndX) {
 	params.avoidCollisionAbove();
 }
 
-function drawArc(renderer, x1, x2, pitch1, pitch2, above, klass, isTie, dotted) {
+function drawArc(renderer: DrawRenderer, x1: number, x2: number, pitch1: number, pitch2: number, above: boolean, klass: string, isTie: boolean | undefined, dotted: boolean | undefined): SVGPathElement {
 	// If it is a tie vs. a slur, draw it shallower.
 	const spacing = isTie ? 1.2 : 1.5;
 

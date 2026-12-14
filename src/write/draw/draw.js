@@ -1,5 +1,5 @@
 import drawStaffGroup from './staff-group.js';
-import setPaperSize from './set-paper-size.js';
+import setPaperSize from './set-paper-size.ts';
 import nonMusic from './non-music.js';
 import spacing from '../helpers/spacing.ts';
 import Selectables from './selectables.ts';

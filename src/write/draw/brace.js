@@ -1,6 +1,6 @@
 import sprintf from './sprintf.ts';
 import spacing from '../helpers/spacing.ts';
-import renderText from './text.js';
+import renderText from './text.ts';
 
 function drawBrace(renderer, params, selectables) {
 	// The absoluteY number is the spot where the note on the first ledger line is drawn (i.e. middle C if treble clef)

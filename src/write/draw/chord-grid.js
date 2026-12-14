@@ -1,4 +1,4 @@
-import printSymbol from './print-symbol.js';
+import printSymbol from './print-symbol.ts';
 import printStem from './print-stem.ts';
 
 function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {

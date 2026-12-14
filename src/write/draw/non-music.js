@@ -1,5 +1,5 @@
 import drawSeparator from './separator.ts';
-import renderText from './text.js';
+import renderText from './text.ts';
 
 function nonMusic(renderer, obj, selectables) {
 	for (var i = 0; i < obj.rows.length; i++) {

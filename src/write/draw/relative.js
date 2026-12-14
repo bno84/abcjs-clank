@@ -1,7 +1,7 @@
-import renderText from './text.js';
+import renderText from './text.ts';
 import printStem from './print-stem.ts';
 import printStaffLine from './staff-line.ts';
-import printSymbol from './print-symbol.js';
+import printSymbol from './print-symbol.ts';
 
 function drawRelativeElement(renderer, params, bartop) {
 	if (params.pitch === undefined)

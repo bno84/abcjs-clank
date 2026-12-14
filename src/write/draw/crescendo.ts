@@ -4,11 +4,15 @@
 import sprintf from './sprintf.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
+import type CrescendoElem from '../creation/elements/crescendo-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function drawCrescendo(renderer, params, selectables) {
+function drawCrescendo(renderer: DrawRenderer, params: CrescendoElem, selectables: Selectables): SVGPathElement[] {
 	if (params.pitch === undefined)
 		window.console.error("Crescendo Element y-coordinate not set.");
-	const y = renderer.calcY(params.pitch) + 4; // This is the top pixel to use (it is offset a little so that it looks good with the volume marks.)
+	// An unset pitch is logged above, and the wedge goes to NaN as before.
+	const y = renderer.calcY(params.pitch as number) + 4; // This is the top pixel to use (it is offset a little so that it looks good with the volume marks.)
 	const height = 8;
 
 	// TODO-PER: This is just a quick hack to make the dynamic marks not crash if they are mismatched. See the slur treatment for the way to get the beginning and end.
@@ -25,7 +29,7 @@ function drawCrescendo(renderer, params, selectables) {
 	return [el];
 }
 
-function drawLine(renderer, y1, y2, y3, y4, left, right) {
+function drawLine(renderer: DrawRenderer, y1: number, y2: number, y3: number, y4: number, left: number, right: number): SVGPathElement {
 	y1 = roundNumber(y1);
 	y2 = roundNumber(y2);
 	y3 = roundNumber(y3);

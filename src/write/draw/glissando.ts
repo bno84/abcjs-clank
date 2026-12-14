@@ -9,20 +9,29 @@
 import sprintf from './sprintf.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
+import type AbsoluteElement from '../creation/elements/absolute-element.ts';
+import type GlissandoElem from '../creation/elements/glissando-element.ts';
+import type RelativeElement from '../creation/elements/relative-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function drawGlissando(renderer, params, selectables) {
+function drawGlissando(renderer: DrawRenderer, params: GlissandoElem, selectables: Selectables): SVGPathElement[] {
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream; heads is always an array
 	if (!params.anchor1 || !params.anchor2 || !params.anchor1.heads || !params.anchor2.heads || params.anchor1.heads.length === 0 || params.anchor2.heads.length === 0)
 		window.console.error("Glissando Element not set.");
 
+	// Anchors that are not set are logged above, and fail here as before.
+	const anchor1 = params.anchor1 as AbsoluteElement;
+	const anchor2 = params.anchor2 as AbsoluteElement;
 	const margin = 4;
-	const leftY = renderer.calcY(params.anchor1.heads[0].pitch)
-	const rightY = renderer.calcY(params.anchor2.heads[0].pitch)
-	const leftX = params.anchor1.x + params.anchor1.w / 2
-	const rightX = params.anchor2.x + params.anchor2.w / 2
+	const leftY = renderer.calcY((anchor1.heads[0] as RelativeElement).pitch as number)
+	const rightY = renderer.calcY((anchor2.heads[0] as RelativeElement).pitch as number)
+	const leftX = anchor1.x + anchor1.w / 2
+	const rightX = anchor2.x + anchor2.w / 2
 	
 	const len = lineLength(leftX, leftY, rightX, rightY)
-	const marginLeft = params.anchor1.w / 2 + margin
-	const marginRight = params.anchor2.w / 2 + margin
+	const marginLeft = anchor1.w / 2 + margin
+	const marginRight = anchor2.w / 2 + margin
 	const s = slope(leftX, leftY, rightX, rightY)
 	const leftYAdj = getY(leftY, s, marginLeft)
 	const num = numSquigglies(len - marginLeft - marginRight)
@@ -32,41 +41,43 @@ function drawGlissando(renderer, params, selectables) {
 	return [el];
 }
 
-function lineLength(leftX, leftY, rightX, rightY) {
+function lineLength(leftX: number, leftY: number, rightX: number, rightY: number): number {
 	// The length from notehead center to notehead center.
 	const w = rightX - leftX
 	const h = rightY - leftY
 	return Math.sqrt(w * w + h * h)
 }
 
-function slope(leftX, leftY, rightX, rightY) {
+function slope(leftX: number, leftY: number, rightX: number, rightY: number): number {
 	return (rightY - leftY) / (rightX - leftX)
 }
 
-function getY(y, slope, xOfs) {
+function getY(y: number, slope: number, xOfs: number): number {
 	return roundNumber(y + (xOfs) * slope);
 }
 
-function numSquigglies(length) {
+function numSquigglies(length: number): number {
 	const endLen = 5; // The width of the end - that is, the non repeating part
 	return Math.max(2, Math.floor((length - endLen * 2) / 6));
 }
 
-const leftStart = [[3.5, -4.8]]
-const right = [[1.5, -1], [.3, -.3], [-3.5, 3.8]]
-const leftEnd = [[-1.5, 2]]
-const top = [[3, 4], [3, -4]]
-const bottom = [[-3, 4], [-3, -4]]
+type Offsets = Array<[number, number]>;
 
-function segment(arr, slope) {
+const leftStart: Offsets = [[3.5, -4.8]]
+const right: Offsets = [[1.5, -1], [.3, -.3], [-3.5, 3.8]]
+const leftEnd: Offsets = [[-1.5, 2]]
+const top: Offsets = [[3, 4], [3, -4]]
+const bottom: Offsets = [[-3, 4], [-3, -4]]
+
+function segment(arr: Offsets, slope: number): string {
 	let ret = "";
-	for (let i = 0; i < arr.length; i++) {
-		ret += 'l' + arr[i][0] + ' ' + getY(arr[i][1], slope, arr[i][0])
+	for (const [dx, dy] of arr) {
+		ret += 'l' + dx + ' ' + getY(dy, slope, dx)
 	}
 	return ret
 }
 
-function drawSquiggly(renderer, x, y, num, slope) {
+function drawSquiggly(renderer: DrawRenderer, x: number, y: number, num: number, slope: number): SVGPathElement {
 	let p = sprintf("M %f %f", x, y);
 	p += segment(leftStart, slope)
 	let i

@@ -3,23 +3,25 @@
 
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
+import type BeamElem from '../creation/elements/beam-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
 
-function drawBeam(renderer, params) {
+function drawBeam(renderer: DrawRenderer, params: BeamElem): SVGPathElement[] | undefined {
 	if (params.beams.length === 0) return;
 
 	let pathString = "";
-	for (let i = 0; i < params.beams.length; i++) {
-		const beam = params.beams[i];
+	for (const beam of params.beams) {
 		if (beam.split) {
 			const slope = getSlope(renderer, beam.startX, beam.startY, beam.endX, beam.endY);
-			const xes = [];
+			const xes: Array<[number, number]> = [];
 			for (let j = 0; j < beam.split.length; j += 2) {
-				xes.push([beam.split[j], beam.split[j + 1]]);
+				// An odd number of split points leaves the last one without an end, which is NaN below.
+				xes.push([beam.split[j] as number, beam.split[j + 1] as number]);
 			}
-			for (let j = 0; j < xes.length; j++) {
-				const y1 = getY(beam.startX, beam.startY, slope, xes[j][0]);
-				const y2 = getY(beam.startX, beam.startY, slope, xes[j][1]);
-				pathString += draw(renderer, xes[j][0], y1, xes[j][1], y2, beam.dy);
+			for (const [x1, x2] of xes) {
+				const y1 = getY(beam.startX, beam.startY, slope, x1);
+				const y2 = getY(beam.startX, beam.startY, slope, x2);
+				pathString += draw(renderer, x1, y1, x2, y2, beam.dy);
 			}
 		} else
 			pathString += draw(renderer, beam.startX, beam.startY, beam.endX, beam.endY, beam.dy);
@@ -35,7 +37,7 @@ function drawBeam(renderer, params) {
 	return [el];
 }
 
-function draw(renderer, startX, startY, endX, endY, dy) {
+function draw(renderer: DrawRenderer, startX: number, startY: number, endX: number, endY: number, dy: number): string {
 	// the X coordinates are actual coordinates, but the Y coordinates are in pitches.
 	startY = roundNumber(renderer.calcY(startY));
 	endY = roundNumber(renderer.calcY(endY));
@@ -47,11 +49,11 @@ function draw(renderer, startX, startY, endX, endY, dy) {
 		"L" + endX + " " + endY2 + " L" + startX + " " + startY2 + "z";
 }
 
-function getSlope(renderer, startX, startY, endX, endY) {
+function getSlope(renderer: DrawRenderer, startX: number, startY: number, endX: number, endY: number): number {
 	return (endY - startY) / (endX - startX);
 }
 
-function getY(startX, startY, slope, currentX) {
+function getY(startX: number, startY: number, slope: number, currentX: number): number {
 	const x = currentX - startX;
 	return startY + x * slope;
 }

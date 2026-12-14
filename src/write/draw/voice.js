@@ -1,11 +1,11 @@
-import drawGlissando from './glissando.js';
-import drawCrescendo from './crescendo.js';
-import drawDynamics from './dynamics.js';
-import drawTriplet from './triplet.js';
-import drawEnding from './ending.js';
-import drawTie from './tie.js';
-import drawBeam from './beam.js';
-import renderText from './text.js';
+import drawGlissando from './glissando.ts';
+import drawCrescendo from './crescendo.ts';
+import drawDynamics from './dynamics.ts';
+import drawTriplet from './triplet.ts';
+import drawEnding from './ending.ts';
+import drawTie from './tie.ts';
+import drawBeam from './beam.ts';
+import renderText from './text.ts';
 import drawAbsolute from './absolute.js';
 
 function drawVoice(renderer, params, bartop, selectables, staffPos) {

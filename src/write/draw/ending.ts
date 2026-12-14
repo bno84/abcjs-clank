@@ -2,14 +2,19 @@
 // with a hook at each end that has an anchor, and the ending's number or text.
 
 import sprintf from './sprintf.ts';
-import renderText from './text.js';
+import renderText from './text.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
+import type EndingElem from '../creation/elements/ending-element.ts';
+import type { DrawRenderer } from './draw-renderer.ts';
+import type Selectables from './selectables.ts';
 
-function drawEnding(renderer, params, linestartx, lineendx, selectables) {
+function drawEnding(renderer: DrawRenderer, params: EndingElem, linestartx: number, lineendx: number, selectables: Selectables): Array<SVGGElement | null | undefined> {
 	if (params.pitch === undefined)
 		window.console.error("Ending Element y-coordinate not set.");
-	const y = roundNumber(renderer.calcY(params.pitch));
+	// An unset pitch is logged above, and the ending goes to NaN as before.
+	const pitch = params.pitch as number;
+	const y = roundNumber(renderer.calcY(pitch));
 	const height = 20;
 	let pathString = '';
 
@@ -42,7 +47,7 @@ function drawEnding(renderer, params, linestartx, lineendx, selectables) {
 	if (params.anchor1)
 		renderText(renderer, {
 			x: roundNumber(linestartx + 5),
-			y: roundNumber(renderer.calcY(params.pitch - 0.5)),
+			y: roundNumber(renderer.calcY(pitch - 0.5)),
 			text: params.text,
 			type: 'repeatfont',
 			klass: 'ending',
