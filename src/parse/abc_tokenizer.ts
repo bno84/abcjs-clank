@@ -74,8 +74,16 @@ function firstToken(tokens: Token[]): string | undefined {
 	return tokens[0]?.token;
 }
 
-// Removes the first token; the callers check that there is one.
-function shiftToken(tokens: Token[]): Token {
+/**
+ * The first token, for callers that have checked that there is one. A call,
+ * like firstToken, so that a narrowed `tokens[0]` is not kept after a shift.
+ */
+export function peekToken(tokens: Token[]): Token {
+	return tokens[0] as Token;
+}
+
+/** Removes and returns the first token, for callers that have checked that there is one. */
+export function shiftToken(tokens: Token[]): Token {
 	return tokens.shift() as Token;
 }
 

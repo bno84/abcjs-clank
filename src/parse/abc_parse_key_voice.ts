@@ -1,22 +1,41 @@
 import parseDirective from './abc_parse_directive.js';
 import transpose from './abc_transpose.ts';
+import { peekToken, shiftToken } from './abc_tokenizer.ts';
+import type Tokenizer from './abc_tokenizer.ts';
+import type { Token } from './abc_tokenizer.ts';
+import type { ClefType, KeyAccidentalName, KeyRoot, Mode } from '../data/model.ts';
+import type { MultilineVars, ParseKey, ParseKeyAccidental, StaffInfo, StandardKey, VoiceInfo, Warn } from './parse-state.ts';
 
-let tokenizer;
-let warn;
-let multilineVars;
-let tuneBuilder;
-function initialize(tokenizer_, warn_, multilineVars_, tune_, tuneBuilder_) {
+/** The part of the tune builder (tune-builder.js) that this module calls. */
+interface VoiceSwitcher {
+	/** Makes the voice current; returns whether it needs a new line. */
+	setCurrentVoice(staffNum: number, voiceNum: number, name: string): boolean;
+}
+
+/** What parseKey found. */
+export interface KeyFound {
+	foundKey?: true;
+	foundClef?: true;
+}
+
+// The parser's state, from initialize.
+let tokenizer: Tokenizer;
+let warn: Warn;
+let multilineVars: MultilineVars;
+let tuneBuilder: VoiceSwitcher;
+function initialize(tokenizer_: Tokenizer, warn_: Warn, multilineVars_: MultilineVars, tune_: unknown, tuneBuilder_: VoiceSwitcher): void {
 	tokenizer = tokenizer_;
 	warn = warn_;
 	multilineVars = multilineVars_;
 	tuneBuilder = tuneBuilder_;
 }
 
-function standardKey(keyName, root, acc, localTranspose) {
+function standardKey(keyName: string, root: KeyRoot, acc: KeyAccidentalName, localTranspose?: number): StandardKey {
 	return transpose.keySignature(multilineVars, keyName, root, acc, localTranspose);
 }
 
-const clefLines = {
+// The clef names, with the clef drawn, the line it is on, and the staff position of the middle line.
+const clefLines: Record<string, { clef: ClefType; pitch?: number; mid: number }> = {
 	'treble': { clef: 'treble', pitch: 4, mid: 0 },
 	'treble+8': { clef: 'treble+8', pitch: 4, mid: 0 },
 	'treble-8': { clef: 'treble-8', pitch: 4, mid: 0 },
@@ -61,13 +80,14 @@ const clefLines = {
 	'alto_8': { clef: 'alto-8', pitch: 6, mid: -6 }
 };
 
-function calcMiddle(clef, oct) {
+function calcMiddle(clef: string, oct: number): number {
 	const value = clefLines[clef];
 	const mid = value ? value.mid : 0;
 	return mid+oct;
 }
 
-function fixClef(clef) {
+/** Turns a clef as written, such as "bass3", into the clef drawn and its line. */
+function fixClef(clef: { type: string; clefPos?: number | undefined }): void {
 	const value = clefLines[clef.type];
 	if (value) {
 		clef.clefPos = value.pitch;
@@ -75,15 +95,19 @@ function fixClef(clef) {
 	}
 }
 
-function deepCopyKey(key) {
-	const ret = { accidentals: [], root: key.root, acc: key.acc, mode: key.mode };
+/** Copies a key and its accidentals. The implied naturals are not copied. */
+function deepCopyKey(key: ParseKey): ParseKey;
+function deepCopyKey(key: StandardKey): StandardKey;
+function deepCopyKey(key: StandardKey): StandardKey {
+	const ret: StandardKey = { accidentals: [], root: key.root, acc: key.acc, mode: key.mode };
 	key.accidentals.forEach(function(k) {
 	ret.accidentals.push(Object.assign({},k));
 	});
 	if (key.explicitAccidentals) {
-		ret.explicitAccidentals = [];
+		const explicitAccidentals: ParseKeyAccidental[] = [];
+		ret.explicitAccidentals = explicitAccidentals;
 		key.explicitAccidentals.forEach(function(k) {
-			ret.explicitAccidentals.push(Object.assign({},k));
+			explicitAccidentals.push(Object.assign({},k));
 		});
 	}
 	return ret;
@@ -94,27 +118,31 @@ function setVoiceKey() {
 		multilineVars.currentVoice.key = deepCopyKey(multilineVars.key);
 }
 
-const pitches = {A: 5, B: 6, C: 0, D: 1, E: 2, F: 3, G: 4, a: 12, b: 13, c: 7, d: 8, e: 9, f: 10, g: 11};
+const pitches: Record<string, number> = {A: 5, B: 6, C: 0, D: 1, E: 2, F: 3, G: 4, a: 12, b: 13, c: 7, d: 8, e: 9, f: 10, g: 11};
 
-function addPosToKey(clef, key) {
+// The accidentals' notes are letters, which are all in pitches, and they get a
+// position first. The `?? NaN` below give what upstream computed with undefined.
+
+/** Sets the staff positions of the key's accidentals and implied naturals for the clef. */
+function addPosToKey(clef: { verticalPos: number }, key: StandardKey): void {
 	// Shift the key signature from the treble positions to whatever position is needed for the clef.
 	// This may put the key signature unnaturally high or low, so if it does, then shift it.
 	const mid = clef.verticalPos;
 	key.accidentals.forEach(function(acc) {
-		let pitch = pitches[acc.note];
+		let pitch = pitches[acc.note] ?? NaN;
 		pitch = pitch - mid;
 		acc.verticalPos = pitch;
 	});
 	if (key.impliedNaturals)
 		key.impliedNaturals.forEach(function(acc) {
-			let pitch = pitches[acc.note];
+			let pitch = pitches[acc.note] ?? NaN;
 			pitch = pitch - mid;
 			acc.verticalPos = pitch;
 		});
 
 	if (mid < -10) {
 		key.accidentals.forEach(function(acc) {
-			acc.verticalPos -= 7;
+			acc.verticalPos = (acc.verticalPos ?? NaN) - 7;
 			if (acc.verticalPos >= 11 || (acc.verticalPos === 10 && acc.acc === 'flat'))
 				acc.verticalPos -= 7;
 			if (acc.note === 'A' && acc.acc === 'sharp' )
@@ -124,7 +152,7 @@ function addPosToKey(clef, key) {
 		});
 		if (key.impliedNaturals)
 			key.impliedNaturals.forEach(function(acc) {
-				acc.verticalPos -= 7;
+				acc.verticalPos = (acc.verticalPos ?? NaN) - 7;
 				if (acc.verticalPos >= 11 || (acc.verticalPos === 10 && acc.acc === 'flat'))
 					acc.verticalPos -= 7;
 				if (acc.note === 'A' && acc.acc === 'sharp' )
@@ -134,39 +162,40 @@ function addPosToKey(clef, key) {
 			});
 	} else if (mid < -4) {
 		key.accidentals.forEach(function(acc) {
-			acc.verticalPos -= 7;
+			acc.verticalPos = (acc.verticalPos ?? NaN) - 7;
 			if (mid === -8 && (acc.note === 'f' || acc.note === 'g') && acc.acc === 'sharp' )
 				acc.verticalPos -=7;
 		});
 		if (key.impliedNaturals)
 			key.impliedNaturals.forEach(function(acc) {
-				acc.verticalPos -= 7;
+				acc.verticalPos = (acc.verticalPos ?? NaN) - 7;
 				if (mid === -8 && (acc.note === 'f' || acc.note === 'g') && acc.acc === 'sharp' )
 					acc.verticalPos -=7;
 			});
 	} else if (mid >= 7) {
 		key.accidentals.forEach(function(acc) {
-			acc.verticalPos += 7;
+			acc.verticalPos = (acc.verticalPos ?? NaN) + 7;
 		});
 		if (key.impliedNaturals)
 			key.impliedNaturals.forEach(function(acc) {
-				acc.verticalPos += 7;
+				acc.verticalPos = (acc.verticalPos ?? NaN) + 7;
 			});
 	}
 }
 
-function fixKey(clef, key) {
+/** A copy of the key with the staff positions for the clef. The accidentals are shared with `key`, and get the positions too. */
+function fixKey<K extends StandardKey>(clef: { verticalPos: number }, key: K): K {
 	const fixedKey = Object.assign({},key);
 	addPosToKey(clef, fixedKey);
 	return fixedKey;
 }
 
-function parseMiddle(str) {
+function parseMiddle(str: string): { mid: number; str: string } {
 	let i = 0;
 	let p = str[i++];
 	if (p === '^' || p === '_')
 		p = str[i++];
-  let mid = pitches[p];
+  let mid = p === undefined ? undefined : pitches[p];
 	if (mid === undefined)
 		mid = 6; // If a legal middle note wasn't received, just ignore it.
 	for ( ; i < str.length; i++) {
@@ -177,28 +206,29 @@ function parseMiddle(str) {
 	return { mid: mid - 6, str: str.substring(i) };	// We get the note in the middle of the staff. We want the note that appears as the first ledger line below the staff.
 }
 
-function normalizeAccidentals(accs) {
-	for (let i = 0; i < accs.length; i++) {
-		if (accs[i].note === 'b')
-			accs[i].note = 'B';
-		else if (accs[i].note === 'a')
-			accs[i].note = 'A';
-		else if (accs[i].note === 'F')
-			accs[i].note = 'f';
-		else if (accs[i].note === 'E')
-			accs[i].note = 'e';
-		else if (accs[i].note === 'D')
-			accs[i].note = 'd';
-		else if (accs[i].note === 'C')
-			accs[i].note = 'c';
-		else if (accs[i].note === 'G' && accs[i].acc === 'sharp')
-			accs[i].note = 'g';
-		else if (accs[i].note === 'g' && accs[i].acc === 'flat')
-			accs[i].note = 'G';
+// Puts the accidentals in the octave that a key signature draws them in.
+function normalizeAccidentals(accs: ParseKeyAccidental[]): void {
+	for (const acc of accs) {
+		if (acc.note === 'b')
+			acc.note = 'B';
+		else if (acc.note === 'a')
+			acc.note = 'A';
+		else if (acc.note === 'F')
+			acc.note = 'f';
+		else if (acc.note === 'E')
+			acc.note = 'e';
+		else if (acc.note === 'D')
+			acc.note = 'd';
+		else if (acc.note === 'C')
+			acc.note = 'c';
+		else if (acc.note === 'G' && acc.acc === 'sharp')
+			acc.note = 'g';
+		else if (acc.note === 'g' && acc.acc === 'flat')
+			acc.note = 'G';
 	}
 }
 
-function parseKey(str, isInline)	// (and clef)
+function parseKey(str: string, isInline: boolean): KeyFound	// (and clef)
 {
 	// returns:
 	//		{ foundClef: true, foundKey: true }
@@ -221,7 +251,7 @@ function parseKey(str, isInline)	// (and clef)
 		str = 'none';
 	}
 	const tokens = tokenizer.tokenize(str, 0, str.length);
-	const ret = {};
+	const ret: KeyFound = {};
 
 	// Be sure that a key was passed in
 	if (tokens.length === 0) {
@@ -230,7 +260,7 @@ function parseKey(str, isInline)	// (and clef)
 	}
 
 	// first the key
-	switch (tokens[0].token) {
+	switch (peekToken(tokens).token) {
 		case 'HP':
 			parseDirective.addDirective("bagpipes");
 			multilineVars.key = { root: "HP", accidentals: [], acc: "", mode: "" };
@@ -262,68 +292,73 @@ function parseKey(str, isInline)	// (and clef)
 			setVoiceKey();
 			break;
 		default: {
-			const retPitch = tokenizer.getKeyPitch(tokens[0].token);
-			if (retPitch.len > 0) {
+			const retPitch = tokenizer.getKeyPitch(peekToken(tokens).token);
+			// Here and below, there is a token exactly when len > 0.
+			if (retPitch.token !== undefined) {
 				ret.foundKey = true;
-				let acc = "";
-				let mode = "";
+				let acc: KeyAccidentalName = "";
+				let mode: Mode = "";
 				// The accidental and mode might be attached to the pitch, so we might want to just remove the first character.
-				if (tokens[0].token.length > 1)
-					tokens[0].token = tokens[0].token.substring(1);
+				const first = peekToken(tokens);
+				if (first.token.length > 1)
+					first.token = first.token.substring(1);
 				else
 					tokens.shift();
-				let key = retPitch.token;
+				let key: string = retPitch.token;
 				// We got a pitch to start with, so we might also have an accidental and a mode
 				if (tokens.length > 0) {
-					const retAcc = tokenizer.getSharpFlat(tokens[0].token);
-					if (retAcc.len > 0) {
-						if (tokens[0].token.length > 1)
-							tokens[0].token = tokens[0].token.substring(1);
+					const retAcc = tokenizer.getSharpFlat(peekToken(tokens).token);
+					if (retAcc.token !== undefined) {
+						const accToken = peekToken(tokens);
+						if (accToken.token.length > 1)
+							accToken.token = accToken.token.substring(1);
 						else
 							tokens.shift();
 						key += retAcc.token;
 						acc = retAcc.token;
 					}
 					if (tokens.length > 0) {
-						const retMode = tokenizer.getMode(tokens[0].token);
-						if (retMode.len > 0) {
+						const retMode = tokenizer.getMode(peekToken(tokens).token);
+						if (retMode.token !== undefined) {
 							tokens.shift();
 							key += retMode.token;
 							mode = retMode.token;
 						}
 					}
-					// Be sure that the key specified is in the list: not all keys are physically possible, like Cbmin.
-					if (standardKey(key, retPitch.token, acc, 0) === undefined) {
-						warn("Unsupported key signature: " + key, str, 0);
-						return ret;
-					}
+					// Upstream checks here that the key is supported ("Unsupported key signature"), but
+					// standardKey never returns undefined: an unknown key keeps the current one.
+					// The call stays for its side effects on the transposition.
+					standardKey(key, retPitch.token, acc, 0);
 				}
 				// We need to do a deep copy because we are going to modify it
 				const oldKey = deepCopyKey(multilineVars.key);
+				// The notes of the old key's accidentals; null once the new key has the same note.
+				const oldNotes: Array<string | null> = oldKey.accidentals.map(function(a) { return a.note; });
 				//TODO-PER: HACK! To get the local transpose to work, the transposition is done for each line. This caused the global transposition variable to be factored in twice, so, instead of rewriting that right now, I'm just subtracting one of them here.
 				const keyCompensate = !isInline && multilineVars.globalTranspose ? -multilineVars.globalTranspose : 0;
 				//console.log("parse", JSON.stringify(multilineVars), isInline)
 				let savedOrigKey;
 				if (isInline)
 					savedOrigKey = multilineVars.globalTransposeOrigKeySig
-				multilineVars.key = deepCopyKey(standardKey(key, retPitch.token, acc, keyCompensate));
+				const newKey = deepCopyKey(standardKey(key, retPitch.token, acc, keyCompensate));
 				if (isInline)
 					multilineVars.globalTransposeOrigKeySig = savedOrigKey
-				multilineVars.key.mode = mode;
-				if (oldKey && multilineVars.keywarn !== false) {
+				multilineVars.key = Object.assign(newKey, { mode: mode });
+				if (multilineVars.keywarn !== false) {
 					// Add natural in all places that the old key had an accidental.
 					let kk;
-					for (let k = 0; k < multilineVars.key.accidentals.length; k++) {
-						for (kk = 0; kk < oldKey.accidentals.length; kk++) {
-							if (oldKey.accidentals[kk].note && multilineVars.key.accidentals[k].note.toLowerCase() === oldKey.accidentals[kk].note.toLowerCase())
-								oldKey.accidentals[kk].note = null;
+					for (const newAcc of multilineVars.key.accidentals) {
+						for (kk = 0; kk < oldNotes.length; kk++) {
+							const oldNote = oldNotes[kk];
+							if (oldNote && newAcc.note.toLowerCase() === oldNote.toLowerCase())
+								oldNotes[kk] = null;
 						}
 					}
-					for (kk = 0; kk < oldKey.accidentals.length; kk++) {
-						if (oldKey.accidentals[kk].note) {
+					for (const oldNote of oldNotes) {
+						if (oldNote) {
 							if (!multilineVars.key.impliedNaturals)
 								multilineVars.key.impliedNaturals = [];
-							multilineVars.key.impliedNaturals.push({ acc: 'natural', note: oldKey.accidentals[kk].note });
+							multilineVars.key.impliedNaturals.push({ acc: 'natural', note: oldNote });
 						}
 					}
 				}
@@ -338,9 +373,9 @@ function parseKey(str, isInline)	// (and clef)
 
 	// There are two special cases of deprecated syntax. Ignore them if they occur
 	if (tokens.length === 0) return ret;
-	if (tokens[0].token === 'exp') tokens.shift();
+	if (peekToken(tokens).token === 'exp') tokens.shift();
 	if (tokens.length === 0) return ret;
-	if (tokens[0].token === 'oct') tokens.shift();
+	if (peekToken(tokens).token === 'oct') tokens.shift();
 
 	// now see if there are extra accidentals
 	if (tokens.length === 0) return ret;
@@ -354,29 +389,31 @@ function parseKey(str, isInline)	// (and clef)
 			multilineVars.key = { root: "none", acc: "", mode: "", accidentals: [] };
 		}
 		normalizeAccidentals(accs.accs);
-		for (let i = 0; i < accs.accs.length; i++) {
+		for (const extra of accs.accs) {
 			let found = false;
-			for (let j = 0; j < multilineVars.key.accidentals.length && !found; j++) {
-				if (multilineVars.key.accidentals[j].note === accs.accs[i].note) {
+			for (const keyAcc of multilineVars.key.accidentals) {
+				if (keyAcc.note === extra.note) {
 					found = true;
-					if (multilineVars.key.accidentals[j].acc !== accs.accs[i].acc) {
+					if (keyAcc.acc !== extra.acc) {
 						// If the accidental is different, then replace it. If it is the same, then the declaration was redundant, so just ignore it.
-						multilineVars.key.accidentals[j].acc = accs.accs[i].acc;
+						keyAcc.acc = extra.acc;
 						if (!multilineVars.key.explicitAccidentals)
 							multilineVars.key.explicitAccidentals = [];
-						multilineVars.key.explicitAccidentals.push(accs.accs[i]);
+						multilineVars.key.explicitAccidentals.push(extra);
 					}
+					break;
 				}
 			}
 			if (!found) {
 				if (!multilineVars.key.explicitAccidentals)
 					multilineVars.key.explicitAccidentals = [];
-				multilineVars.key.explicitAccidentals.push(accs.accs[i]);
-				multilineVars.key.accidentals.push(accs.accs[i]);
-				if (multilineVars.key.impliedNaturals) {
-					for (let kkk = 0; kkk < multilineVars.key.impliedNaturals.length; kkk++) {
-						if (multilineVars.key.impliedNaturals[kkk].note === accs.accs[i].note)
-							multilineVars.key.impliedNaturals.splice(kkk, 1);
+				multilineVars.key.explicitAccidentals.push(extra);
+				multilineVars.key.accidentals.push(extra);
+				const impliedNaturals = multilineVars.key.impliedNaturals;
+				if (impliedNaturals) {
+					for (let kkk = 0; kkk < impliedNaturals.length; kkk++) {
+						if (impliedNaturals[kkk]?.note === extra.note)
+							impliedNaturals.splice(kkk, 1);
 					}
 				}
 			}
@@ -388,14 +425,15 @@ function parseKey(str, isInline)	// (and clef)
 	}
 
 	// Now see if any optional parameters are present. They have the form "key=value", except that "clef=" is optional
-	let token;
+	let token: Token;
+	let value: Token;
 	while (tokens.length > 0) {
-		switch (tokens[0].token) {
+		switch (peekToken(tokens).token) {
 			case "m":
 			case "middle": {
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after middle", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after middle", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after middle=", str, 0); return ret; }
 				const pitch = tokenizer.getPitchFromTokens(tokens);
@@ -408,78 +446,85 @@ function parseKey(str, isInline)	// (and clef)
 			case "transpose":
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after transpose", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after transpose", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after transpose=", str, 0); return ret; }
-				if (tokens[0].type !== 'number') { warn("Expected number after transpose", str, tokens[0].start); break; }
-				multilineVars.clef.transpose = tokens[0].intt;
+				value = peekToken(tokens);
+				if (value.type !== 'number') { warn("Expected number after transpose", str, value.start); break; }
+				multilineVars.clef.transpose = value.intt;
 				tokens.shift();
 				break;
 			case "stafflines":
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after stafflines", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after stafflines", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after stafflines=", str, 0); return ret; }
-				if (tokens[0].type !== 'number') { warn("Expected number after stafflines", str, tokens[0].start); break; }
-				multilineVars.clef.stafflines = tokens[0].intt;
+				value = peekToken(tokens);
+				if (value.type !== 'number') { warn("Expected number after stafflines", str, value.start); break; }
+				multilineVars.clef.stafflines = value.intt;
 				tokens.shift();
 				break;
 			case "staffscale":
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after staffscale", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after staffscale", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after staffscale=", str, 0); return ret; }
-				if (tokens[0].type !== 'number') { warn("Expected number after staffscale", str, tokens[0].start); break; }
-				multilineVars.clef.staffscale = tokens[0].floatt;
+				value = peekToken(tokens);
+				if (value.type !== 'number') { warn("Expected number after staffscale", str, value.start); break; }
+				multilineVars.clef.staffscale = value.floatt;
 				tokens.shift();
 				break;
 			case "octave":
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after octave", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after octave", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after octave=", str, 0); return ret; }
-				if (tokens[0].type !== 'number') { warn("Expected number after octave", str, tokens[0].start); break; }
-				multilineVars.octave = tokens[0].intt;
+				value = peekToken(tokens);
+				if (value.type !== 'number') { warn("Expected number after octave", str, value.start); break; }
+				multilineVars.octave = value.intt;
 				tokens.shift();
 				break;
 			case "style":
 				tokens.shift();
 				if (tokens.length === 0) { warn("Expected = after style", str, 0); return ret; }
-				token = tokens.shift();
+				token = shiftToken(tokens);
 				if (token.token !== "=") { warn("Expected = after style", str, token.start); break; }
 				if (tokens.length === 0) { warn("Expected parameter after style=", str, 0); return ret; }
-				switch (tokens[0].token) {
+				value = peekToken(tokens);
+				switch (value.token) {
 					case "normal":
 					case "harmonic":
 					case "rhythm":
 					case "x":
 					case "triangle":
-						multilineVars.style = tokens[0].token;
+						multilineVars.style = value.token;
 						tokens.shift();
 						break;
 					default:
-						warn("error parsing style element: " + tokens[0].token, str, tokens[0].start);
+						warn("error parsing style element: " + value.token, str, value.start);
 						break;
 				}
 				break;
 			case "clef":
-				tokens.shift();
-				if (tokens.length === 0) { warn("Expected = after clef", str, 0); return ret; }
-				token = tokens.shift();
-				if (token.token !== "=") { warn("Expected = after clef", str, token.start); break; }
-				if (tokens.length === 0) { warn("Expected parameter after clef=", str, 0); return ret; }
-				//break; yes, we want to fall through. That allows "clef=" to be optional.
 			case "treble":
 			case "bass":
 			case "alto":
 			case "tenor":
 			case "perc":
 			case "none": {
+				// "clef=" is optional: then the clef name follows.
+				if (peekToken(tokens).token === "clef") {
+					tokens.shift();
+					if (tokens.length === 0) { warn("Expected = after clef", str, 0); return ret; }
+					token = shiftToken(tokens);
+					if (token.token !== "=") { warn("Expected = after clef", str, token.start); break; }
+					if (tokens.length === 0) { warn("Expected parameter after clef=", str, 0); return ret; }
+				}
 				// clef is [clef=] [⟨clef type⟩] [⟨line number⟩] [+8|-8]
-				const clef = tokens.shift();
+				const clef = shiftToken(tokens);
 				switch (clef.token) {
 					case 'treble':
 					case 'tenor':
@@ -498,12 +543,12 @@ function parseKey(str, isInline)	// (and clef)
 						warn("Expected clef name. Found " + clef.token, str, clef.start);
 						break;
 				}
-				if (tokens.length > 0 && tokens[0].type === 'number') {
-					clef.token += tokens[0].token;
+				if (tokens.length > 0 && peekToken(tokens).type === 'number') {
+					clef.token += peekToken(tokens).token;
 					tokens.shift();
 				}
-				if (tokens.length > 1 && (tokens[0].token === '-' || tokens[0].token === '+' || tokens[0].token === '^' || tokens[0].token === '_') && tokens[1].token === '8') {
-					clef.token += tokens[0].token + tokens[1].token;
+				if (tokens.length > 1 && ['-', '+', '^', '_'].includes(peekToken(tokens).token) && (tokens[1] as Token).token === '8') {
+					clef.token += peekToken(tokens).token + (tokens[1] as Token).token;
 					tokens.shift();
 					tokens.shift();
 				}
@@ -514,15 +559,16 @@ function parseKey(str, isInline)	// (and clef)
 				break;
 			}
 			default:
-				warn("Unknown parameter: " + tokens[0].token, str, tokens[0].start);
+				warn("Unknown parameter: " + peekToken(tokens).token, str, peekToken(tokens).start);
 				tokens.shift();
 		}
 	}
 	return ret;
 }
 
-function setCurrentVoice(id) {
-	const currentVoice = multilineVars.voices[id]
+// parseVoice makes the voice, and parseVoice or %%score give it a staff and an index.
+function setCurrentVoice(id: string): boolean | undefined {
+	const currentVoice = multilineVars.voices[id] as VoiceInfo
 	if (multilineVars.currentVoice) {
 		if (multilineVars.currentVoice.index === currentVoice.index && multilineVars.currentVoice.staffNum === currentVoice.staffNum)
 			return // there was no change so don't reset it.
@@ -532,10 +578,31 @@ function setCurrentVoice(id) {
 		multilineVars.key = deepCopyKey(currentVoice.key);
 	else if (multilineVars.globalKey)
 		multilineVars.key = deepCopyKey(multilineVars.globalKey);
-	return tuneBuilder.setCurrentVoice(currentVoice.staffNum, currentVoice.index, id);
+	return tuneBuilder.setCurrentVoice(currentVoice.staffNum as number, currentVoice.index as number, id);
 }
 
-function parseVoice(line, i, e) {
+/** The fields of a V: line that go to its staff. */
+interface VoiceStaffInfo {
+	startStaff: boolean;
+	clef?: string;
+	verticalPos?: number;
+	staves?: string;
+	brace?: string;
+	bracket?: string;
+	name?: string;
+	subname?: string;
+	spacing?: string;
+}
+
+/** The voice properties that are numbers. */
+type NumericVoiceProperty = 'scale' | 'transpose' | 'stafflines' | 'staffscale' | 'octave' | 'volume';
+
+/**
+ * Parses a V: line from `line[i]` up to `line[e]`, and makes the voice
+ * current. Returns whether the voice needs a new line, or undefined when it
+ * already was current or has no id.
+ */
+function parseVoice(line: string, i: number, e: number): boolean | undefined {
 	//First truncate the string to the first non-space character after V: through either the
 	//end of the line or a % character. Then remove trailing spaces, too.
 	const ret = tokenizer.getMeat(line, i, e);
@@ -549,8 +616,10 @@ function parseVoice(line, i, e) {
 		return;
 	}
 	let isNew = false;
-	if (multilineVars.voices[id] === undefined) {
-		multilineVars.voices[id] = {};
+	let voice = multilineVars.voices[id];
+	if (voice === undefined) {
+		voice = {};
+		multilineVars.voices[id] = voice;
 		isNew = true;
 		if (multilineVars.score_is_present)
 			warn("Can't have an unknown V: id when the %score directive is present", line, start);
@@ -558,60 +627,61 @@ function parseVoice(line, i, e) {
 	start += id.length;
 	start += tokenizer.eatWhiteSpace(line, start);
 
-	const staffInfo = {startStaff: isNew};
-	const addNextTokenToStaffInfo = function(name) {
+	const staffInfo: VoiceStaffInfo = {startStaff: isNew};
+	// Upstream also checks for a `warn` from getVoiceToken in these functions, which it never returns.
+	// The value after a property name, or undefined after a warning.
+	const readStaffInfoToken = function(name: string): string | undefined {
 		const attr = tokenizer.getVoiceToken(line, start, end);
-		if (attr.warn !== undefined)
-			warn("Expected value for " + name + " in voice: " + attr.warn, line, start);
-		else if (attr.err !== undefined)
+		let value: string | undefined;
+		if (attr.err !== undefined)
 			warn("Expected value for " + name + " in voice: " + attr.err, line, start);
 		else if (attr.token.length === 0 && line[start] !== '"')
 			warn("Expected value for " + name + " in voice", line, start);
 		else
-			staffInfo[name] = attr.token;
+			value = attr.token;
 		start += attr.len;
+		return value;
 	};
-	const addNextTokenToVoiceInfo = function(id, name, type) {
+	const addNextTokenToStaffInfo = function(name: 'clef' | 'staves' | 'brace' | 'bracket' | 'name' | 'subname' | 'spacing') {
+		const value = readStaffInfoToken(name);
+		if (value !== undefined)
+			staffInfo[name] = value;
+	};
+	// Upstream also has a `type` parameter, which every call sets to 'number'.
+	const addNextTokenToVoiceInfo = function(voice: VoiceInfo, name: NumericVoiceProperty) {
 		const attr = tokenizer.getVoiceToken(line, start, end);
-		if (attr.warn !== undefined)
-			warn("Expected value for " + name + " in voice: " + attr.warn, line, start);
-		else if (attr.err !== undefined)
+		if (attr.err !== undefined)
 			warn("Expected value for " + name + " in voice: " + attr.err, line, start);
 		else if (attr.token.length === 0 && line[start] !== '"')
 			warn("Expected value for " + name + " in voice", line, start);
 		else {
-			if (type === 'number')
-				attr.token = parseFloat(attr.token);
-			multilineVars.voices[id][name] = attr.token;
+			voice[name] = parseFloat(attr.token);
 		}
 		start += attr.len;
 	};
-	const getNextToken = function(name, type) {
+	// Unlike the other functions, this one does not move past a value that it returns, so the main loop reads the value again.
+	// Upstream also has a `type` parameter, for a number, which no call uses.
+	const getNextToken = function(name: string): string | undefined {
 		const attr = tokenizer.getVoiceToken(line, start, end);
-		if (attr.warn !== undefined)
-			warn("Expected value for " + name + " in voice: " + attr.warn, line, start);
-		else if (attr.err !== undefined)
+		if (attr.err !== undefined)
 			warn("Expected value for " + name + " in voice: " + attr.err, line, start);
 		else if (attr.token.length === 0 && line[start] !== '"')
 			warn("Expected value for " + name + " in voice", line, start);
 		else {
-			if (type === 'number')
-				attr.token = parseFloat(attr.token);
 			return attr.token;
 		}
 		start += attr.len;
+		return undefined;
 	};
-	const addNextNoteTokenToVoiceInfo = function(id, name) {
-		const noteToTransposition = {
+	const addNextNoteTokenToVoiceInfo = function(voice: VoiceInfo, name: 'scoreTranspose') {
+		const noteToTransposition: Record<string, number> = {
 			"_B": 2,
 			"_E": 9,
 			"_b": -10,
 			"_e": -3
 		};
 		const attr = tokenizer.getVoiceToken(line, start, end);
-		if (attr.warn !== undefined)
-			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice: " + attr.warn, line, start);
-		else if (attr.err !== undefined)
+		if (attr.err !== undefined)
 			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice: " + attr.err, line, start);
 		else if (attr.token.length === 0 && line[start] !== '"')
 			warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice", line, start);
@@ -620,7 +690,7 @@ function parseVoice(line, i, e) {
 			if (!t)
 				warn("Expected one of (_B, _E, _b, _e) for " + name + " in voice", line, start);
 			else
-				multilineVars.voices[id][name] = t;
+				voice[name] = t;
 		}
 		start += attr.len;
 	};
@@ -630,9 +700,8 @@ function parseVoice(line, i, e) {
 		const token = tokenizer.getVoiceToken(line, start, end);
 		start += token.len;
 
-		if (token.warn) {
-			warn("Error parsing voice: " + token.warn, line, start);
-		} else {
+		// Upstream reports a `warn` from getVoiceToken here, which it never returns.
+		{
 			let attr;
 			switch (token.token) {
 				case 'clef':
@@ -722,7 +791,7 @@ function parseVoice(line, i, e) {
 					const oct2 = 0;
 					staffInfo.clef = token.token.replace(/[',]/g, ""); //'//comment for emacs formatting of regexp
 					staffInfo.verticalPos = calcMiddle(staffInfo.clef, oct2);
-					multilineVars.voices[id].clef = token.token;
+					voice.clef = token.token;
 					break;
 				}
 				case 'staves':
@@ -753,29 +822,28 @@ function parseVoice(line, i, e) {
 				case 'stem':
 				case 'stems':
 					attr = tokenizer.getVoiceToken(line, start, end);
-					if (attr.warn !== undefined)
-						warn("Expected value for stems in voice: " + attr.warn, line, start);
-					else if (attr.err !== undefined)
+					if (attr.err !== undefined)
 						warn("Expected value for stems in voice: " + attr.err, line, start);
 					else if (attr.token === 'up' || attr.token === 'down')
-						multilineVars.voices[id].stem = attr.token;
+						voice.stem = attr.token;
 					else
 						warn("Expected up or down for voice stem", line, start);
 					start += attr.len;
 					break;
 				case 'up':
 				case 'down':
-					multilineVars.voices[id].stem = token.token;
+					voice.stem = token.token;
 					break;
 				case 'middle':
-				case 'm':
-					addNextTokenToStaffInfo('verticalPos');
-					if (typeof staffInfo.verticalPos === 'string') // without a value, keep the clef's
-						staffInfo.verticalPos = parseMiddle(staffInfo.verticalPos).mid;
+				case 'm': {
+					const middle = readStaffInfoToken('verticalPos');
+					if (middle !== undefined) // without a value, keep the clef's
+						staffInfo.verticalPos = parseMiddle(middle).mid;
 					break;
+				}
 				case 'gchords':
 				case 'gch':
-					multilineVars.voices[id].suppressChords = true;
+					voice.suppressChords = true;
 					// gchords can stand on its own, or it could be gchords=0.
 					attr = tokenizer.getVoiceToken(line, start, end);
 					if (attr.token === "0")
@@ -786,44 +854,42 @@ function parseVoice(line, i, e) {
 					addNextTokenToStaffInfo('spacing');
 					break;
 				case 'scale':
-					addNextTokenToVoiceInfo(id, 'scale', 'number');
+					addNextTokenToVoiceInfo(voice, 'scale');
 					break;
 				case 'score':
-					addNextNoteTokenToVoiceInfo(id, 'scoreTranspose');
+					addNextNoteTokenToVoiceInfo(voice, 'scoreTranspose');
 					break;
 				case 'transpose':
-					addNextTokenToVoiceInfo(id, 'transpose', 'number');
+					addNextTokenToVoiceInfo(voice, 'transpose');
 					break;
 				case 'stafflines':
-					addNextTokenToVoiceInfo(id, 'stafflines', 'number');
+					addNextTokenToVoiceInfo(voice, 'stafflines');
 					break;
 				case 'staffscale':
 					// TODO-PER: This is passed to the engraver, but the engraver ignores it.
-					addNextTokenToVoiceInfo(id, 'staffscale', 'number');
+					addNextTokenToVoiceInfo(voice, 'staffscale');
 					break;
 				case 'octave':
-					addNextTokenToVoiceInfo(id, 'octave', 'number');
+					addNextTokenToVoiceInfo(voice, 'octave');
 					break;
 				case 'volume':
 					// TODO-PER: This is accepted, but not implemented, yet.
-					addNextTokenToVoiceInfo(id, 'volume', 'number');
+					addNextTokenToVoiceInfo(voice, 'volume');
 					break;
 				case 'cue': {
 					// TODO-PER: This is accepted, but not implemented, yet.
-					const cue = getNextToken('cue', 'string');
+					const cue = getNextToken('cue');
 					if (cue === 'on')
-						multilineVars.voices[id].scale = 0.6;
-					else multilineVars.voices[id].scale = 1;
+						voice.scale = 0.6;
+					else voice.scale = 1;
 					break;
 				}
 				case "style":
 					attr = tokenizer.getVoiceToken(line, start, end);
-					if (attr.warn !== undefined)
-						warn("Expected value for style in voice: " + attr.warn, line, start);
-					else if (attr.err !== undefined)
+					if (attr.err !== undefined)
 						warn("Expected value for style in voice: " + attr.err, line, start);
 					else if (attr.token === 'normal' || attr.token === 'harmonic' || attr.token === 'rhythm' || attr.token === 'x' || attr.token === 'triangle')
-						multilineVars.voices[id].style = attr.token;
+						voice.style = attr.token;
 					else
 						warn("Expected one of [normal, harmonic, rhythm, x, triangle] for voice style", line, start);
 					start += attr.len;
@@ -839,26 +905,29 @@ function parseVoice(line, i, e) {
 	// now we've filled up staffInfo, figure out what to do with this voice
 	// TODO-PER: It is unclear from the standard and the examples what to do with brace, bracket, and staves, so they are ignored for now.
 	if (staffInfo.startStaff || multilineVars.staves.length === 0) {
-		multilineVars.staves.push({index: multilineVars.staves.length, meter: multilineVars.origMeter});
+		const newStaff: StaffInfo = {index: multilineVars.staves.length, meter: multilineVars.origMeter};
+		multilineVars.staves.push(newStaff);
 		if (!multilineVars.score_is_present)
-			multilineVars.staves[multilineVars.staves.length-1].numVoices = 0;
+			newStaff.numVoices = 0;
 	}
-	if (multilineVars.voices[id].staffNum === undefined) {
+	if (voice.staffNum === undefined) {
 		// store where to write this for quick access later.
-		multilineVars.voices[id].staffNum = multilineVars.staves.length-1;
+		voice.staffNum = multilineVars.staves.length-1;
 		let vi = 0;
 		for(const v in multilineVars.voices) {
 			if(Object.hasOwn(multilineVars.voices, v)) {
-				if (multilineVars.voices[v].staffNum === multilineVars.voices[id].staffNum)
+				if (multilineVars.voices[v]?.staffNum === voice.staffNum)
 					vi++;
 			}
 		}
-		multilineVars.voices[id].index = vi-1;
+		voice.index = vi-1;
 	}
-	const s = multilineVars.staves[multilineVars.voices[id].staffNum];
+	const s = multilineVars.staves[voice.staffNum] as StaffInfo; // the staffs are made before their voices
+	// Without %%score, the staff is made above with a count.
 	if (!multilineVars.score_is_present)
-		s.numVoices++;
-	if (staffInfo.clef) s.clef = {type: staffInfo.clef, verticalPos: staffInfo.verticalPos};
+		s.numVoices = (s.numVoices as number) + 1;
+	// A clef always comes with its position.
+	if (staffInfo.clef) s.clef = {type: staffInfo.clef, verticalPos: staffInfo.verticalPos as number};
 	if (staffInfo.spacing) s.spacing_below_offset = staffInfo.spacing;
 	if (staffInfo.verticalPos) s.verticalPos = staffInfo.verticalPos;
 

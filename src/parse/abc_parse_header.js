@@ -2,7 +2,7 @@
 
 import parseCommon from './abc_common.ts';
 import parseDirective from './abc_parse_directive.js';
-import parseKeyVoice from './abc_parse_key_voice.js';
+import parseKeyVoice from './abc_parse_key_voice.ts';
 
 var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 	this.reset = function(tokenizer, warn, multilineVars, tune) {

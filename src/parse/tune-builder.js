@@ -1,4 +1,4 @@
-import parseKeyVoice from './abc_parse_key_voice.js';
+import parseKeyVoice from './abc_parse_key_voice.ts';
 
 var TuneBuilder = function (tune) {
 	var self = this;

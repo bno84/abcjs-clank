@@ -1,5 +1,12 @@
 import parseCommon from './abc_common.ts';
 
+/**
+ * Types for the TypeScript modules that call this one, until it is TypeScript itself.
+ * @typedef {object} ParseDirective
+ * @property {(str: string) => unknown} addDirective Parses a `%%` directive without the `%%`; mostly returns an error message or null.
+ */
+
+/** @type {ParseDirective} */
 var parseDirective = {};
 
 (function() {
