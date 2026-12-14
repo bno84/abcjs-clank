@@ -24,4 +24,16 @@ describe("Parser Key and Voice", function() {
 		chai.assert.equal(staffKey(tune, 1).root, "D");
 		chai.assert.equal(staffKey(tune, 1).accidentals.length, 2);
 	});
+
+	it("transposes into the modes that need the other spelling", function() {
+		// One half step up from C locrian is Db locrian, which would need double flats: C# locrian has the signature of D major.
+		var tune = abcjs.renderAbc("paper", "X:1\nK:C loc\nCDEF|\n", { visualTranspose: 1 })[0];
+		chai.assert.equal(staffKey(tune, 0).root, "C");
+		chai.assert.equal(staffKey(tune, 0).acc, "#");
+		chai.assert.equal(staffKey(tune, 0).accidentals.length, 2);
+		tune = abcjs.renderAbc("paper", "X:1\nK:G phr\nGABc|\n", { visualTranspose: 1 })[0];
+		chai.assert.equal(staffKey(tune, 0).root, "G");
+		chai.assert.equal(staffKey(tune, 0).acc, "#");
+		chai.assert.equal(staffKey(tune, 0).accidentals.length, 4);
+	});
 });

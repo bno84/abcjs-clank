@@ -8,6 +8,8 @@ parse-book_parser--L41	tests/parse/book_parser.test.js:41
 parse-key-voice--L11	tests/parse/key-voice.test.js:11
 parse-key-voice--L17	tests/parse/key-voice.test.js:17
 parse-key-voice--L23	tests/parse/key-voice.test.js:23
+parse-key-voice--L30	tests/parse/key-voice.test.js:30
+parse-key-voice--L34	tests/parse/key-voice.test.js:34
 parse-note-id--abcOctave1	tests/parse/note-id.test.js:2
 parse-note--abcZeroLength	tests/parse/note.test.js:2
 parse-start-char--abcSlurs	tests/parse/start-char.test.js:2

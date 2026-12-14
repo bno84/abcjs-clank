@@ -82,9 +82,12 @@ function keySignature(multilineVars: MultilineVars, keyName: string, root: KeyRo
 	let index = thisKeyIndex + multilineVars.localTranspose;
 	while (index < 0) index += 12;
 	if (index > 11) index = index % 12;
-	const newKeyName = (keyName[0] === 'm' ? newKeyMinor[index] : newKey[index]) as string; // index is 0..11
+	let newKeyName = (keyName[0] === 'm' ? newKeyMinor[index] : newKey[index]) as string; // index is 0..11
+	// A few modes have no key signature in one spelling, such as Db locrian (Ebb major): use the other one, C# locrian.
+	if (!keyAccidentals(newKeyName + keyName))
+		newKeyName = (keyName[0] === 'm' ? newKey[index] : newKeyMinor[index]) as string;
 	const transposedKey = newKeyName + keyName;
-	// Null for a few modes, such as Db locrian, which then throws below, as upstream.
+	// Every mode is in the key table in one of the two spellings.
 	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
 	const newKeySig = keyAccidentals(transposedKey)!;
 	if (newKeySig.length === 0 || newKeySig[0]?.acc === 'flat') // key of C and all keys with flats should have chords with flats
