@@ -16,7 +16,7 @@ Version numbers restart at 0.1.0 and work toward 1.0.0.
 ## Goals
 
 - Strip the project down to the library, its types and its tests.
-- Modernize the build and test tooling.
+- Modernize the stack: native ESM and TypeScript, current build and test tooling, and clean linting.
 - Fix bugs that matter to this fork's users, and backport fixes from upstream.
 - Load resources such as soundfonts without hardcoded remote defaults.
 
