@@ -464,7 +464,7 @@ class ParseHeader {
 				}
 				case "[P:": {
 					const part = parseDirective.parseFontChangeLine(line.substring(i+3, e))
-					if (startLine || tune.lines.length <= tune.lineNum)
+					if (startLine || tuneBuilder.isPastLastLine())
 						multilineVars.partForNextLine = { title: part, startChar: startChar, endChar: endChar };
 					else
 						tuneBuilder.appendElement('part', startChar, endChar, {title: part});

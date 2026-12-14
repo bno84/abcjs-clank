@@ -5,7 +5,24 @@ class TuneBuilder {
 		this.tune = tune;
 		this.voiceDefs = {}
 		this.currentVoiceName = ''
-		tune.reset();
+		// The note that a beam would start on, and the last note of it so far.
+		this.potentialStartBeam = undefined;
+		this.potentialEndBeam = undefined;
+		// Space for the next line, from %%vskip.
+		this.vskipPending = undefined;
+		this.reset();
+	}
+
+	// Starts a new tune. The voice definitions, a pending %%vskip and an
+	// unfinished beam of a tune that stopped early (header_only,
+	// stop_on_warning) carry over, as they did when this state was on the tune.
+	reset() {
+		this.tune.reset();
+		this.staffNum = 0;
+		this.voiceNum = 0;
+		this.lineNum = 0;
+		// The fonts in use, to know which font changes to record on a staff.
+		this.runningFonts = {};
 	}
 
 	setVisualTranspose(visualTranspose) {
@@ -16,8 +33,7 @@ class TuneBuilder {
 
 	cleanUp(barsperstaff, staffnonote, currSlur) {
 		const tune = this.tune;
-		closeLine(tune);	// Close the last line.
-		delete tune.runningFonts;
+		closeLine(this);	// Close the last line.
 
 		simplifyMetaText(tune)
 		//addRichTextToAnnotationsAndLyrics(tune)
@@ -132,12 +148,12 @@ class TuneBuilder {
 		for (i = 0; i < tune.lines.length; i++) {
 			const staff = tune.lines[i].staff;
 			if (staff) {
-				for (tune.staffNum = 0; tune.staffNum < staff.length; tune.staffNum++) {
-					if (staff[tune.staffNum].clef)
-						parseKeyVoice.fixClef(staff[tune.staffNum].clef);
-					for (tune.voiceNum = 0; tune.voiceNum < staff[tune.staffNum].voices.length; tune.voiceNum++) {
-						const voice = staff[tune.staffNum].voices[tune.voiceNum];
-						cleanUpSlursInLine(voice, tune.staffNum, tune.voiceNum, currSlur);
+				for (let staffNum = 0; staffNum < staff.length; staffNum++) {
+					if (staff[staffNum].clef)
+						parseKeyVoice.fixClef(staff[staffNum].clef);
+					for (let voiceNum = 0; voiceNum < staff[staffNum].voices.length; voiceNum++) {
+						const voice = staff[staffNum].voices[voiceNum];
+						cleanUpSlursInLine(voice, staffNum, voiceNum, currSlur);
 						for (let j = 0; j < voice.length; j++) {
 							if (voice[j].el_type === 'clef')
 								parseKeyVoice.fixClef(voice[j]);
@@ -154,21 +170,17 @@ class TuneBuilder {
 			}
 		}
 
-		// Remove temporary variables that the outside doesn't need to know about
-		delete tune.staffNum;
-		delete tune.voiceNum;
-		delete tune.lineNum;
-		delete tune.potentialStartBeam;
-		delete tune.potentialEndBeam;
-		delete tune.vskipPending;
+		// Clear the state that would carry over to the next tune.
+		this.potentialStartBeam = undefined;
+		this.potentialEndBeam = undefined;
+		this.vskipPending = undefined;
 
 		return currSlur;
 	}
 
 	addTieToLastNote(dottedTie) {
-		const tune = this.tune;
 		// TODO-PER: if this is a chord, which note?
-		const el = getLastNote(tune);
+		const el = getLastNote(this);
 		if (el && el.pitches && el.pitches.length > 0) {
 			el.pitches[0].startTie = {};
 			if (dottedTie)
@@ -194,22 +206,22 @@ class TuneBuilder {
 			// reset the variables for the next notes.
 			const dur = getDuration(hashParams);
 			if (dur >= 0.25) {	// The beam ends on the note before this.
-				endBeamLast(tune);
-			} else if (hashParams.force_end_beam_last && tune.potentialStartBeam !== undefined) {
-				endBeamLast(tune);
-			} else if (hashParams.end_beam && tune.potentialStartBeam !== undefined) {	// the beam is forced to end on this note, probably because of a space in the ABC
+				endBeamLast(this);
+			} else if (hashParams.force_end_beam_last && this.potentialStartBeam !== undefined) {
+				endBeamLast(this);
+			} else if (hashParams.end_beam && this.potentialStartBeam !== undefined) {	// the beam is forced to end on this note, probably because of a space in the ABC
 				if (hashParams.rest === undefined)
-					endBeamHere(hashParams, tune);
+					endBeamHere(hashParams, this);
 				else
-					endBeamLast(tune);
+					endBeamLast(this);
 			} else if (hashParams.rest === undefined) {	// this a short note and we aren't about to end the beam
-				if (tune.potentialStartBeam === undefined) {	// We aren't collecting notes for a beam, so start here.
+				if (this.potentialStartBeam === undefined) {	// We aren't collecting notes for a beam, so start here.
 					if (!hashParams.end_beam) {
-						tune.potentialStartBeam = hashParams;
-						delete tune.potentialEndBeam;
+						this.potentialStartBeam = hashParams;
+						delete this.potentialEndBeam;
 					}
 				} else {
-					tune.potentialEndBeam = hashParams;	// Continue the beaming, look for the end next note.
+					this.potentialEndBeam = hashParams;	// Continue the beaming, look for the end next note.
 				}
 			}
 
@@ -217,25 +229,25 @@ class TuneBuilder {
 			//			if (hashParams.rest !== undefined)
 			//			{
 			//				hashParams.end_beam = true;
-			//				let el2 = getLastNote(tune);
+			//				let el2 = getLastNote(this);
 			//				if (el2) el2.end_beam = true;
 			//				// TODO-PER: implement exception mentioned in the comment.
 			//			}
 		} else {	// It's not a note, so there definitely isn't beaming after it.
-			endBeamLast(tune);
+			endBeamLast(this);
 		}
 		delete hashParams.end_beam;	// We don't want this temporary variable hanging around.
 		delete hashParams.force_end_beam_last;	// We don't want this temporary variable hanging around.
 		if (hashParams.rest && hashParams.rest.type === 'invisible') {
 			delete hashParams.decoration // the decorations on invisible rests should be invisible, too.
 		}
-		if (tune.lines.length <= tune.lineNum || tune.lines[tune.lineNum].staff.length <= tune.staffNum) {
-			//console.log("pushNote IGNORED", tune.lines[tune.lineNum])
+		if (tune.lines.length <= this.lineNum || tune.lines[this.lineNum].staff.length <= this.staffNum) {
+			//console.log("pushNote IGNORED", tune.lines[this.lineNum])
 			// TODO-PER: This prevents a crash, but it drops the element. Need to figure out how to start a new line, or delay adding this.
 			return false;
 		}
 
-		pushNote(this, tune, hashParams, this.voiceDefs, this.currentVoiceName);
+		pushNote(this, hashParams);
 		return true
 	}
 
@@ -243,7 +255,7 @@ class TuneBuilder {
 		const tune = this.tune;
 		//console.log('appendStartingElement', hashParams2)
 		// If we're in the middle of beaming, then end the beam.
-		closeLine(tune);
+		closeLine(this);
 
 		// We only ever want implied naturals the first time.
 		let impliedNaturals;
@@ -257,29 +269,29 @@ class TuneBuilder {
 		const hashParams = Object.assign({}, hashParams2);
 
 		// be sure that we are on a music type line before doing the following.
-		if (!tune.lines[tune.lineNum]) return
-		const staff = tune.lines[tune.lineNum].staff
+		if (!tune.lines[this.lineNum]) return
+		const staff = tune.lines[this.lineNum].staff
 		if (!staff) return
 
 		// If tune is the first item in tune staff, then we might have to initialize the staff, first.
-		if (staff.length <= tune.staffNum) {
-			staff[tune.staffNum] = {};
-			staff[tune.staffNum].clef = Object.assign({}, staff[0].clef);
-			staff[tune.staffNum].key = Object.assign({}, staff[0].key);
+		if (staff.length <= this.staffNum) {
+			staff[this.staffNum] = {};
+			staff[this.staffNum].clef = Object.assign({}, staff[0].clef);
+			staff[this.staffNum].key = Object.assign({}, staff[0].key);
 			if (staff[0].meter)
-				staff[tune.staffNum].meter = Object.assign({}, staff[0].meter);
-			staff[tune.staffNum].workingClef = Object.assign({}, staff[0].workingClef);
-			staff[tune.staffNum].voices = [[]];
+				staff[this.staffNum].meter = Object.assign({}, staff[0].meter);
+			staff[this.staffNum].workingClef = Object.assign({}, staff[0].workingClef);
+			staff[this.staffNum].voices = [[]];
 		}
 		// If tune is a clef type, then we replace the working clef on the line. This is kept separate from
 		// the clef in case there is an inline clef field. We need to know what the current position for
 		// the note is.
 		if (type === 'clef') {
-			staff[tune.staffNum].workingClef = hashParams;
+			staff[this.staffNum].workingClef = hashParams;
 		}
 
 		// These elements should not be added twice, so if the element exists on tune line without a note or bar before it, just replace the staff version.
-		const voice = staff[tune.staffNum].voices[tune.voiceNum];
+		const voice = staff[this.staffNum].voices[this.voiceNum];
 		for (let i = 0; i < voice.length; i++) {
 			if (voice[i].el_type === 'note' || voice[i].el_type === 'bar') {
 				hashParams.el_type = type;
@@ -301,37 +313,31 @@ class TuneBuilder {
 			}
 		}
 		// We didn't see either that type or a note, so replace the element to the staff.
-		staff[tune.staffNum][type] = hashParams2;
+		staff[this.staffNum][type] = hashParams2;
 	}
 
 	addSubtitle(str, info) {
-		const tune = this.tune;
-		pushLine(tune, { subtitle: { text: str, startChar: info.startChar, endChar: info.endChar } });
+		pushLine(this, { subtitle: { text: str, startChar: info.startChar, endChar: info.endChar } });
 	}
 
 	addSpacing(num) {
-		const tune = this.tune;
-		tune.vskipPending = num;
+		this.vskipPending = num;
 	}
 
 	addNewPage(num) {
-		const tune = this.tune;
-		pushLine(tune, { newpage: num });
+		pushLine(this, { newpage: num });
 	}
 
 	addSeparator(spaceAbove, spaceBelow, lineLength, info) {
-		const tune = this.tune;
-		pushLine(tune, { separator: { spaceAbove: Math.round(spaceAbove), spaceBelow: Math.round(spaceBelow), lineLength: Math.round(lineLength), startChar: info.startChar, endChar: info.endChar } });
+		pushLine(this, { separator: { spaceAbove: Math.round(spaceAbove), spaceBelow: Math.round(spaceBelow), lineLength: Math.round(lineLength), startChar: info.startChar, endChar: info.endChar } });
 	}
 
 	addText(str, info) {
-		const tune = this.tune;
-		pushLine(tune, { text: { text: str, startChar: info.startChar, endChar: info.endChar } });
+		pushLine(this, { text: { text: str, startChar: info.startChar, endChar: info.endChar } });
 	}
 
 	addCentered(str) {
-		const tune = this.tune;
-		pushLine(tune, { text: [{ text: str, center: true }] });
+		pushLine(this, { text: [{ text: str, center: true }] });
 	}
 
 	//	anyVoiceContainsNotes: function(line) {
@@ -350,35 +356,34 @@ class TuneBuilder {
 
 	startNewLine(params) {
 		const tune = this.tune;
-		//console.log("startNewLine", tune.lineNum, params, this.voiceDefs)
+		//console.log("startNewLine", this.lineNum, params, this.voiceDefs)
 		// If the pointed to line doesn't exist, just create that. If the line does exist, but doesn't have any music on it, just use it.
 		// If it does exist and has music, then increment the line number. If the new element doesn't exist, create it.
-		closeLine(tune);	// Close the previous line.
+		closeLine(this);	// Close the previous line.
 		if (params.currentVoiceName) {
 			this.currentVoiceName = params.currentVoiceName
 			this.voiceDefs[params.currentVoiceName] = params
 		}
 
-		if (tune.lines[tune.lineNum] === undefined) createLine(this, tune, params);
-		else if (tune.lines[tune.lineNum].staff === undefined) {
-			tune.lineNum++;
+		if (tune.lines[this.lineNum] === undefined) createLine(this, params);
+		else if (tune.lines[this.lineNum].staff === undefined) {
+			this.lineNum++;
 			this.startNewLine(params);
-		} else if (tune.lines[tune.lineNum].staff[tune.staffNum] === undefined) createStaff(this, tune, params);
-		else if (tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum] === undefined) createVoice(this, tune, params);
-		else if (!containsNotes(tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum])) {
+		} else if (tune.lines[this.lineNum].staff[this.staffNum] === undefined) createStaff(this, params);
+		else if (tune.lines[this.lineNum].staff[this.staffNum].voices[this.voiceNum] === undefined) createVoice(this, params);
+		else if (!containsNotes(tune.lines[this.lineNum].staff[this.staffNum].voices[this.voiceNum])) {
 			// We don't need a new line but we might need to update parts of it.
 			if (params.part)
 				this.appendElement('part', params.part.startChar, params.part.endChar, { title: params.part.title });
 		} else {
-			tune.lineNum++;
+			this.lineNum++;
 			this.startNewLine(params);
 		}
 	}
 
 	setRunningFont(type, font) {
-		const tune = this.tune;
 		// This is called at tune start to set the current default fonts so we know whether to record a change.
-		tune.runningFonts[type] = font;
+		this.runningFonts[type] = font;
 	}
 
 	setBarNumberImmediate(barNumber) {
@@ -397,6 +402,11 @@ class TuneBuilder {
 		return barNumber;
 	}
 
+	isPastLastLine() {
+		// The current line is not created yet.
+		return this.tune.lines.length <= this.lineNum;
+	}
+
 	hasBeginMusic() {
 		const tune = this.tune;
 		// return true if there exists at least one line that contains "staff"
@@ -409,23 +419,23 @@ class TuneBuilder {
 
 	getCurrentVoice() {
 		const tune = this.tune;
-		//console.log("getCurrentVoice", tune.lineNum)
-		const currLine = getPrevMusicLine(tune.lines, tune.lineNum)
+		//console.log("getCurrentVoice", this.lineNum)
+		const currLine = getPrevMusicLine(tune.lines, this.lineNum)
 		if (!currLine)
 			return null;
-		const currStaff = currLine.staff[tune.staffNum];
+		const currStaff = currLine.staff[this.staffNum];
 		if (!currStaff)
 			return null;
-		if (currStaff.voices[tune.voiceNum] !== undefined)
-			return currStaff.voices[tune.voiceNum];
+		if (currStaff.voices[this.voiceNum] !== undefined)
+			return currStaff.voices[this.voiceNum];
 		else return null;
 	}
 
 	setCurrentVoice(staffNum, voiceNum, name) {
 		const tune = this.tune;
-		//console.log("setCurrentVoice", tune.lineNum, staffNum, voiceNum, name, this.voiceDefs)
-		tune.staffNum = staffNum;
-		tune.voiceNum = voiceNum;
+		//console.log("setCurrentVoice", this.lineNum, staffNum, voiceNum, name, this.voiceDefs)
+		this.staffNum = staffNum;
+		this.voiceNum = voiceNum;
 		this.currentVoiceName = name
 		let i;
 		for (i = 0; i < tune.lines.length; i++) {
@@ -433,14 +443,14 @@ class TuneBuilder {
 				if (tune.lines[i].staff[staffNum] === undefined || tune.lines[i].staff[staffNum].voices[voiceNum] === undefined ||
 					!containsNotes(tune.lines[i].staff[staffNum].voices[voiceNum])) {
 					//console.log("cv2", i, tune.lines[i].staff[staffNum])
-					tune.lineNum = i;
+					this.lineNum = i;
 					if (!tune.lines[i].staff[staffNum] || !!tune.lines[i].staff[staffNum].voices[voiceNum]) return true
 					return false;
 				}
 			}
 		}
-		//console.log("cv3", i, tune.lineNum, tune.lines[tune.lineNum])
-		tune.lineNum = i;
+		//console.log("cv3", i, this.lineNum, tune.lines[this.lineNum])
+		this.lineNum = i;
 		return false
 	}
 
@@ -926,11 +936,12 @@ function getNextMusicLine(lines, currentLine) {
 	return null;
 }
 
-function getLastNote(tune) {
-	if (!tune.lines[tune.lineNum]) return null
-	if (!tune.lines[tune.lineNum].staff) return null
-	if (!tune.lines[tune.lineNum].staff[tune.staffNum]) return null
-	const voice = tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum]
+function getLastNote(builder) {
+	const tune = builder.tune;
+	if (!tune.lines[builder.lineNum]) return null
+	if (!tune.lines[builder.lineNum].staff) return null
+	if (!tune.lines[builder.lineNum].staff[builder.staffNum]) return null
+	const voice = tune.lines[builder.lineNum].staff[builder.staffNum].voices[builder.voiceNum]
 	if (!voice) return null
 	for (let i = voice.length - 1; i >= 0; i--) {
 		const el = voice[i];
@@ -946,13 +957,13 @@ function getDuration(el) {
 	return 0;
 };
 
-function closeLine(tune) {
-	if (tune.potentialStartBeam && tune.potentialEndBeam) {
-		tune.potentialStartBeam.startBeam = true;
-		tune.potentialEndBeam.endBeam = true;
+function closeLine(builder) {
+	if (builder.potentialStartBeam && builder.potentialEndBeam) {
+		builder.potentialStartBeam.startBeam = true;
+		builder.potentialEndBeam.endBeam = true;
 	}
-	delete tune.potentialStartBeam;
-	delete tune.potentialEndBeam;
+	delete builder.potentialStartBeam;
+	delete builder.potentialEndBeam;
 };
 
 function containsNotes(voice) {
@@ -971,17 +982,21 @@ function containsNotesStrict(voice) {
 	return false;
 };
 
-function pushLine(tune, hash) {
-	if (tune.vskipPending) {
-		hash.vskip = tune.vskipPending;
-		delete tune.vskipPending;
+function pushLine(builder, hash) {
+	const tune = builder.tune;
+	if (builder.vskipPending) {
+		hash.vskip = builder.vskipPending;
+		delete builder.vskipPending;
 	}
 	tune.lines.push(hash);
 };
 
-function pushNote(self, tune, hp, voiceDefs, currentVoiceName) {
-	//console.log("pushNote", tune.lineNum, tune.staffNum, hp.pitches ? JSON.stringify(hp.pitches) : hp.pitches)
-	const currStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
+function pushNote(builder, hp) {
+	const tune = builder.tune;
+	const voiceDefs = builder.voiceDefs;
+	const currentVoiceName = builder.currentVoiceName;
+	//console.log("pushNote", builder.lineNum, builder.staffNum, hp.pitches ? JSON.stringify(hp.pitches) : hp.pitches)
+	const currStaff = tune.lines[builder.lineNum].staff[builder.staffNum];
 
 	if (hp.pitches !== undefined) {
 		const mid = currStaff.workingClef.verticalPos;
@@ -991,59 +1006,61 @@ function pushNote(self, tune, hp, voiceDefs, currentVoiceName) {
 		const mid2 = currStaff.workingClef.verticalPos;
 		hp.gracenotes.forEach(function (p) { p.verticalPos = p.pitch - mid2; });
 	}
-	if (currStaff.voices.length <= tune.voiceNum) {
+	if (currStaff.voices.length <= builder.voiceNum) {
 		//console.log("should create?", currentVoiceName, voiceDefs)
 		if (!voiceDefs[currentVoiceName])
 			voiceDefs[currentVoiceName] = {}
-		createVoice(self, tune, voiceDefs[currentVoiceName])
+		createVoice(builder, voiceDefs[currentVoiceName])
 	}
-	currStaff.voices[tune.voiceNum].push(hp);
+	currStaff.voices[builder.voiceNum].push(hp);
 }
 
-function endBeamHere(hashParams, tune) {
-	tune.potentialStartBeam.startBeam = true;
+function endBeamHere(hashParams, builder) {
+	builder.potentialStartBeam.startBeam = true;
 	hashParams.endBeam = true;
-	delete tune.potentialStartBeam;
-	delete tune.potentialEndBeam;
+	delete builder.potentialStartBeam;
+	delete builder.potentialEndBeam;
 }
-function endBeamLast(tune) {
-	if (tune.potentialStartBeam !== undefined && tune.potentialEndBeam !== undefined) {	// Do we have a set of notes to beam?
-		tune.potentialStartBeam.startBeam = true;
-		tune.potentialEndBeam.endBeam = true;
+function endBeamLast(builder) {
+	if (builder.potentialStartBeam !== undefined && builder.potentialEndBeam !== undefined) {	// Do we have a set of notes to beam?
+		builder.potentialStartBeam.startBeam = true;
+		builder.potentialEndBeam.endBeam = true;
 	}
-	delete tune.potentialStartBeam;
-	delete tune.potentialEndBeam;
+	delete builder.potentialStartBeam;
+	delete builder.potentialEndBeam;
 }
 
-function setLineFont(tune, type, font) {
+function setLineFont(builder, type, font) {
+	const tune = builder.tune;
 	// If we haven't encountered the font type yet then we are using the default font so it doesn't
 	// need to be noted. If we have encountered it, then only record it if it is different from the last time.
-	if (tune.runningFonts[type]) {
+	if (builder.runningFonts[type]) {
 		let isDifferent = false;
 		const keys = Object.keys(font);
 		for (let i = 0; i < keys.length; i++) {
-			if (tune.runningFonts[type][keys[i]] !== font[keys[i]])
+			if (builder.runningFonts[type][keys[i]] !== font[keys[i]])
 				isDifferent = true;
 		}
 		if (isDifferent) {
-			tune.lines[tune.lineNum].staff[tune.staffNum][type] = font;
+			tune.lines[builder.lineNum].staff[builder.staffNum][type] = font;
 		}
 	}
-	tune.runningFonts[type] = font;
+	builder.runningFonts[type] = font;
 }
 
-function createVoice(self, tune, params) {
+function createVoice(builder, params) {
+	const tune = builder.tune;
 	//console.log("createVoice", params)
-	const thisStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
-	thisStaff.voices[tune.voiceNum] = [];
+	const thisStaff = tune.lines[builder.lineNum].staff[builder.staffNum];
+	thisStaff.voices[builder.voiceNum] = [];
 	if (!thisStaff.title)
 		thisStaff.title = [];
-	thisStaff.title[tune.voiceNum] = { name: params.name, subname: params.subname };
+	thisStaff.title[builder.voiceNum] = { name: params.name, subname: params.subname };
 	if (params.style)
-		self.appendElement('style', null, null, { head: params.style });
+		builder.appendElement('style', null, null, { head: params.style });
 	if (params.stem)
-		self.appendElement('stem', null, null, { direction: params.stem });
-	else if (tune.voiceNum > 0) {
+		builder.appendElement('stem', null, null, { direction: params.stem });
+	else if (builder.voiceNum > 0) {
 		if (thisStaff.voices[0] !== undefined) {
 			let found = false;
 			for (let i = 0; i < thisStaff.voices[0].length; i++) {
@@ -1055,22 +1072,23 @@ function createVoice(self, tune, params) {
 				thisStaff.voices[0].splice(0, 0, stem);
 			}
 		}
-		self.appendElement('stem', null, null, { direction: 'down' });
+		builder.appendElement('stem', null, null, { direction: 'down' });
 	}
 	if (params.scale)
-		self.appendElement('scale', null, null, { size: params.scale });
+		builder.appendElement('scale', null, null, { size: params.scale });
 	if (params.color)
-		self.appendElement('color', null, null, { color: params.color });
+		builder.appendElement('color', null, null, { color: params.color });
 }
 
-function createStaff(self, tune, params) {
+function createStaff(builder, params) {
+	const tune = builder.tune;
 	if (params.key && params.key.impliedNaturals) {
 		params.key.accidentals = params.key.accidentals.concat(params.key.impliedNaturals);
 		delete params.key.impliedNaturals;
 	}
 
-	tune.lines[tune.lineNum].staff[tune.staffNum] = { voices: [], clef: params.clef, key: params.key, workingClef: params.clef };
-	const staff = tune.lines[tune.lineNum].staff[tune.staffNum]
+	tune.lines[builder.lineNum].staff[builder.staffNum] = { voices: [], clef: params.clef, key: params.key, workingClef: params.clef };
+	const staff = tune.lines[builder.lineNum].staff[builder.staffNum]
 	if (params.stafflines !== undefined) {
 		staff.clef.stafflines = params.stafflines;
 		staff.workingClef.stafflines = params.stafflines;
@@ -1078,28 +1096,29 @@ function createStaff(self, tune, params) {
 	if (params.staffscale) {
 		staff.staffscale = params.staffscale;
 	}
-	if (params.annotationfont) setLineFont(tune, "annotationfont", params.annotationfont);
-	if (params.gchordfont) setLineFont(tune, "gchordfont", params.gchordfont);
-	if (params.tripletfont) setLineFont(tune, "tripletfont", params.tripletfont);
-	if (params.vocalfont) setLineFont(tune, "vocalfont", params.vocalfont);
+	if (params.annotationfont) setLineFont(builder, "annotationfont", params.annotationfont);
+	if (params.gchordfont) setLineFont(builder, "gchordfont", params.gchordfont);
+	if (params.tripletfont) setLineFont(builder, "tripletfont", params.tripletfont);
+	if (params.vocalfont) setLineFont(builder, "vocalfont", params.vocalfont);
 	if (params.bracket) staff.bracket = params.bracket;
 	if (params.brace) staff.brace = params.brace;
 	if (params.connectBarLines) staff.connectBarLines = params.connectBarLines;
 	if (params.barNumber) staff.barNumber = params.barNumber;
-	createVoice(self, tune, params);
+	createVoice(builder, params);
 	// Some stuff just happens for the first voice
 	if (params.part)
-		self.appendElement('part', params.part.startChar, params.part.endChar, { title: params.part.title });
+		builder.appendElement('part', params.part.startChar, params.part.endChar, { title: params.part.title });
 	if (params.meter !== undefined) staff.meter = params.meter;
-	if (tune.vskipPending) {
-		tune.lines[tune.lineNum].vskip = tune.vskipPending;
-		delete tune.vskipPending;
+	if (builder.vskipPending) {
+		tune.lines[builder.lineNum].vskip = builder.vskipPending;
+		delete builder.vskipPending;
 	}
 }
 
-function createLine(self, tune, params) {
-	tune.lines[tune.lineNum] = { staff: [] };
-	createStaff(self, tune, params);
+function createLine(builder, params) {
+	const tune = builder.tune;
+	tune.lines[builder.lineNum] = { staff: [] };
+	createStaff(builder, params);
 }
 
 function voiceUseful(lines, voiceNum) {

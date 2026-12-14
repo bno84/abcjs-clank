@@ -267,6 +267,8 @@ export type MetaTextField = Exclude<keyof MetaText, 'tempo' | 'header' | 'footer
 export interface ParseTuneBuilder {
 	/** Whether a music line has started. */
 	hasBeginMusic(): boolean;
+	/** Whether the current line is still to be created. */
+	isPastLastLine(): boolean;
 	/**
 	 * Adds an item to the current voice; it gets the `el_type` and, unless
 	 * they are null, the character range. Returns false when there is no

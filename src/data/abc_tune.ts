@@ -6,7 +6,7 @@ import flatten from '../synth/abc_midi_flattener.js';
 import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
-import type { ChordGridLine, Font, FontName, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, NoteRest, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemNote, VoiceItemTempo } from './model.ts';
+import type { ChordGridLine, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, NoteRest, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemTempo } from './model.ts';
 
 // ---- What the timing code reads from the engraver ----
 // Provisional: these describe only the fields used here, and give way to the
@@ -153,14 +153,6 @@ export class Tune {
 	declare lineBreaks?: LineBreakSection[];
 	declare visualTranspose?: number;
 	declare chordGrid?: ChordGridLine[];
-	// The parser's state while it builds the tune. It deletes these when it is done.
-	declare staffNum: number;
-	declare voiceNum: number;
-	declare lineNum: number;
-	declare runningFonts?: Partial<Record<FontName, Font>>;
-	declare vskipPending?: number;
-	declare potentialStartBeam?: VoiceItemNote;
-	declare potentialEndBeam?: VoiceItemNote;
 
 	constructor() {
 		this.reset();
@@ -174,10 +166,6 @@ export class Tune {
 		// The parser sets the default fonts and page size before anything reads them.
 		this.formatting = {} as Formatting;
 		this.lines = [];
-		this.staffNum = 0;
-		this.voiceNum = 0;
-		this.lineNum = 0;
-		this.runningFonts = {};
 		delete this.visualTranspose;
 	}
 

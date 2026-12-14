@@ -487,7 +487,7 @@ var Parse = function() {
 		// switches.transpose: change the key signature, chords, and notes by a number of half-steps.
 		if (!switches) switches = {};
 		if (!startPos) startPos = 0;
-		tune.reset();
+		tuneBuilder.reset();
 
 		// Take care of whatever line endings come our way
 		// Tack on newline temporarily to make the last line continuation work
