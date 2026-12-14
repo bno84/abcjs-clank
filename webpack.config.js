@@ -1,4 +1,5 @@
 const pkg = require("./package.json");
+const webpack = require('webpack');
 const TerserPlugin = require('terser-webpack-plugin');
 
 module.exports = (env = {} , argv) => {
@@ -28,15 +29,12 @@ module.exports = (env = {} , argv) => {
       mode: 'production',
       optimization:{
         minimizer: [
-          new TerserPlugin({
-            extractComments: {
-              filename: '[file].LICENSE',
-              condition: /^\*\**!/i,
-              banner: makeBanner(type)
-            },
-          }),
+          new TerserPlugin({ extractComments: false }),
         ],
-      }
+      },
+      plugins: [
+        new webpack.BannerPlugin({ banner: makeBanner(type) }),
+      ],
     }
     return config
   }
@@ -50,7 +48,8 @@ module.exports = (env = {} , argv) => {
   ]
 };
 
+// One-line banner from package.json metadata. The full license text ships as LICENSE.md.
 function makeBanner(type) {
-  let banner = `abcjs-clank (${type}) v${pkg.version}, a fork of abcjs. Copyright © 2009-2026 Paul Rosen and Gregory Dyke (https://abcjs.net), Copyright © 2026 bno84 */\n`
-  return banner + `/*! For license information please see abcjs-${type}-min.js.LICENSE`;
+  return `${pkg.name} (${type}) v${pkg.version} | ${pkg.license} | ${pkg.homepage}\n` +
+    `A fork of abcjs (https://github.com/paulrosen/abcjs) by Paul Rosen, Gregory Dyke and contributors.`;
 }

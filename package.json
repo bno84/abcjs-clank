@@ -22,14 +22,14 @@
     "midi",
     "webaudio"
   ],
-  "author": "Paul Rosen <paul@paulrosen.net> (https://abcjs.net)",
+  "author": "bno84 (https://github.com/bno84)",
   "contributors": [
-    "Gregory Dyke",
+    "Paul Rosen <paul@paulrosen.net> (https://abcjs.net), original author of abcjs",
+    "Gregory Dyke, original author of abcjs",
     "Michael Eskin",
     "Jean-Yves Mengant",
     "Todd Brown",
-    "Thomas Chandelle",
-    "bno84 (https://github.com/bno84)"
+    "Thomas Chandelle"
   ],
   "license": "MIT",
   "bugs": {

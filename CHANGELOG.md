@@ -17,7 +17,8 @@ For changes before the fork, see upstream's
 
 - The package is renamed to `@bno84/abcjs-clank`, and the version restarts at 0.1.0.
 - `abcjs.signature` now starts with `abcjs-clank` instead of `abcjs-basic`.
-- The minified build banner names the fork and both copyright holders.
+- bno84 is the package `author`. Paul Rosen and Gregory Dyke are listed first among the `contributors` as the original authors of abcjs.
+- `index.js` no longer has a license header comment, and the unused `license.js` is gone. The build banner is a short notice from `package.json` metadata, and no `.LICENSE` file is extracted. The full license ships as `LICENSE.md`.
 - `dist/` is no longer committed. Run `npm run build` to create it.
 - The README, license and changelog describe the fork and credit the original authors.
 
