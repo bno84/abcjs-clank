@@ -29,7 +29,7 @@ var strTranspose = require('./src/str/output');
 
 var abcjs = {};
 
-abcjs.signature = "abcjs-basic v" + version;
+abcjs.signature = "abcjs-clank v" + version;
 
 Object.keys(animation).forEach(function (key) {
 	abcjs[key] = animation[key];

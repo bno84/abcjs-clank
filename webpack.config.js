@@ -51,6 +51,6 @@ module.exports = (env = {} , argv) => {
 };
 
 function makeBanner(type) {
-  let banner = `abcjs_${type} v${pkg.version} Copyright © 2009-2026 Paul Rosen and Gregory Dyke (https://abcjs.net) */\n`
-  return banner + `/*! For license information please see abcjs_${type}.LICENSE`;
+  let banner = `abcjs-clank (${type}) v${pkg.version}, a fork of abcjs. Copyright © 2009-2026 Paul Rosen and Gregory Dyke (https://abcjs.net), Copyright © 2026 bno84 */\n`
+  return banner + `/*! For license information please see abcjs-${type}-min.js.LICENSE`;
 }

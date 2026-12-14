@@ -1,7 +1,7 @@
 {
-  "name": "abcjs",
-  "version": "6.7.3",
-  "description": "Renderer for abc music notation",
+  "name": "@bno84/abcjs-clank",
+  "version": "0.1.0",
+  "description": "Renderer for abc music notation. A fork of abcjs.",
   "main": "index.js",
   "types": "types/index.d.ts",
   "scripts": {
@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/paulrosen/abcjs.git"
+    "url": "git+https://github.com/bno84/abcjs-clank.git"
   },
   "keywords": [
     "abc",
@@ -27,17 +27,14 @@
     "Michael Eskin",
     "Jean-Yves Mengant",
     "Todd Brown",
-    "Thomas Chandelle"
+    "Thomas Chandelle",
+    "bno84 (https://github.com/bno84)"
   ],
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/paulrosen/abcjs/issues"
+    "url": "https://github.com/bno84/abcjs-clank/issues"
   },
-  "funding": {
-    "type": "github",
-    "url": "https://github.com/sponsors/paulrosen"
-  },
-  "homepage": "https://abcjs.net",
+  "homepage": "https://github.com/bno84/abcjs-clank#readme",
   "devDependencies": {
     "@babel/core": "7.20.12",
     "@babel/preset-env": "7.20.2",
