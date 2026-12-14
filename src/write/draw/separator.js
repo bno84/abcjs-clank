@@ -1,11 +1,14 @@
+// drawSeparator: draws the `%%sep` line, a thin rule that is centered on the
+// page and has the given width, at the renderer's current y.
+
 function drawSeparator(renderer, width) {
-	var fill = "rgba(0,0,0,255)";
-	var stroke = "rgba(0,0,0,0)";
-	var y = Math.round(renderer.y);
-	var staffWidth = renderer.controller.width;
-	var x1 = (staffWidth - width) / 2;
-	var x2 = x1 + width;
-	var pathString = 'M ' + x1 + ' ' + y +
+	const fill = "rgba(0,0,0,255)";
+	const stroke = "rgba(0,0,0,0)";
+	const y = Math.round(renderer.y);
+	const staffWidth = renderer.controller.width;
+	const x1 = (staffWidth - width) / 2;
+	const x2 = x1 + width;
+	const pathString = 'M ' + x1 + ' ' + y +
 		' L ' + x2 + ' ' + y +
 		' L ' + x2 + ' ' + (y + 1) +
 		' L ' + x1 + ' ' + (y + 1) +
