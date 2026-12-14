@@ -1,4 +1,4 @@
-# abcjs-clank
+# abcjs-clank 🤖
 
 A JavaScript library that renders [ABC music notation](https://abcnotation.com/) as sheet music in the browser and plays it back with Web Audio.
 
