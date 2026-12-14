@@ -301,3 +301,19 @@ The typings declare `lineBreaks?: Array<number>`, but the parser reads one list 
 - Reproduce: `pnpm oracle --abc 'X:1\nL:1/4\nK:C\nCDEF|GABc|\nCDEF|]' --options '{"hint_measures":true}' --dump /tmp/hint` writes four elements with `fill="null"` into `inline.a.json` and `inline.b.json`. Corpus entries do not use `hint_measures`.
 
 With `hint_measures`, the first measure of the next line is repeated at the end of each line. `drawAbsolute` marks its elements by calling `setClass(elemset, "abcjs-hint", "", null)`. `setClass` writes its colour to the `fill` attribute, or to the one the element names in `highlight`, so the colour `null` becomes the text `"null"`. That is not a valid paint. The call was probably meant to add the class and leave the colour alone.
+
+## A closing glissando without an opening one: `Cannot read properties of undefined (reading 'heads')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `dynamicDecoration` in `src/write/creation/decoration.ts`
+- Reproduce: `printf 'X:1\nM:4/4\nK:C\nC D !glissando)!E F|\n' > /tmp/g.abc && pnpm oracle /tmp/g.abc` reports the error on both sides, in every channel except parse and warnings.
+
+`!glissando)!` (and `!~)!`) ends a glissando at the start the engraver remembered. With no `!glissando(!` before it, the start is undefined, and the glissando element reads `heads` from it when the line is laid out. `!crescendo)!` and `!diminuendo)!` fall back to the first note of the voice; the glissando does not.
+
+## Time signature: the denominator is measured with the numerator's length
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `src/write/creation/create-time-signature.ts`
+- Reproduce: `printf 'X:1\nM:3/16\nK:C\nC D E|\n' > /tmp/t.abc && pnpm oracle /tmp/t.abc`. Both sides agree, so there is no difference to see; the width of the denominator glyphs is wrong in both.
+
+The loop that adds up the width of a denominator's glyphs runs to the length of the numerator. A denominator longer than the numerator (`3/16`, `5/16`, `3/32`) is measured by its first digits only, so its box is too narrow and the next element is placed too close. A denominator shorter than the numerator (`12/8`) reads past its end; that width counts as 0, so the result is right by accident.
