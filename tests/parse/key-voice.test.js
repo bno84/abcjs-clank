@@ -36,4 +36,11 @@ describe("Parser Key and Voice", function() {
 		chai.assert.equal(staffKey(tune, 0).acc, "#");
 		chai.assert.equal(staffKey(tune, 0).accidentals.length, 4);
 	});
+
+	it("transposes the names of notes with double accidentals", function() {
+		var tune = abcjs.renderAbc("paper", "X:1\nK:C\n^^F __B ^F c|\n", { visualTranspose: 2 })[0];
+		var names = tune.lines[0].staff[0].voices[0].filter(function(el) { return el.el_type === "note"; })
+			.map(function(el) { return el.pitches[0].name; });
+		chai.assert.deepEqual(names, ["^^G", "_c", "^G", "d"]);
+	});
 });

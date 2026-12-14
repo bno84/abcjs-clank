@@ -201,8 +201,9 @@ function note(multilineVars: MultilineVars, el: TransposablePitch): void {
 	if (multilineVars.localTransposeVerticalMovement) {
 		el.pitch = el.pitch + multilineVars.localTransposeVerticalMovement;
 		if (el.name) {
-			const actual = el.accidental ? el.name.substring(1) : el.name
-			const acc = el.accidental ? el.name.charAt(0) : ''
+			// The accidental can have two characters, as in "^^F" and "_/B".
+			const actual = el.name.replace(/^[_^=/]+/, '')
+			const acc = el.name.substring(0, el.name.length - actual.length)
 			const p = allNotes.pitchIndex(actual)
 			// Past the highest or lowest note, upstream writes "undefined" into the name.
 			el.name = acc + String(allNotes.noteName(p+multilineVars.localTransposeVerticalMovement))
@@ -213,11 +214,15 @@ function note(multilineVars: MultilineVars, el: TransposablePitch): void {
 		// keySignature sets the original key with localTranspose, and the music parser sets the target key at each new line.
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
 		const ret = accidentalChange(origPitch, el.pitch, el.accidental, multilineVars.globalTransposeOrigKeySig!, multilineVars.targetKey!);
+		const letterChange = ret[0] - el.pitch; // the note can move to the next letter, to avoid a triple accidental
 		el.pitch = ret[0];
 		el.accidental = accidentals2[ret[1]];
 		if (el.name) {
+			let name = el.name.replace(/[_^=]/g,'');
+			if (letterChange)
+				name = String(allNotes.noteName(allNotes.pitchIndex(name) + letterChange));
 			// Without an accidental (NaN, see accidentalChange), upstream writes "undefined" into the name.
-			el.name = String(accidentals3[ret[1]]) + el.name.replace(/[_^=]/g,'');
+			el.name = String(accidentals3[ret[1]]) + name;
 		}
 	}
 
