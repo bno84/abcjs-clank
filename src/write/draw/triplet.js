@@ -1,3 +1,6 @@
+// drawTriplet: draws the number of a triplet, or other tuplet, and its bracket
+// if the notes are not beamed. They are drawn in a group that can be selected.
+
 import sprintf from './sprintf.ts';
 import renderText from './text.js';
 import printPath from './print-path.ts';
@@ -10,7 +13,7 @@ function drawTriplet(renderer, params, selectables) {
 	}
 	// HACK: adjust the position of "3". It is too high in all cases so we fudge it by subtracting 1 here.
 	renderText(renderer, { x: params.xTextPos, y: renderer.calcY(params.yTextPos - 1), text: "" + params.number, type: 'tripletfont', anchor: "middle", centerVertically: true, noClass: true, name: "" + params.number }, true);
-	var g = renderer.paper.closeGroup();
+	const g = renderer.paper.closeGroup();
 	selectables.wrapSvgEl({ el_type: "triplet", startChar: -1, endChar: -1 }, g);
 	return g;
 }
@@ -22,23 +25,23 @@ function drawLine(l, t, r, b) {
 function drawBracket(renderer, x1, y1, x2, y2, up) {
 	y1 = renderer.calcY(y1);
 	y2 = renderer.calcY(y2);
-	var bracketHeight = up ? 5 : -5;
+	const bracketHeight = up ? 5 : -5;
 
 	// Draw vertical lines at the beginning and end
-	var pathString = "";
+	let pathString = "";
 	pathString += drawLine(x1, y1, x1, y1 + bracketHeight);
 	pathString += drawLine(x2, y2, x2, y2 + bracketHeight);
 
 	// figure out midpoints to draw the broken line.
-	var midX = x1 + (x2 - x1) / 2;
-	//var midY = y1 + (y2-y1)/2;
-	var gapWidth = 8;
-	var slope = (y2 - y1) / (x2 - x1);
-	var leftEndX = midX - gapWidth;
-	var leftEndY = y1 + (leftEndX - x1) * slope;
+	const midX = x1 + (x2 - x1) / 2;
+	//let midY = y1 + (y2-y1)/2;
+	const gapWidth = 8;
+	const slope = (y2 - y1) / (x2 - x1);
+	const leftEndX = midX - gapWidth;
+	const leftEndY = y1 + (leftEndX - x1) * slope;
 	pathString += drawLine(x1, y1, leftEndX, leftEndY);
-	var rightStartX = midX + gapWidth;
-	var rightStartY = y1 + (rightStartX - x1) * slope;
+	const rightStartX = midX + gapWidth;
+	const rightStartY = y1 + (rightStartX - x1) * slope;
 	pathString += drawLine(rightStartX, rightStartY, x2, y2);
 	printPath(renderer, { path: pathString, stroke: renderer.foregroundColor, "data-name": "triplet-bracket" });
 }

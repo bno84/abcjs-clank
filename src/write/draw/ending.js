@@ -1,3 +1,6 @@
+// drawEnding: draws a volta bracket, the line over the bars of an ending,
+// with a hook at each end that has an anchor, and the ending's number or text.
+
 import sprintf from './sprintf.ts';
 import renderText from './text.js';
 import printPath from './print-path.ts';
@@ -6,9 +9,9 @@ import roundNumber from './round-number.ts';
 function drawEnding(renderer, params, linestartx, lineendx, selectables) {
 	if (params.pitch === undefined)
 		window.console.error("Ending Element y-coordinate not set.");
-	var y = roundNumber(renderer.calcY(params.pitch));
-	var height = 20;
-	var pathString = '';
+	const y = roundNumber(renderer.calcY(params.pitch));
+	const height = 20;
+	let pathString = '';
 
 	if (params.anchor1) {
 		linestartx = roundNumber(params.anchor1.x + params.anchor1.w);
@@ -47,7 +50,7 @@ function drawEnding(renderer, params, linestartx, lineendx, selectables) {
 			noClass: true,
 			name: params.text
 		});
-	var g = renderer.paper.closeGroup();
+	const g = renderer.paper.closeGroup();
 	selectables.wrapSvgEl({ el_type: "ending", startChar: -1, endChar: -1 }, g);
 	return [g];
 }

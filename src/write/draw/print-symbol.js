@@ -9,15 +9,15 @@ import elementGroup from './group-elements.ts';
  */
 function printSymbol(renderer, x, offset, symbol, options) {
 	// TODO-PER: what happened to scalex, and scaley? That might have been a bug introduced in refactoring
-	var el;
-	var ycorr;
+	let el;
+	let ycorr;
 	if (!symbol) return null;
 	if (symbol.length > 1 && symbol.indexOf(".") < 0) {
-		var groupClass = elementGroup.isInGroup() ? '' : options.klass // If this is already in a group then don't repeat the classes for the sub-group)
+		const groupClass = elementGroup.isInGroup() ? '' : options.klass // If this is already in a group then don't repeat the classes for the sub-group)
 		renderer.paper.openGroup({ "data-name": options.name, klass: groupClass });
-		var dx = 0;
-		for (var i = 0; i < symbol.length; i++) {
-			var s = symbol[i];
+		let dx = 0;
+		for (let i = 0; i < symbol.length; i++) {
+			const s = symbol[i];
 			ycorr = glyphs.getYCorr(s);
 			el = glyphs.printSymbol(x + dx, renderer.calcY(offset + ycorr), s, renderer.paper, { stroke: options.stroke, fill: options.fill });
 			if (el) {
@@ -27,7 +27,7 @@ function printSymbol(renderer, x, offset, symbol, options) {
 				renderText(renderer, { x: x, y: renderer.y, text: "no symbol:" + symbol, type: "debugfont", klass: 'debug-msg', anchor: 'start' }, false);
 			}
 		}
-		var g = renderer.paper.closeGroup();
+		const g = renderer.paper.closeGroup();
 		return g;
 	} else {
 		ycorr = glyphs.getYCorr(symbol);
@@ -46,7 +46,7 @@ function printSymbol(renderer, x, offset, symbol, options) {
 
 function kernSymbols(lastSymbol, thisSymbol, lastSymbolWidth) {
 	// This is just some adjustments to make it look better.
-	var width = lastSymbolWidth;
+	let width = lastSymbolWidth;
 	if (lastSymbol === 'f' && thisSymbol === 'f')
 		width = width * 2 / 3;
 	if (lastSymbol === 'p' && thisSymbol === 'p')

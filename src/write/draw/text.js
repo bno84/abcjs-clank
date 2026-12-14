@@ -1,7 +1,24 @@
+// renderText: draws text, or rich text, at a position in the SVG.
+//
+// The params are:
+//   x, y: where to put it. The y is the top of the text, unless centerVertically.
+//   text: the text. A blank line gets a space, so that it takes up room.
+//   phrases: runs of text in different fonts, drawn as rich text. Most of the
+//     other params do not apply to those, and a font box is not drawn.
+//   type: the font, as a name such as "tempofont" or as a font.
+//   dim: the font and its attributes, if the text has been measured already.
+//   klass: the class of the text. noClass leaves it off.
+//   anchor: "start", "middle" or "end". dominant-baseline: how it aligns vertically.
+//   lane: a line of text below the y, for chords that would overlap.
+//   name: the data-name of the text. cursor: the cursor over it.
+// If the font has a box then the text is drawn with a rectangle around it, in
+// a group, unless alreadyInGroup says that the caller has made one.
+// Returns the text element, or the group if there is one.
+
 import roundNumber from './round-number.ts';
 
 function renderText(renderer, params, alreadyInGroup) {
-	var y = params.y;
+	let y = params.y;
 
 	// TODO-PER: Probably need to merge the regular text and rich text better. At the least, rich text loses the font box.
 	if (params.phrases) {
@@ -10,11 +27,14 @@ function renderText(renderer, params, alreadyInGroup) {
 	}
 
 	if (params.lane) {
-		var laneMargin = params.dim.font.size * 0.25;
+		const laneMargin = params.dim.font.size * 0.25;
 		y += (params.dim.font.size + laneMargin) * params.lane;
 	}
 
-	var hash;
+	// The text is drawn from the font and its attributes, which are taken from the
+	// dim if there is one, and from the formatting otherwise. The attributes are the
+	// ones of the SVG text element, with the position and the anchor added to them.
+	let hash;
 	if (params.dim) {
 		hash = params.dim;
 		hash.attr.class = params.klass;
@@ -37,7 +57,7 @@ function renderText(renderer, params, alreadyInGroup) {
 	}
 
 	// MAE 9 May 2025 for free text blocks
-	var text;
+	let text;
 	if (params.name === "free-text"){
 		text = params.text.replace(/^[ \t]*\n/gm, ' \n');
 	}
@@ -46,6 +66,12 @@ function renderText(renderer, params, alreadyInGroup) {
 	}
 	text = text.replace(/^\n/, "\xA0\n");
 
+	// A font with a box is drawn in a group, with a rectangle around the text. The
+	// text is moved in by the padding of the box, so the box sits where the text
+	// would have been. The rectangle is measured from the text once it is drawn,
+	// because only the SVG knows how wide the text turned out. How it grows depends
+	// on the anchor: from the start to the right, from the middle to both sides, and
+	// from the end to the left.
 	if (hash.font.box) {
 		if (!alreadyInGroup)
 			renderer.paper.openGroup({ klass: hash.attr['class'], fill: renderer.foregroundColor, "data-name": params.name });
@@ -63,17 +89,17 @@ function renderText(renderer, params, alreadyInGroup) {
 	hash.attr.y = roundNumber(hash.attr.y);
 	if (params.name)
 		hash.attr["data-name"] = params.name;
-	var elem = renderer.paper.text(text, hash.attr);
+	let elem = renderer.paper.text(text, hash.attr);
 	if (hash.font.box) {
-		var size = elem.getBBox();
+		const size = elem.getBBox();
 
-		var delta = 0;
+		let delta = 0;
 		if (hash.attr["text-anchor"] === "middle") {
 			delta = size.width / 2 + hash.font.padding;
 		} else if (hash.attr["text-anchor"] === "end") {
 			delta = size.width + hash.font.padding * 2;
 		}
-		var deltaY = 0;
+		let deltaY = 0;
 		if (params.centerVertically) {
 			deltaY = size.height - hash.font.padding;
 		}

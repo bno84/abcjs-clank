@@ -1,3 +1,11 @@
+// drawGlissando: draws a glissando as a squiggly line between two note heads.
+// The line is made of a start, a number of repeated wiggles, and an end.
+//
+// The anchors are the two notes. The line goes from the center of the first
+// note head to the center of the second, with a margin at each end, so the
+// squiggles never touch the note heads. A glissando needs at least one head on
+// each of the notes; otherwise it is logged as an error.
+
 import sprintf from './sprintf.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
@@ -6,28 +14,28 @@ function drawGlissando(renderer, params, selectables) {
 	if (!params.anchor1 || !params.anchor2 || !params.anchor1.heads || !params.anchor2.heads || params.anchor1.heads.length === 0 || params.anchor2.heads.length === 0)
 		window.console.error("Glissando Element not set.");
 
-	var margin = 4;
-	var leftY = renderer.calcY(params.anchor1.heads[0].pitch)
-	var rightY = renderer.calcY(params.anchor2.heads[0].pitch)
-	var leftX = params.anchor1.x + params.anchor1.w / 2
-	var rightX = params.anchor2.x + params.anchor2.w / 2
+	const margin = 4;
+	const leftY = renderer.calcY(params.anchor1.heads[0].pitch)
+	const rightY = renderer.calcY(params.anchor2.heads[0].pitch)
+	const leftX = params.anchor1.x + params.anchor1.w / 2
+	const rightX = params.anchor2.x + params.anchor2.w / 2
 	
-	var len = lineLength(leftX, leftY, rightX, rightY)
-	var marginLeft = params.anchor1.w / 2 + margin
-	var marginRight = params.anchor2.w / 2 + margin
-	var s = slope(leftX, leftY, rightX, rightY)
-	var leftYAdj = getY(leftY, s, marginLeft)
-	var num = numSquigglies(len - marginLeft - marginRight)
+	const len = lineLength(leftX, leftY, rightX, rightY)
+	const marginLeft = params.anchor1.w / 2 + margin
+	const marginRight = params.anchor2.w / 2 + margin
+	const s = slope(leftX, leftY, rightX, rightY)
+	const leftYAdj = getY(leftY, s, marginLeft)
+	const num = numSquigglies(len - marginLeft - marginRight)
 
-	var el = drawSquiggly(renderer, leftX + marginLeft, leftYAdj, num, s)
+	const el = drawSquiggly(renderer, leftX + marginLeft, leftYAdj, num, s)
 	selectables.wrapSvgEl({ el_type: "glissando", startChar: -1, endChar: -1 }, el);
 	return [el];
 }
 
 function lineLength(leftX, leftY, rightX, rightY) {
 	// The length from notehead center to notehead center.
-	var w = rightX - leftX
-	var h = rightY - leftY
+	const w = rightX - leftX
+	const h = rightY - leftY
 	return Math.sqrt(w * w + h * h)
 }
 
@@ -40,28 +48,28 @@ function getY(y, slope, xOfs) {
 }
 
 function numSquigglies(length) {
-	var endLen = 5; // The width of the end - that is, the non repeating part
+	const endLen = 5; // The width of the end - that is, the non repeating part
 	return Math.max(2, Math.floor((length - endLen * 2) / 6));
 }
 
-var leftStart = [[3.5, -4.8]]
-var right = [[1.5, -1], [.3, -.3], [-3.5, 3.8]]
-var leftEnd = [[-1.5, 2]]
-var top = [[3, 4], [3, -4]]
-var bottom = [[-3, 4], [-3, -4]]
+const leftStart = [[3.5, -4.8]]
+const right = [[1.5, -1], [.3, -.3], [-3.5, 3.8]]
+const leftEnd = [[-1.5, 2]]
+const top = [[3, 4], [3, -4]]
+const bottom = [[-3, 4], [-3, -4]]
 
 function segment(arr, slope) {
-	var ret = "";
-	for (var i = 0; i < arr.length; i++) {
+	let ret = "";
+	for (let i = 0; i < arr.length; i++) {
 		ret += 'l' + arr[i][0] + ' ' + getY(arr[i][1], slope, arr[i][0])
 	}
 	return ret
 }
 
-var drawSquiggly = function (renderer, x, y, num, slope) {
-	var p = sprintf("M %f %f", x, y);
+function drawSquiggly(renderer, x, y, num, slope) {
+	let p = sprintf("M %f %f", x, y);
 	p += segment(leftStart, slope)
-	var i
+	let i
 	for (i = 0; i < num; i++) {
 		p += segment(top, slope)
 	}
