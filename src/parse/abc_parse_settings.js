@@ -1,4 +1,4 @@
-export var legalAccents = [
+export const legalAccents = [
   'trill',
   'trillh',
   'lowermordent',
@@ -69,7 +69,7 @@ export var legalAccents = [
   'courtesy'
 ];
 
-export var volumeDecorations = [
+export const volumeDecorations = [
   'p',
   'pp',
   'f',
@@ -83,7 +83,7 @@ export var volumeDecorations = [
   'sfz'
 ];
 
-export var dynamicDecorations = [
+export const dynamicDecorations = [
   'crescendo(',
   'crescendo)',
   'diminuendo(',
@@ -94,7 +94,7 @@ export var dynamicDecorations = [
   '~)'
 ];
 
-export var accentPseudonyms = [
+export const accentPseudonyms = [
   ['<', 'accent'],
   ['>', 'accent'],
   ['tr', 'trill'],
@@ -104,16 +104,16 @@ export var accentPseudonyms = [
   ['marcato', 'umarcato']
 ];
 
-export var accentDynamicPseudonyms = [
+export const accentDynamicPseudonyms = [
   ['<(', 'crescendo('],
   ['<)', 'crescendo)'],
   ['>(', 'diminuendo('],
   ['>)', 'diminuendo)']
 ];
 
-export var nonDecorations = 'ABCDEFGabcdefgxyzZ[]|^_{'; // use this to prescreen so we don't have to look for a decoration at every note.
+export const nonDecorations = 'ABCDEFGabcdefgxyzZ[]|^_{'; // use this to prescreen so we don't have to look for a decoration at every note.
 
-export var durations = [
+export const durations = [
   0.5, 0.75, 0.875, 0.9375, 0.96875, 0.984375, 0.25, 0.375, 0.4375, 0.46875,
   0.484375, 0.4921875, 0.125, 0.1875, 0.21875, 0.234375, 0.2421875, 0.24609375,
   0.0625, 0.09375, 0.109375, 0.1171875, 0.12109375, 0.123046875, 0.03125,
@@ -121,7 +121,7 @@ export var durations = [
   0.0234375, 0.02734375, 0.029296875, 0.0302734375, 0.03076171875
 ];
 
-export var pitches = {
+export const pitches = {
   A: 5,
   B: 6,
   C: 0,
@@ -138,7 +138,7 @@ export var pitches = {
   g: 11
 };
 
-export var rests = {
+export const rests = {
   x: 'invisible',
   X: 'invisible-multimeasure',
   y: 'spacer',
@@ -146,7 +146,7 @@ export var rests = {
   Z: 'multimeasure'
 };
 
-export var accMap = {
+export const accMap = {
   dblflat: '__',
   flat: '_',
   natural: '=',
@@ -156,7 +156,7 @@ export var accMap = {
   quartersharp: '^/'
 };
 
-export var tripletQ = {
+export const tripletQ = {
   2: 3,
   3: 2,
   4: 3,
