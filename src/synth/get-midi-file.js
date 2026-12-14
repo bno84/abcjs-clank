@@ -1,5 +1,5 @@
 import tunebook from '../api/abc_tunebook.js';
-import midiCreate from '../midi/abc_midi_create.js';
+import midiCreate from '../midi/abc_midi_create.ts';
 
 var getMidiFile = function(source, options) {
 	var params = {};
