@@ -17,7 +17,7 @@ import TempoElement from './elements/tempo-element.ts';
 import TieElem from './elements/tie-element.ts';
 import TripletElem from './elements/triplet-element.ts';
 import VoiceElement from './elements/voice-element.ts';
-import addChord from './add-chord.js';
+import addChord from './add-chord.ts';
 import pitchesToPerc from '../../synth/pitches-to-perc.js';
 
 import parseCommon from '../../parse/abc_common.ts';
