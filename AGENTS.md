@@ -48,6 +48,7 @@ Run `pnpm corpus` before and after refactors, and use `--b upstream/main` to rev
 
 ## Constraints
 
+- The library is native ESM: `import`/`export` with explicit `.js` extensions, no CommonJS. `pnpm build` runs Vite (`vite.config.js`).
 - Use pnpm, not npm. All commands are `package.json` scripts; the tooling is still being overhauled, so check the README for current ones.
 - Tests run Mocha in headless Chromium. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.
   A change must not add new failures. If it fixes a known failure, remove it from the baseline in the same change.

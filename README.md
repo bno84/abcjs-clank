@@ -47,8 +47,25 @@ All commands are `package.json` scripts. The oracle (`pnpm oracle`, `pnpm corpus
 pnpm build
 ```
 
-This writes `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js`.
-The package entry point is `index.js`; TypeScript types are in `types/index.d.ts`.
+Vite (`vite.config.js`) writes:
+
+- `dist/abcjs-basic.mjs`: an ES module, with a source map.
+- `dist/abcjs-basic.js`: a UMD build that sets the global `ABCJS` for a plain `<script>` tag, with a source map.
+- `dist/abcjs-basic-min.js`: the same UMD build, minified.
+
+They target modern browsers.
+
+## Using the package
+
+The package is native ESM. Its entry point is the unbundled `index.js`, which bundlers such as esbuild or Vite take as is:
+
+```js
+import abcjs from '@bno84/abcjs-clank';           // the abcjs object, as in upstream
+import { renderAbc, synth } from '@bno84/abcjs-clank'; // or its members
+```
+
+The stylesheet for the synth controls is `@bno84/abcjs-clank/abcjs-audio.css`, and the builds are under `@bno84/abcjs-clank/dist/`.
+TypeScript types are in `types/index.d.ts`.
 
 ## Tests
 

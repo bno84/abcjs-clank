@@ -8,6 +8,21 @@ For changes before the fork, see upstream's
 
 ## Unreleased
 
+### Changed
+
+- **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.
+  `require('@bno84/abcjs-clank')` no longer works. Use `import abcjs from '@bno84/abcjs-clank'`; the default export is the same `abcjs` object as before.
+  Its top-level members are also named exports, for example `import { renderAbc, synth } from '@bno84/abcjs-clank'`.
+- **BREAKING:** Vite builds `dist/` instead of webpack and Babel, for modern browsers instead of ES5.
+  `pnpm build` writes `dist/abcjs-basic.mjs` (ES module), and `dist/abcjs-basic.js` and `dist/abcjs-basic-min.js` (UMD, global `ABCJS`).
+  The UMD global is now the module namespace: its members are unchanged, and it also has `ABCJS.default`. The AMD module is anonymous instead of named `abcjs`.
+- `package.json` has `exports` for the package root, `abcjs-audio.css`, `dist/*` and `package.json`, and a `files` list instead of `.npmignore`. `prepack` builds `dist/`.
+- The tests load `index.js` as a native module instead of through `@tarp/require`, and the oracle bundles each side with esbuild, so it compares ESM and CommonJS versions alike.
+
+### Removed
+
+- The devDependencies `webpack`, `webpack-cli`, `babel-loader`, `@babel/core`, `@babel/preset-env`, `terser-webpack-plugin` and `@tarp/require`, with `webpack.config.js` and `.babelrc`.
+
 ## 0.1.0 (2026-12-14)
 
 The first version of the fork: upstream 6.7.3, stripped down, with new test tooling.
