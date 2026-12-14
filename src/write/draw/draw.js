@@ -1,3 +1,7 @@
+// draw: draws a whole tune: the text above the music, the staff groups with their
+// non-music lines between them, the chord grid if there is one, and the text below.
+// It sets the size of the paper last. Returns the staff groups and the selectable elements.
+
 import drawStaffGroup from './staff-group.js';
 import setPaperSize from './set-paper-size.ts';
 import nonMusic from './non-music.ts';
@@ -6,8 +10,8 @@ import Selectables from './selectables.ts';
 import drawChordGrid from './chord-grid.js';
 
 function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, selectTypes, tuneNumber, lineOffset, chordGrid) {
-	var selectables = new Selectables(renderer.paper, selectTypes, tuneNumber);
-	var groupClasses = {}
+	const selectables = new Selectables(renderer.paper, selectTypes, tuneNumber);
+	const groupClasses = {}
 	if (classes.shouldAddClasses)
 		groupClasses.klass = "abcjs-meta-top"
 	renderer.paper.openGroup(groupClasses)
@@ -23,12 +27,12 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 			suppressMusic = true
 	}
 
-	var staffgroups = [];
-	var nStaves = 0;
+	const staffgroups = [];
+	let nStaves = 0;
 	if (!suppressMusic) {
-		for (var line = 0; line < abcTune.lines.length; line++) {
+		for (let line = 0; line < abcTune.lines.length; line++) {
 			classes.incrLine();
-			var abcLine = abcTune.lines[line];
+			const abcLine = abcTune.lines[line];
 			if (abcLine.staff) {
 				// MAE 26 May 2025 - for incipits staff count limiting
 				nStaves++;
@@ -47,7 +51,7 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 					addStaffPadding(renderer, renderer.spacing.staffSeparation, staffgroups[staffgroups.length - 1], abcLine.staffGroup);
 				else if (line > 0) // This happens if there is non-music stuff before the first staff line
 					renderer.moveY(renderer.spacing.staffSeparation)
-				var staffgroup = engraveStaffLine(renderer, abcLine.staffGroup, selectables, line);
+				const staffgroup = engraveStaffLine(renderer, abcLine.staffGroup, selectables, line);
 				staffgroup.line = lineOffset + line; // If there are non-music lines then the staffgroup array won't line up with the line array, so this keeps track.
 				staffgroups.push(staffgroup);
 				renderer.paper.closeGroup()
@@ -78,17 +82,17 @@ function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, se
 
 function engraveStaffLine(renderer, staffGroup, selectables, lineNumber) {
 	drawStaffGroup(renderer, staffGroup, selectables, lineNumber);
-	var height = staffGroup.height * spacing.STEP;
+	const height = staffGroup.height * spacing.STEP;
 	renderer.moveY(height);
 	return staffGroup;
 }
 
 function addStaffPadding(renderer, staffSeparation, lastStaffGroup, thisStaffGroup) {
-	var lastStaff = lastStaffGroup.staffs[lastStaffGroup.staffs.length - 1];
-	var lastBottomLine = -(lastStaff.bottom - 2); // The 2 is because the scale goes to 2 below the last line.
-	var nextTopLine = thisStaffGroup.staffs[0].top - 10; // Because 10 represents the top line.
-	var naturalSeparation = nextTopLine + lastBottomLine; // This is how far apart they'd be without extra spacing
-	var separationInPixels = naturalSeparation * spacing.STEP;
+	const lastStaff = lastStaffGroup.staffs[lastStaffGroup.staffs.length - 1];
+	const lastBottomLine = -(lastStaff.bottom - 2); // The 2 is because the scale goes to 2 below the last line.
+	const nextTopLine = thisStaffGroup.staffs[0].top - 10; // Because 10 represents the top line.
+	const naturalSeparation = nextTopLine + lastBottomLine; // This is how far apart they'd be without extra spacing
+	const separationInPixels = naturalSeparation * spacing.STEP;
 	if (separationInPixels < staffSeparation)
 		renderer.moveY(staffSeparation - separationInPixels);
 }

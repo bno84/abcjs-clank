@@ -1,3 +1,7 @@
+// drawChordGrid: draws the chord grid, the chord chart that the chordGrid option makes.
+// Each part is a title and rows of measures, with the chords in each measure, repeats,
+// endings and annotations.
+
 import printSymbol from './print-symbol.ts';
 import printStem from './print-stem.ts';
 
@@ -88,14 +92,14 @@ function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 }
 
 function drawPercent(renderer, x, y, offset) {
-	var lineX1 = x - 10
-	var lineX2 = x + 10
-	var lineY1 = y + 10
-	var lineY2 = y - 10
-	var leftDotX = x - 10
-	var leftDotY = -renderer.yToPitch(offset) + 2
-	var rightDotX = x + 6.5
-	var rightDotY = -renderer.yToPitch(offset) -2.3
+	const lineX1 = x - 10
+	const lineX2 = x + 10
+	const lineY1 = y + 10
+	const lineY2 = y - 10
+	const leftDotX = x - 10
+	const leftDotY = -renderer.yToPitch(offset) + 2
+	const rightDotX = x + 6.5
+	const rightDotY = -renderer.yToPitch(offset) -2.3
 
 	renderer.paper.lineToBack({x1: lineX1, x2: lineX2, y1: lineY1, y2: lineY2, 'stroke-width': '3px', 'stroke-linecap':"round"  })
 

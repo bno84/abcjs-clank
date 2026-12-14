@@ -1,3 +1,8 @@
+// drawStaffGroup: draws the staves of one system, from the top. It sets the y of every staff
+// first, then draws the lines, braces and voices of each voice, and joins the staves with a
+// line at the left. With the showDebug option it also draws boxes for the room that each
+// kind of element has.
+
 import spacing from '../helpers/spacing.ts';
 import drawBrace from './brace.ts';
 import drawVoice from './voice.ts';
@@ -12,15 +17,15 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 	// renderer.y will be offset at the beginning of each staff by the amount required to make the relative pitch work.
 	// If there are multiple staves, then renderer.y will be incremented for each new staff.
 
-	var colorIndex;
+	let colorIndex;
 
 	// An invisible marker is useful to be able to find where each system starts.
 	//addInvisibleMarker(renderer, "abcjs-top-of-system");
 
-	var startY = renderer.y; // So that it can be restored after we're done.
+	const startY = renderer.y; // So that it can be restored after we're done.
 	// Set the absolute Y position for each staff here, so the voice drawing below can just use if.
-	for (var j = 0; j < params.staffs.length; j++) {
-		var staff1 = params.staffs[j];
+	for (let j = 0; j < params.staffs.length; j++) {
+		const staff1 = params.staffs[j];
 		//renderer.printHorizontalLine(50, renderer.y, "start");
 		renderer.moveY(spacing.STEP, staff1.top);
 		staff1.absoluteY = renderer.y;
@@ -68,14 +73,14 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 			}
 		}
 	}
-	var topLine; // these are to connect multiple staves. We need to remember where they are.
-	var bottomLine;
+	let topLine; // these are to connect multiple staves. We need to remember where they are.
+	let bottomLine;
 
-	var linePitch = 2;
-	var bartop = 0;
-	for (var i = 0; i < params.voices.length; i++) {
-		var staff = params.voices[i].staff;
-		var tabName = params.voices[i].tabNameInfos;
+	let linePitch = 2;
+	let bartop = 0;
+	for (let i = 0; i < params.voices.length; i++) {
+		const staff = params.voices[i].staff;
+		const tabName = params.voices[i].tabNameInfos;
 		renderer.y = staff.absoluteY;
 		renderer.controller.classes.incrVoice();
 		//renderer.y = staff.y;
@@ -89,7 +94,7 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 					linePitch = staff.linePitch;
 				}
 				renderer.controller.classes.newMeasure();
-				var lines = printStaff(renderer, params.startx, params.w, staff.lines, staff.linePitch, 0.35);
+				const lines = printStaff(renderer, params.startx, params.w, staff.lines, staff.linePitch, 0.35);
 				bottomLine = lines[1];
 				staff.bottomLine = bottomLine;
 				staff.topLine = lines[0];
@@ -114,12 +119,12 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 			zero: renderer.y,
 			height: params.height * spacing.STEP
 		});
-		var tabNameHeight = 0;
+		let tabNameHeight = 0;
 		if (tabName) {
 			// print tab infos on staffBottom
-			var r = { rows: [] };
+			const r = { rows: [] };
 			r.rows.push({ absmove: bottomLine + 2 });
-			var leftMargin = 8;
+			const leftMargin = 8;
 			r.rows.push({ left: params.startx + leftMargin, text: tabName.name, font: 'tablabelfont', klass: 'text instrument-name', anchor: 'start' });
 			r.rows.push({ move: tabName.textSize.height });
 			nonMusic(renderer, r);
@@ -136,7 +141,7 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 	renderer.controller.classes.newMeasure();
 
 	// connect all the staves together with a vertical line
-	var staffSize = params.staffs.length;
+	const staffSize = params.staffs.length;
 	if (staffSize > 1) {
 		topLine = params.staffs[0].topLine;
 		bottomLine = params.staffs[staffSize - 1].bottomLine;
@@ -145,10 +150,10 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 	renderer.y = startY;
 
 	function debugPrintGridItem(staff, key) {
-		var colors = ["rgb(207,27,36)", "rgb(168,214,80)", "rgb(110,161,224)", "rgb(191,119,218)", "rgb(195,30,151)",
+		const colors = ["rgb(207,27,36)", "rgb(168,214,80)", "rgb(110,161,224)", "rgb(191,119,218)", "rgb(195,30,151)",
 			"rgb(31,170,177)", "rgb(220,166,142)"];
 		if (staff.positionY && staff.positionY[key]) {
-			var height = staff.specialY[key] * spacing.STEP;
+			let height = staff.specialY[key] * spacing.STEP;
 			if (key === "chordHeightAbove" && staff.specialY.chordLines && staff.specialY.chordLines.above)
 				height *= staff.specialY.chordLines.above;
 			if (key === "chordHeightBelow" && staff.specialY.chordLines && staff.specialY.chordLines.below)
@@ -172,7 +177,7 @@ function drawStaffGroup(renderer, params, selectables, lineNumber) {
 
 function printBrace(renderer, absoluteY, brace, index, selectables) {
 	if (brace) {
-		for (var i = 0; i < brace.length; i++) {
+		for (let i = 0; i < brace.length; i++) {
 			if (brace[i].isStartVoice(index)) {
 				brace[i].startY = absoluteY - spacing.STEP * 10;
 				brace[i].elemset = drawBrace(renderer, brace[i], selectables);
@@ -182,19 +187,19 @@ function printBrace(renderer, absoluteY, brace, index, selectables) {
 }
 
 // function addInvisibleMarker(renderer, className) {
-// 	var y = Math.round(renderer.y);
+// 	let y = Math.round(renderer.y);
 // 	renderer.paper.pathToBack({path:"M 0 " + y + " L 0 0", stroke:"none", fill:"none", "stroke-opacity": 0, "fill-opacity": 0, 'class': renderer.controller.classes.generate(className), 'data-vertical': y });
 // }
 
 function boxAllElements(renderer, voices, which) {
-	for (var i = 0; i < which.length; i++) {
-		var children = voices[which[i]].children;
-		for (var j = 0; j < children.length; j++) {
-			var elem = children[j];
-			var coords = elem.getFixedCoords();
+	for (let i = 0; i < which.length; i++) {
+		const children = voices[which[i]].children;
+		for (let j = 0; j < children.length; j++) {
+			const elem = children[j];
+			const coords = elem.getFixedCoords();
 			if (elem.invisible || coords.t === undefined || coords.b === undefined)
 				continue;
-			var height = (coords.t - coords.b) * spacing.STEP;
+			const height = (coords.t - coords.b) * spacing.STEP;
 			printDebugBox(renderer,
 				{
 					x: coords.x,
@@ -207,11 +212,11 @@ function boxAllElements(renderer, voices, which) {
 					"stroke-opacity": 0.8
 				});
 
-			for (var k = 0; k < elem.children.length; k++) {
-				var relElem = elem.children[k];
-				var chord = relElem.getChordDim();
+			for (let k = 0; k < elem.children.length; k++) {
+				const relElem = elem.children[k];
+				const chord = relElem.getChordDim();
 				if (chord) {
-					var y = renderer.calcY(relElem.pitch);
+					let y = renderer.calcY(relElem.pitch);
 					y += relElem.dim.font.size * relElem.getLane();
 					printDebugBox(renderer,
 						{
