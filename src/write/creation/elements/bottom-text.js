@@ -1,24 +1,53 @@
 import addTextIf from '../add-text-if.ts';
 import richText from './rich-text.js';
 
-function BottomText(metaText, width, isPrint, paddingLeft, spacing, shouldAddClasses, getTextSize) {
-	this.rows = [];
-	if (metaText.unalignedWords && metaText.unalignedWords.length > 0)
-		this.unalignedWords(metaText.unalignedWords, paddingLeft, spacing, shouldAddClasses, getTextSize);
-	this.extraText(metaText, paddingLeft, spacing, shouldAddClasses, getTextSize);
-	if (metaText.footer && isPrint)
-		this.footer(metaText.footer, width, paddingLeft, getTextSize);
-}
+class BottomText {
+	constructor(metaText, width, isPrint, paddingLeft, spacing, shouldAddClasses, getTextSize) {
+		this.rows = [];
+		if (metaText.unalignedWords && metaText.unalignedWords.length > 0)
+			this.unalignedWords(metaText.unalignedWords, paddingLeft, spacing, shouldAddClasses, getTextSize);
+		this.extraText(metaText, paddingLeft, spacing, shouldAddClasses, getTextSize);
+		if (metaText.footer && isPrint)
+			this.footer(metaText.footer, width, paddingLeft, getTextSize);
+	}
 
-BottomText.prototype.unalignedWords = function (unalignedWords, marginLeft, spacing, shouldAddClasses, getTextSize) {
-	var klass = shouldAddClasses ? 'abcjs-unaligned-words' : ''
-	var defFont = 'wordsfont';
-	var space = getTextSize.calc("i", defFont, klass);
-	
-	this.rows.push({ move: spacing.words });
-	
-	addMultiLine(this.rows, '', unalignedWords, marginLeft, defFont, "unalignedWords", "unalignedWords", klass, "unalignedWords", spacing, shouldAddClasses, getTextSize)
-	this.rows.push({ move: space.height });
+	unalignedWords(unalignedWords, marginLeft, spacing, shouldAddClasses, getTextSize) {
+		const klass = shouldAddClasses ? 'abcjs-unaligned-words' : ''
+		const defFont = 'wordsfont';
+		const space = getTextSize.calc("i", defFont, klass);
+
+		this.rows.push({ move: spacing.words });
+
+		addMultiLine(this.rows, '', unalignedWords, marginLeft, defFont, "unalignedWords", "unalignedWords", klass, "unalignedWords", spacing, shouldAddClasses, getTextSize)
+		this.rows.push({ move: space.height });
+	}
+
+	extraText(metaText, marginLeft, spacing, shouldAddClasses, getTextSize) {
+		addSingleLine(this.rows, "Book: ", metaText.book, marginLeft, 'abcjs-book', shouldAddClasses, getTextSize)
+		addSingleLine(this.rows, "Source: ", metaText.source, marginLeft, 'abcjs-source', shouldAddClasses, getTextSize)
+		addSingleLine(this.rows, "Discography: ", metaText.discography, marginLeft, 'abcjs-discography', shouldAddClasses, getTextSize)
+
+		addMultiLine(this.rows, 'Notes:', metaText.notes, marginLeft, 'historyfont', "extraText", "notes", 'abcjs-notes', "description", spacing, shouldAddClasses, getTextSize)
+
+		addSingleLine(this.rows, "Transcription: ", metaText.transcription, marginLeft, 'abcjs-transcription', shouldAddClasses, getTextSize)
+
+		addMultiLine(this.rows, "History:", metaText.history, marginLeft, 'historyfont', "extraText", "history", 'abcjs-history', "description", spacing, shouldAddClasses, getTextSize)
+
+		addSingleLine(this.rows, "Copyright: ", metaText['abc-copyright'], marginLeft, 'abcjs-copyright', shouldAddClasses, getTextSize)
+		addSingleLine(this.rows, "Creator: ", metaText['abc-creator'], marginLeft, 'abcjs-creator', shouldAddClasses, getTextSize)
+		addSingleLine(this.rows, "Edited By: ", metaText['abc-edited-by'], marginLeft, 'abcjs-edited-by', shouldAddClasses, getTextSize)
+
+	}
+
+	footer(footer, width, paddingLeft, getTextSize) {
+		const klass = 'header meta-bottom';
+		const font = "footerfont";
+		this.rows.push({ startGroup: "footer", klass: klass });
+		// Note: whether there is a footer or not doesn't change any other positioning, so this doesn't change the Y-coordinate.
+		addTextIf(this.rows, { marginLeft: paddingLeft, text: footer.left, font: font, klass: klass, name: "footer" }, getTextSize);
+		addTextIf(this.rows, { marginLeft: paddingLeft + width / 2, text: footer.center, font: font, klass: klass, anchor: 'middle', name: "footer" }, getTextSize);
+		addTextIf(this.rows, { marginLeft: paddingLeft + width, text: footer.right, font: font, klass: klass, anchor: 'end', name: "footer" }, getTextSize);
+	}
 }
 
 function addSingleLine(rows, preface, text, marginLeft, klass, shouldAddClasses, getTextSize) {
@@ -38,7 +67,7 @@ function addSingleLine(rows, preface, text, marginLeft, klass, shouldAddClasses,
 function addMultiLine(rows, preface, content, marginLeft, defFont, absElemType, groupName, klass, name, spacing, shouldAddClasses, getTextSize) {
 	if (content) {
 		klass = shouldAddClasses ? 'abcjs-extra-text '+klass : ''
-		var size = getTextSize.calc("A", defFont, klass);
+		const size = getTextSize.calc("A", defFont, klass);
 		if (typeof content === 'string') {
 			if (preface)
 				content = preface + "\n" + content
@@ -52,7 +81,7 @@ function addMultiLine(rows, preface, content, marginLeft, defFont, absElemType, 
 				rows.push({move: size.height*3/4})
 			}
 
-			for (var j = 0; j < content.length; j++) {
+			for (let j = 0; j < content.length; j++) {
 				richText(rows, content[j], defFont, '', name, marginLeft, {anchor: 'start'}, getTextSize)
 				// TODO-PER: Hack! the string and rich lines should have used up the same amount of space without this.
 				if (j < content.length-1 && typeof content[j] === 'string' && typeof content[j+1] !== 'string')
@@ -62,32 +91,6 @@ function addMultiLine(rows, preface, content, marginLeft, defFont, absElemType, 
 			rows.push({move: size.height})
 		}
 	}
-}
-BottomText.prototype.extraText = function (metaText, marginLeft, spacing, shouldAddClasses, getTextSize) {
-	addSingleLine(this.rows, "Book: ", metaText.book, marginLeft, 'abcjs-book', shouldAddClasses, getTextSize)
-	addSingleLine(this.rows, "Source: ", metaText.source, marginLeft, 'abcjs-source', shouldAddClasses, getTextSize)
-	addSingleLine(this.rows, "Discography: ", metaText.discography, marginLeft, 'abcjs-discography', shouldAddClasses, getTextSize)
-
-	addMultiLine(this.rows, 'Notes:', metaText.notes, marginLeft, 'historyfont', "extraText", "notes", 'abcjs-notes', "description", spacing, shouldAddClasses, getTextSize)
-
-	addSingleLine(this.rows, "Transcription: ", metaText.transcription, marginLeft, 'abcjs-transcription', shouldAddClasses, getTextSize)
-
-	addMultiLine(this.rows, "History:", metaText.history, marginLeft, 'historyfont', "extraText", "history", 'abcjs-history', "description", spacing, shouldAddClasses, getTextSize)
-
-	addSingleLine(this.rows, "Copyright: ", metaText['abc-copyright'], marginLeft, 'abcjs-copyright', shouldAddClasses, getTextSize)
-	addSingleLine(this.rows, "Creator: ", metaText['abc-creator'], marginLeft, 'abcjs-creator', shouldAddClasses, getTextSize)
-	addSingleLine(this.rows, "Edited By: ", metaText['abc-edited-by'], marginLeft, 'abcjs-edited-by', shouldAddClasses, getTextSize)
-
-}
-
-BottomText.prototype.footer = function (footer, width, paddingLeft, getTextSize) {
-	var klass = 'header meta-bottom';
-	var font = "footerfont";
-	this.rows.push({ startGroup: "footer", klass: klass });
-	// Note: whether there is a footer or not doesn't change any other positioning, so this doesn't change the Y-coordinate.
-	addTextIf(this.rows, { marginLeft: paddingLeft, text: footer.left, font: font, klass: klass, name: "footer" }, getTextSize);
-	addTextIf(this.rows, { marginLeft: paddingLeft + width / 2, text: footer.center, font: font, klass: klass, anchor: 'middle', name: "footer" }, getTextSize);
-	addTextIf(this.rows, { marginLeft: paddingLeft + width, text: footer.right, font: font, klass: klass, anchor: 'end', name: "footer" }, getTextSize);
 }
 
 export default BottomText;

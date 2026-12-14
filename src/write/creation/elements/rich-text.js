@@ -1,7 +1,15 @@
 import addTextIf from '../add-text-if.ts';
 
+// Adds a line of text to the rows of text, as addTextIf does. The text is
+// either a string, or runs of text in different fonts; a run without a font
+// uses defFont. An empty string adds a blank line.
+//
+// attr has the other params of addTextIf: marginTop, anchor, absElemType and
+// info. Runs make one row with their phrases, followed by a move down by the
+// height of the tallest run.
+
 function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSize) {
-	var space = getTextSize.calc("i", defFont, klass);
+	const space = getTextSize.calc("i", defFont, klass);
 	if (str === '') {
 		rows.push({ move: space.height });
 	} else {
@@ -12,8 +20,8 @@ function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSiz
 		if (attr.marginTop)
 			rows.push({move: attr.marginTop})
 
-		var largestY = 0;
-		var row = {
+		let largestY = 0;
+		const row = {
 			left: paddingLeft,
 			anchor: attr.anchor,
 			phrases: []
@@ -21,10 +29,10 @@ function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSiz
 		if (klass)
 			row.klass = klass
 		rows.push(row)
-		for (var k = 0; k < str.length; k++) {
-			var thisWord = str[k];
-			var font = (thisWord.font) ? thisWord.font : getTextSize.attr(defFont, klass).font;
-			var phrase = {
+		for (let k = 0; k < str.length; k++) {
+			const thisWord = str[k];
+			const font = (thisWord.font) ? thisWord.font : getTextSize.attr(defFont, klass).font;
+			const phrase = {
 				content: thisWord.text,
 			}
 			if (font)
@@ -34,11 +42,11 @@ function richText(rows, str, defFont, klass, name, paddingLeft, attr, getTextSiz
 					"font-weight": font.weight,
 					"font-style": font.style,
 					"font-decoration": font.decoration,
-			}
+				};
 			//if (thisWord.text) {
-				row.phrases.push(phrase);
-				var size = getTextSize.calc(thisWord.text, font, klass);
-				largestY = Math.max(largestY, size.height);
+			row.phrases.push(phrase);
+			const size = getTextSize.calc(thisWord.text, font, klass);
+			largestY = Math.max(largestY, size.height);
 		}
 		rows.push({ move: largestY });
 	}
