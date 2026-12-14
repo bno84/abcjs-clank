@@ -75,12 +75,10 @@
 <script src="synth/timing.test.js"></script>
 <script src="synth/synth.test.js"></script>
 
-<script src="../node_modules/@tarp/require/require.min.js"></script>
-<script>
-	Tarp.require({main: "../index.js"}).then(function (response) {
-		window.abcjs = response;
-		mocha.run();
-	});
+<script type="module">
+	import abcjs from '../index.js';
+	window.abcjs = abcjs;
+	mocha.run();
 </script>
 
 </body>

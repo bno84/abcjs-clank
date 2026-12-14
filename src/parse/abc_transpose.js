@@ -1,8 +1,8 @@
 //    abc_transpose.js: Handles the automatic transposition of key signatures, chord symbols, and notes.
 
-var allNotes = require("./all-notes");
-var transposeChordName = require("../parse/transpose-chord")
-var keyAccidentals = require('../const/key-accidentals');
+import allNotes from './all-notes.js';
+import transposeChordName from './transpose-chord.js';
+import keyAccidentals from '../const/key-accidentals.js';
 var transpose = {};
 
 var keyIndex = {
@@ -186,4 +186,4 @@ transpose.note = function(multilineVars, el) {
 
 };
 
-module.exports = transpose;
+export default transpose;

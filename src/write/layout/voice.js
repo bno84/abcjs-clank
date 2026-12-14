@@ -1,6 +1,6 @@
-var layoutBeam = require('./beam');
-var getBarYAt = require('./get-bar-y-at');
-var layoutTriplet = require('./triplet');
+import layoutBeam from './beam.js';
+import getBarYAt from './get-bar-y-at.js';
+import layoutTriplet from './triplet.js';
 
 var layoutVoice = function (voice) {
 	for (var i = 0; i < voice.beams.length; i++) {
@@ -134,4 +134,4 @@ function yAtNote(element, beam) {
 }
 
 
-module.exports = layoutVoice;
+export default layoutVoice;

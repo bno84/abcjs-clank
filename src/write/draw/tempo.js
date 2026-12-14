@@ -1,5 +1,5 @@
-var drawRelativeElement = require('./relative');
-var renderText = require('./text');
+import drawRelativeElement from './relative.js';
+import renderText from './text.js';
 
 function drawTempo(renderer, params) {
 	var x = params.x;
@@ -41,4 +41,4 @@ function drawTempo(renderer, params) {
 	//return [tempoGroup];
 }
 
-module.exports = drawTempo;
+export default drawTempo;

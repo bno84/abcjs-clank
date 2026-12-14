@@ -1,8 +1,8 @@
 //    abc_create_clef.js
 
-var AbsoluteElement = require('./elements/absolute-element');
-var glyphs = require('./glyphs');
-var RelativeElement = require('./elements/relative-element');
+import AbsoluteElement from './elements/absolute-element.js';
+import glyphs from './glyphs.js';
+import RelativeElement from './elements/relative-element.js';
 
 var createClef = function (elem, tuneNumber) {
 	var clef;
@@ -69,4 +69,4 @@ function clefOffsets(clef) {
 	}
 }
 
-module.exports = createClef;
+export default createClef;

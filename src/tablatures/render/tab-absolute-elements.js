@@ -1,8 +1,8 @@
 /**
  * Tablature Absolute elements factory
  */
-var AbsoluteElement = require('../../write/creation/elements/absolute-element');
-var RelativeElement = require('../../write/creation/elements/relative-element');
+import AbsoluteElement from '../../write/creation/elements/absolute-element.js';
+import RelativeElement from '../../write/creation/elements/relative-element.js';
 
 function isObject(a) { return a != null && a.constructor === Object; }
 function cloneObject(dest, src) {
@@ -291,4 +291,4 @@ TabAbsoluteElements.prototype.build = function (plugin,
 	}
 };
 
-module.exports = TabAbsoluteElements;
+export default TabAbsoluteElements;

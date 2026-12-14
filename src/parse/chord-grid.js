@@ -374,4 +374,4 @@ function addDecoration(element, currentBar) {
 		}
 	}
 }
-module.exports = chordGrid
+export default chordGrid;

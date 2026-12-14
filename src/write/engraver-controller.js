@@ -2,22 +2,22 @@
 
 /*global Math */
 
-var spacing = require('./helpers/spacing');
-var AbstractEngraver = require('./creation/abstract-engraver');
-var Renderer = require('./renderer');
-var FreeText = require('./creation/elements/free-text');
-var Separator = require('./creation/elements/separator');
-var Subtitle = require('./creation/elements/subtitle');
-var TopText = require('./creation/elements/top-text');
-var BottomText = require('./creation/elements/bottom-text');
-var setupSelection = require('./interactive/selection');
-var layout = require('./layout/layout');
-var Classes = require('./helpers/classes');
-var GetFontAndAttr = require('./helpers/get-font-and-attr');
-var GetTextSize = require('./helpers/get-text-size');
-var draw = require('./draw/draw');
-var tablatures = require('../tablatures/abc_tablatures');
-var findSelectableElement = require('./interactive/find-selectable-element');
+import spacing from './helpers/spacing.js';
+import AbstractEngraver from './creation/abstract-engraver.js';
+import Renderer from './renderer.js';
+import FreeText from './creation/elements/free-text.js';
+import Separator from './creation/elements/separator.js';
+import Subtitle from './creation/elements/subtitle.js';
+import TopText from './creation/elements/top-text.js';
+import BottomText from './creation/elements/bottom-text.js';
+import setupSelection from './interactive/selection.js';
+import layout from './layout/layout.js';
+import Classes from './helpers/classes.js';
+import GetFontAndAttr from './helpers/get-font-and-attr.js';
+import GetTextSize from './helpers/get-text-size.js';
+import draw from './draw/draw.js';
+import tablatures from '../tablatures/abc_tablatures.js';
+import findSelectableElement from './interactive/find-selectable-element.js';
 
 /**
  * @class
@@ -432,4 +432,4 @@ function hasLedger(abselem) {
 	return false
 }
 
-module.exports = EngraverController;
+export default EngraverController;

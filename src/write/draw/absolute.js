@@ -1,8 +1,8 @@
-var drawTempo = require('./tempo');
-var drawRelativeElement = require('./relative');
-var spacing = require('../helpers/spacing');
-var setClass = require('../helpers/set-class');
-var elementGroup = require('./group-elements');
+import drawTempo from './tempo.js';
+import drawRelativeElement from './relative.js';
+import spacing from '../helpers/spacing.js';
+import setClass from '../helpers/set-class.js';
+import elementGroup from './group-elements.js';
 
 function drawAbsolute(renderer, params, bartop, selectables, staffPos) {
 	if (params.invisible) return;
@@ -82,4 +82,4 @@ function drawAbsolute(renderer, params, bartop, selectables, staffPos) {
 	}
 }
 
-module.exports = drawAbsolute;
+export default drawAbsolute;

@@ -1,38 +1,36 @@
-var version = require('./version');
-var tuneBook = require('./src/api/abc_tunebook');
-var sequence = require('./src/synth/abc_midi_sequencer');
-var strTranspose = require('./src/str/output');
+import version from './version.js';
+import tuneBook from './src/api/abc_tunebook.js';
+import sequence from './src/synth/abc_midi_sequencer.js';
+import strTranspose from './src/str/output.js';
+import renderAbc from './src/api/abc_tunebook_svg.js';
+import tuneMetrics from './src/api/tune-metrics.js';
+import TimingCallbacks from './src/api/abc_timing_callbacks.js';
+import glyphs from './src/write/creation/glyphs.js';
+import CreateSynth from './src/synth/create-synth.js';
+import instrumentIndexToName from './src/synth/instrument-index-to-name.js';
+import pitchToNoteName from './src/synth/pitch-to-note-name.js';
+import SynthSequence from './src/synth/synth-sequence.js';
+import CreateSynthControl from './src/synth/create-synth-control.js';
+import registerAudioContext from './src/synth/register-audio-context.js';
+import activeAudioContext from './src/synth/active-audio-context.js';
+import supportsAudio from './src/synth/supports-audio.js';
+import playEvent from './src/synth/play-event.js';
+import SynthController from './src/synth/synth-controller.js';
+import getMidiFile from './src/synth/get-midi-file.js';
+import midiRenderer from './src/synth/abc_midi_renderer.js';
 
-var abcjs = {};
+export var signature = "abcjs-clank v" + version;
 
-abcjs.signature = "abcjs-clank v" + version;
+export var numberOfTunes = tuneBook.numberOfTunes;
+export var TuneBook = tuneBook.TuneBook;
+export var renderEngine = tuneBook.renderEngine;
+export var extractMeasures = tuneBook.extractMeasures;
 
-Object.keys(tuneBook).forEach(function (key) {
-	abcjs[key] = tuneBook[key];
-});
+export var setGlyph = glyphs.setSymbol;
 
-abcjs.renderAbc = require('./src/api/abc_tunebook_svg');
-abcjs.tuneMetrics = require('./src/api/tune-metrics');
-abcjs.TimingCallbacks = require('./src/api/abc_timing_callbacks');
+export { renderAbc, tuneMetrics, TimingCallbacks, strTranspose };
 
-var glyphs = require('./src/write/creation/glyphs');
-abcjs.setGlyph = glyphs.setSymbol;
-abcjs.strTranspose = strTranspose;
-
-var CreateSynth = require('./src/synth/create-synth');
-var instrumentIndexToName = require('./src/synth/instrument-index-to-name');
-var pitchToNoteName = require('./src/synth/pitch-to-note-name');
-var SynthSequence = require('./src/synth/synth-sequence');
-var CreateSynthControl = require('./src/synth/create-synth-control');
-var registerAudioContext = require('./src/synth/register-audio-context');
-var activeAudioContext = require('./src/synth/active-audio-context');
-var supportsAudio = require('./src/synth/supports-audio');
-var playEvent = require('./src/synth/play-event');
-var SynthController = require('./src/synth/synth-controller');
-var getMidiFile = require('./src/synth/get-midi-file');
-var midiRenderer = require('./src/synth/abc_midi_renderer');
-
-abcjs.synth = {
+export var synth = {
 	CreateSynth: CreateSynth,
 	instrumentIndexToName: instrumentIndexToName,
 	pitchToNoteName: pitchToNoteName,
@@ -48,4 +46,18 @@ abcjs.synth = {
 	midiRenderer: midiRenderer,
 };
 
-module.exports = abcjs;
+var abcjs = {
+	signature: signature,
+	numberOfTunes: numberOfTunes,
+	TuneBook: TuneBook,
+	renderEngine: renderEngine,
+	extractMeasures: extractMeasures,
+	renderAbc: renderAbc,
+	tuneMetrics: tuneMetrics,
+	TimingCallbacks: TimingCallbacks,
+	setGlyph: setGlyph,
+	strTranspose: strTranspose,
+	synth: synth,
+};
+
+export default abcjs;

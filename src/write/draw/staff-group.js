@@ -1,10 +1,10 @@
-var spacing = require('../helpers/spacing');
-var drawBrace = require('./brace');
-var drawVoice = require('./voice');
-var printStaff = require('./staff');
-var printDebugBox = require('./debug-box');
-var printStem = require('./print-stem');
-var nonMusic = require('./non-music');
+import spacing from '../helpers/spacing.js';
+import drawBrace from './brace.js';
+import drawVoice from './voice.js';
+import printStaff from './staff.js';
+import printDebugBox from './debug-box.js';
+import printStem from './print-stem.js';
+import nonMusic from './non-music.js';
 
 function drawStaffGroup(renderer, params, selectables, lineNumber) {
 	// We enter this method with renderer.y pointing to the topmost coordinate that we're allowed to draw.
@@ -229,4 +229,4 @@ function boxAllElements(renderer, voices, which) {
 	}
 }
 
-module.exports = drawStaffGroup;
+export default drawStaffGroup;

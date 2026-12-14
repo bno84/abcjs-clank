@@ -11,8 +11,10 @@ a new upstream commit would change before backporting it.
   Refs are exported with `git archive` (`index.js`, `version.js`, `src/`) into
   the ignored `.cache/oracle/<sha>/`. HEAD and the working tree are never touched.
 
-Each side's `index.js` and `src/` are bundled by a small CommonJS loader of ours
-(`sides.mjs`), so any ref with a CommonJS `index.js` works without its own build.
+Each side's `index.js` and `src/` are bundled with esbuild (`sides.mjs`), so any
+ref works without its own build: the native ESM working tree as well as older
+CommonJS refs such as `clank-fork-point` and `v0.1.0`. Exported refs get an empty
+`package.json`, so this repository's `"type": "module"` does not apply to them.
 
 ## Examples
 

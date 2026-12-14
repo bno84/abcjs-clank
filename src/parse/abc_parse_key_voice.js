@@ -1,5 +1,5 @@
-var parseDirective = require('./abc_parse_directive');
-var transpose = require('./abc_transpose');
+import parseDirective from './abc_parse_directive.js';
+import transpose from './abc_transpose.js';
 
 var parseKeyVoice = {};
 
@@ -867,4 +867,4 @@ var parseKeyVoice = {};
 
 })();
 
-module.exports = parseKeyVoice;
+export default parseKeyVoice;

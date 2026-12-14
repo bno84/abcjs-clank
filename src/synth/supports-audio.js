@@ -1,4 +1,4 @@
-var activeAudioContext = require('./active-audio-context');
+import activeAudioContext from './active-audio-context.js';
 
 //
 // Support for audio depends on three things: support for Promise, support for AudioContext, and support for AudioContext.resume.
@@ -25,4 +25,4 @@ function supportsAudio() {
 		return aac.resume !== undefined;
 }
 
-module.exports = supportsAudio;
+export default supportsAudio;

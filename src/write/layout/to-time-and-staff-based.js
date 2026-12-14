@@ -32,4 +32,4 @@ function toTimeAndStaffBased(abcLines) {
 	return results
 }
 
-module.exports = toTimeAndStaffBased;
+export default toTimeAndStaffBased;

@@ -1,5 +1,5 @@
 
-var TabNote = require('./tab-note');
+import TabNote from './tab-note.js';
 
 var notes = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
@@ -33,4 +33,4 @@ function tabNotes(fromNote, toNote) {
 	return buildReturned;
 }
 
-module.exports = tabNotes;
+export default tabNotes;

@@ -94,4 +94,4 @@ function transposeKey(key, steps) {
 	return key;
 }
 
-module.exports = {relativeMajor: relativeMajor, relativeMode: relativeMode, transposeKey: transposeKey, isLegalMode:isLegalMode};
+export { relativeMajor, relativeMode, transposeKey, isLegalMode };

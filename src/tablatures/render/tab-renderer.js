@@ -1,7 +1,7 @@
 /* eslint-disable no-debugger */
-var VoiceElement = require('../../write/creation/elements/voice-element');
-var TabAbsoluteElements = require('./tab-absolute-elements');
-var spacing = require('../../write/helpers/spacing');
+import VoiceElement from '../../write/creation/elements/voice-element.js';
+import TabAbsoluteElements from './tab-absolute-elements.js';
+import spacing from '../../write/helpers/spacing.js';
 
 function initSpecialY() {
 	return {
@@ -241,4 +241,4 @@ function tabRenderer(plugin, renderer, line, staffIndex) {
 	linkStaffAndTabs(staffGroup.staffs); // crossreference tabs and staff
 }
 
-module.exports = tabRenderer;
+export default tabRenderer;

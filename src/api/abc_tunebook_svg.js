@@ -1,8 +1,8 @@
-var tunebook = require('./abc_tunebook');
+import tunebook from './abc_tunebook.js';
 
-var EngraverController = require('../write/engraver-controller');
-var Parse = require('../parse/abc_parse');
-var wrap = require('../parse/wrap_lines');
+import EngraverController from '../write/engraver-controller.js';
+import Parse from '../parse/abc_parse.js';
+import * as wrap from '../parse/wrap_lines.js';
 
 
 var resizeDivs = {};
@@ -150,4 +150,4 @@ function doLineWrapping(div, tune, tuneNumber, abcString, params) {
 	return tune;
 }
 
-module.exports = renderAbc;
+export default renderAbc;

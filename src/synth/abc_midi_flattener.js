@@ -4,9 +4,10 @@
 // of the grace notes, decorations, ties, triplets, rests, transpositions, keys, and accidentals into actual note durations.
 // It also extracts guitar chords to a separate voice and resolves their rhythm.
 
+import ChordTrack from './chord-track.js';
+import pitchesToPerc from './pitches-to-perc.js';
+
 var flatten;
-var ChordTrack = require("./chord-track");
-var pitchesToPerc = require('./pitches-to-perc');
 
 (function() {
 	"use strict";
@@ -924,4 +925,4 @@ var pitchesToPerc = require('./pitches-to-perc');
 	}
 })();
 
-module.exports = flatten;
+export default flatten;

@@ -8,7 +8,7 @@
 
 // This is the only entry point to the tablatures. It is called both after parsing a tune and just before engraving
 
-var TabString = require('./instruments/tab-string');
+import TabString from './instruments/tab-string.js';
 
 /* extend the table below when adding a new instrument plugin */
 
@@ -181,4 +181,4 @@ var abcTablatures = {
 };
 
 
-module.exports = abcTablatures;
+export default abcTablatures;

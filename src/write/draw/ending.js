@@ -1,7 +1,7 @@
-var sprintf = require('./sprintf');
-var renderText = require('./text');
-var printPath = require('./print-path');
-var roundNumber = require("./round-number");
+import sprintf from './sprintf.js';
+import renderText from './text.js';
+import printPath from './print-path.js';
+import roundNumber from './round-number.js';
 
 function drawEnding(renderer, params, linestartx, lineendx, selectables) {
 	if (params.pitch === undefined)
@@ -52,4 +52,4 @@ function drawEnding(renderer, params, linestartx, lineendx, selectables) {
 	return [g];
 }
 
-module.exports = drawEnding;
+export default drawEnding;

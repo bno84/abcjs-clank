@@ -1,4 +1,4 @@
-var { noteToMidi, midiToNote } = require('../../synth/note-to-midi');
+import { noteToMidi, midiToNote } from '../../synth/note-to-midi.js';
 
 /**
  * 
@@ -218,4 +218,4 @@ TabNote.prototype.emit = function () {
 	return returned;
 };
 
-module.exports = TabNote
+export default TabNote;

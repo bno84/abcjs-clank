@@ -1,4 +1,4 @@
-const parseCommon = require("../parse/abc_common");
+import parseCommon from '../parse/abc_common.js';
 
 function Repeats(voice) {
 	this.sections = [{type: 'startRepeat', index: -1}]
@@ -233,4 +233,4 @@ function startEndingNumbers(startEnding) {
 	return nums
 }
 
-module.exports = Repeats;
+export default Repeats;

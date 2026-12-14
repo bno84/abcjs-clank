@@ -1,6 +1,6 @@
-const { noteToMidi } = require('../../synth/note-to-midi');
-var TabNote = require('./tab-note');
-var tabNotes = require('./tab-notes');
+import { noteToMidi } from '../../synth/note-to-midi.js';
+import TabNote from './tab-note.js';
+import tabNotes from './tab-notes.js';
 
 
 function buildCapo(self) {
@@ -318,4 +318,4 @@ function StringPatterns(plugin) {
 
 
 
-module.exports = StringPatterns;
+export default StringPatterns;

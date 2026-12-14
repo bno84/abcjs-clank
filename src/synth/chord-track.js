@@ -883,4 +883,4 @@ function durationRounded(duration, tempoChangeFactor) {
 	return Math.round(duration * tempoChangeFactor * 1000000) / 1000000;
 }
 
-module.exports = ChordTrack;
+export default ChordTrack;

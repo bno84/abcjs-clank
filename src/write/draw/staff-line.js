@@ -1,9 +1,9 @@
-var printLine = require('./print-line');
+import printLine from './print-line.js';
 
 function printStaffLine(renderer, x1, x2, pitch, klass, name, dy) {
 	var y = renderer.calcY(pitch);
 	return printLine(renderer, x1, x2, y, klass, name, dy);
 }
 
-module.exports = printStaffLine;
+export default printStaffLine;
 

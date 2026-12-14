@@ -1,6 +1,6 @@
 //    abc_midi_renderer.js: Create the actual format for the midi.
 
-var centsToFactor = require("./cents-to-factor");
+import centsToFactor from './cents-to-factor.js';
 var rendererFactory;
 
 (function() {
@@ -294,4 +294,4 @@ var rendererFactory;
 	};
 })();
 
-module.exports = rendererFactory;
+export default rendererFactory;

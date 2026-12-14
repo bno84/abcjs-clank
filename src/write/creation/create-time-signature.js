@@ -1,8 +1,8 @@
 //    abc_create_time_signature.js
 
-var AbsoluteElement = require('./elements/absolute-element');
-var glyphs = require('./glyphs');
-var RelativeElement = require('./elements/relative-element');
+import AbsoluteElement from './elements/absolute-element.js';
+import glyphs from './glyphs.js';
+import RelativeElement from './elements/relative-element.js';
 
 var createTimeSignature = function (elem, tuneNumber) {
 	elem.el_type = "timeSignature";
@@ -52,4 +52,4 @@ var createTimeSignature = function (elem, tuneNumber) {
 	return abselem;
 };
 
-module.exports = createTimeSignature;
+export default createTimeSignature;

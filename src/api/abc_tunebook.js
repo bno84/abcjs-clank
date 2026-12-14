@@ -1,8 +1,8 @@
 //    abc_tunebook.js: splits a string representing ABC Music Notation into individual tunes.
 
-var Parse = require('../parse/abc_parse');
-var bookParser = require('../parse/abc_parse_book');
-var tablatures = require('../tablatures/abc_tablatures');
+import Parse from '../parse/abc_parse.js';
+import bookParser from '../parse/abc_parse_book.js';
+import tablatures from '../tablatures/abc_tablatures.js';
 
 
 var tunebook = {};
@@ -261,4 +261,4 @@ var tunebook = {};
 	};
 })();
 
-module.exports = tunebook;
+export default tunebook;

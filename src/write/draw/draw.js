@@ -1,9 +1,9 @@
-var drawStaffGroup = require('./staff-group');
-var setPaperSize = require('./set-paper-size');
-var nonMusic = require('./non-music');
-var spacing = require('../helpers/spacing');
-var Selectables = require('./selectables');
-var drawChordGrid = require('./chord-grid');
+import drawStaffGroup from './staff-group.js';
+import setPaperSize from './set-paper-size.js';
+import nonMusic from './non-music.js';
+import spacing from '../helpers/spacing.js';
+import Selectables from './selectables.js';
+import drawChordGrid from './chord-grid.js';
 
 function draw(renderer, classes, abcTune, width, maxWidth, responsive, scale, selectTypes, tuneNumber, lineOffset, chordGrid) {
 	var selectables = new Selectables(renderer.paper, selectTypes, tuneNumber);
@@ -93,4 +93,4 @@ function addStaffPadding(renderer, staffSeparation, lastStaffGroup, thisStaffGro
 		renderer.moveY(staffSeparation - separationInPixels);
 }
 
-module.exports = draw;
+export default draw;

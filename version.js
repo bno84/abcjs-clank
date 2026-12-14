@@ -1,3 +1,3 @@
 var version = '0.1.0';
 
-module.exports = version;
+export default version;

@@ -1,15 +1,15 @@
 //    abc_parse.js: parses a string representing ABC Music Notation into a usable internal structure.
 
-var parseCommon = require('./abc_common');
-var parseDirective = require('./abc_parse_directive');
-var ParseHeader = require('./abc_parse_header');
-var ParseMusic = require('./abc_parse_music');
-var Tokenizer = require('./abc_tokenizer');
-var wrap = require('./wrap_lines');
-var chordGrid = require('./chord-grid');
+import parseCommon from './abc_common.js';
+import parseDirective from './abc_parse_directive.js';
+import ParseHeader from './abc_parse_header.js';
+import ParseMusic from './abc_parse_music.js';
+import Tokenizer from './abc_tokenizer.js';
+import * as wrap from './wrap_lines.js';
+import chordGrid from './chord-grid.js';
 
-var Tune = require('../data/abc_tune');
-var TuneBuilder = require('../parse/tune-builder');
+import Tune from '../data/abc_tune.js';
+import TuneBuilder from './tune-builder.js';
 
 var Parse = function() {
 	"use strict";
@@ -614,4 +614,4 @@ var Parse = function() {
 	};
 };
 
-module.exports = Parse;
+export default Parse;

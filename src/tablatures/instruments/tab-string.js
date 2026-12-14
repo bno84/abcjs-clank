@@ -1,7 +1,7 @@
 
-var StringTablature = require('./string-tablature');
-var tabRenderer = require('../render/tab-renderer');
-var StringPatterns = require('./string-patterns');
+import StringTablature from './string-tablature.js';
+import tabRenderer from '../render/tab-renderer.js';
+import StringPatterns from './string-patterns.js';
 
 
 /**
@@ -62,4 +62,4 @@ var AbcStringTab = function () {
 	return { name: 'StringTab', tablature: Plugin };
 };
 
-module.exports = AbcStringTab;
+export default AbcStringTab;

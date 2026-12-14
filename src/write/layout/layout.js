@@ -1,9 +1,9 @@
-var layoutVoice = require('./voice');
-var setUpperAndLowerElements = require('./set-upper-and-lower-elements');
-var layoutStaffGroup = require('./staff-group');
-var getLeftEdgeOfStaff = require('./get-left-edge-of-staff');
-var layoutInGrid = require('./layout-in-grid');
-var toTimeAndStaffBased = require("./to-time-and-staff-based");
+import layoutVoice from './voice.js';
+import setUpperAndLowerElements from './set-upper-and-lower-elements.js';
+import layoutStaffGroup from './staff-group.js';
+import getLeftEdgeOfStaff from './get-left-edge-of-staff.js';
+import layoutInGrid from './layout-in-grid.js';
+import toTimeAndStaffBased from './to-time-and-staff-based.js';
 
 // This sets the "x" attribute on all the children in abctune.lines
 // It also sets the "w" and "startx" attributes on "voices"
@@ -216,4 +216,4 @@ function closeBottom(absElem) {
 	return absElem.bottom
 }
 
-module.exports = layout;
+export default layout;

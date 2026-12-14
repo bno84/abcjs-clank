@@ -1,4 +1,4 @@
-var parseCommon = require('./abc_common');
+import parseCommon from './abc_common.js';
 
 var parseDirective = {};
 
@@ -1307,4 +1307,4 @@ var parseDirective = {};
 	}
 })();
 
-module.exports = parseDirective;
+export default parseDirective;

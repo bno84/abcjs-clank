@@ -1,5 +1,5 @@
-var glyphs = require('./glyphs');
-var RelativeElement = require('./elements/relative-element');
+import glyphs from './glyphs.js';
+import RelativeElement from './elements/relative-element.js';
 
 var createNoteHead = function (abselem, c, pitchelem, options) {
 	if (!options) options = {};
@@ -105,4 +105,4 @@ var createNoteHead = function (abselem, c, pitchelem, options) {
 
 };
 
-module.exports = createNoteHead;
+export default createNoteHead;

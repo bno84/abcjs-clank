@@ -1,4 +1,4 @@
-var { relativeMajor } = require("./relative-major");
+import { relativeMajor } from './relative-major.js';
 
 var key1sharp = { acc: 'sharp', note: 'f' };
 var key2sharp = { acc: 'sharp', note: 'c' };
@@ -50,4 +50,4 @@ function keyAccidentals(key) {
 	return JSON.parse(JSON.stringify(newKey))
 };
 
-module.exports = keyAccidentals;
+export default keyAccidentals;

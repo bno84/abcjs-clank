@@ -251,4 +251,4 @@ TieElem.prototype.getYBounds = function () {
 	return [ top, bottom ]
 };
 
-module.exports = TieElem;
+export default TieElem;

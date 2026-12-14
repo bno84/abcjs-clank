@@ -1,7 +1,7 @@
-var CreateSynthControl = require('./create-synth-control');
-var CreateSynth = require('./create-synth');
-var TimingCallbacks = require('../api/abc_timing_callbacks');
-var activeAudioContext = require('./active-audio-context');
+import CreateSynthControl from './create-synth-control.js';
+import CreateSynth from './create-synth.js';
+import TimingCallbacks from '../api/abc_timing_callbacks.js';
+import activeAudioContext from './active-audio-context.js';
 
 function SynthController() {
 	var self = this;
@@ -309,4 +309,4 @@ function SynthController() {
 	};
 }
 
-module.exports = SynthController;
+export default SynthController;

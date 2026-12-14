@@ -1,5 +1,5 @@
-const printSymbol = require("./print-symbol");
-const printStem = require("./print-stem");
+import printSymbol from './print-symbol.js';
+import printStem from './print-stem.js';
 
 function drawChordGrid(renderer, parts, leftMargin, pageWidth, fonts) {
 	const chordFont = fonts.gchordfont
@@ -250,4 +250,4 @@ function text(renderer, str, x, y, size, font, dataName, klass, alignCenter) {
 	return renderer.paper.text(str, attr, null, {"alignment-baseline": "middle"})
 }
 
-module.exports = drawChordGrid
+export default drawChordGrid;

@@ -1,8 +1,9 @@
 //    abc_midi_sequencer.js: Turn parsed abc into a linear series of events.
 
+import parseCommon from '../parse/abc_common.js';
+import Repeats from './repeats.js';
+
 var sequence;
-var parseCommon = require("../parse/abc_common");
-var Repeats = require("./repeats");
 
 (function() {
 	"use strict";
@@ -686,4 +687,4 @@ var Repeats = require("./repeats");
 
 })();
 
-module.exports = sequence;
+export default sequence;

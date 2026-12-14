@@ -1,6 +1,6 @@
-var keyAccidentals = require("../const/key-accidentals");
-var { relativeMajor, transposeKey, relativeMode, isLegalMode } = require("../const/relative-major");
-var transposeChordName = require("../parse/transpose-chord")
+import keyAccidentals from '../const/key-accidentals.js';
+import { relativeMajor, transposeKey, relativeMode, isLegalMode } from '../const/relative-major.js';
+import transposeChordName from '../parse/transpose-chord.js';
 
 var strTranspose;
 
@@ -479,4 +479,4 @@ var strTranspose;
 	}
 })();
 
-module.exports = strTranspose;
+export default strTranspose;

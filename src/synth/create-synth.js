@@ -1,13 +1,13 @@
-var getNote = require('./load-note');
-var createNoteMap = require('./create-note-map');
-var registerAudioContext = require('./register-audio-context');
-var activeAudioContext = require('./active-audio-context');
-var supportsAudio = require('./supports-audio');
-var pitchToNoteName = require('./pitch-to-note-name');
-var instrumentIndexToName = require('./instrument-index-to-name');
-var downloadBuffer = require('./download-buffer');
-var placeNote = require('./place-note');
-var soundsCache = require('./sounds-cache');
+import getNote from './load-note.js';
+import createNoteMap from './create-note-map.js';
+import registerAudioContext from './register-audio-context.js';
+import activeAudioContext from './active-audio-context.js';
+import supportsAudio from './supports-audio.js';
+import pitchToNoteName from './pitch-to-note-name.js';
+import instrumentIndexToName from './instrument-index-to-name.js';
+import downloadBuffer from './download-buffer.js';
+import placeNote from './place-note.js';
+import soundsCache from './sounds-cache.js';
 
 // TODO-PER: remove the midi tests from here: I don't think the object can be constructed unless it passes.
 var notSupportedMessage = "MIDI is not supported in this browser.";
@@ -643,4 +643,4 @@ function CreateSynth() {
 	
 }
 
-module.exports = CreateSynth;
+export default CreateSynth;

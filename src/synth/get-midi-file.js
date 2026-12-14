@@ -1,5 +1,5 @@
-var tunebook = require('../api/abc_tunebook');
-var midiCreate = require('../midi/abc_midi_create');
+import tunebook from '../api/abc_tunebook.js';
+import midiCreate from '../midi/abc_midi_create.js';
 
 var getMidiFile = function(source, options) {
 	var params = {};
@@ -70,4 +70,4 @@ var generateMidiDownloadLink = function(tune, midiParams, midi, index) {
 };
 
 
-module.exports = getMidiFile;
+export default getMidiFile;

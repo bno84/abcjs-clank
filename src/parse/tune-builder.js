@@ -1,6 +1,4 @@
-var parseKeyVoice = require('../parse/abc_parse_key_voice');
-//var parseCommon = require('../parse/abc_common');
-//var parseDirective = require('./abc_parse_directive');
+import parseKeyVoice from './abc_parse_key_voice.js';
 
 var TuneBuilder = function (tune) {
 	var self = this;
@@ -1102,4 +1100,4 @@ function noWarnBeforeTitle(tune) {
 	}
 }
 
-module.exports = TuneBuilder;
+export default TuneBuilder;

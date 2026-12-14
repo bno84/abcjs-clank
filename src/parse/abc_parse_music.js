@@ -1,5 +1,6 @@
-var parseKeyVoice = require('./abc_parse_key_voice');
-var transpose = require('./abc_transpose');
+import parseKeyVoice from './abc_parse_key_voice.js';
+import transpose from './abc_transpose.js';
+import { legalAccents, volumeDecorations, dynamicDecorations, accentPseudonyms, accentDynamicPseudonyms, nonDecorations, durations, pitches, rests, accMap, tripletQ } from './abc_parse_settings.js';
 
 var tokenizer;
 var warn;
@@ -7,20 +8,6 @@ var multilineVars;
 var tune;
 var tuneBuilder;
 var header;
-
-var {
-  legalAccents,
-  volumeDecorations,
-  dynamicDecorations,
-  accentPseudonyms,
-  accentDynamicPseudonyms,
-  nonDecorations,
-  durations,
-  pitches,
-  rests,
-  accMap,
-  tripletQ
-} = require('./abc_parse_settings')
 
 var MusicParser = function(_tokenizer, _warn, _multilineVars, _tune, _tuneBuilder, _header) {
 	tokenizer = _tokenizer;
@@ -1322,4 +1309,4 @@ function isFirstVoice() {
 	return multilineVars.currentVoice === undefined || (multilineVars.currentVoice.staffNum ===  0 && multilineVars.currentVoice.index ===  0);
 }
 
-module.exports = MusicParser;
+export default MusicParser;

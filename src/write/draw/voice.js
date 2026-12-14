@@ -1,12 +1,12 @@
-var drawGlissando = require('./glissando');
-var drawCrescendo = require('./crescendo');
-var drawDynamics = require('./dynamics');
-var drawTriplet = require('./triplet');
-var drawEnding = require('./ending');
-var drawTie = require('./tie');
-var drawBeam = require('./beam');
-var renderText = require('./text');
-var drawAbsolute = require('./absolute');
+import drawGlissando from './glissando.js';
+import drawCrescendo from './crescendo.js';
+import drawDynamics from './dynamics.js';
+import drawTriplet from './triplet.js';
+import drawEnding from './ending.js';
+import drawTie from './tie.js';
+import drawBeam from './beam.js';
+import renderText from './text.js';
+import drawAbsolute from './absolute.js';
 
 function drawVoice(renderer, params, bartop, selectables, staffPos) {
 	var width = params.w - 1;
@@ -102,4 +102,4 @@ function isNonSpacerRest(elem) {
 	return false;
 }
 
-module.exports = drawVoice;
+export default drawVoice;

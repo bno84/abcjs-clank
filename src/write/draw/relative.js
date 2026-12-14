@@ -1,7 +1,7 @@
-var renderText = require('./text');
-var printStem = require('./print-stem');
-var printStaffLine = require('./staff-line');
-var printSymbol = require('./print-symbol');
+import renderText from './text.js';
+import printStem from './print-stem.js';
+import printStaffLine from './staff-line.js';
+import printSymbol from './print-symbol.js';
 
 function drawRelativeElement(renderer, params, bartop) {
 	if (params.pitch === undefined)
@@ -77,4 +77,4 @@ function scaleExistingElem(paper, elem, scaleX, scaleY, x, y) {
 	});
 }
 
-module.exports = drawRelativeElement;
+export default drawRelativeElement;
