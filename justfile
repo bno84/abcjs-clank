@@ -1,5 +1,7 @@
 # The host needs only podman and just. Node, npm and Chromium live in the dev image.
 image_name := "localhost/abcjs-clank-dev"
+# Changes when the image's inputs change, so _ensure-image rebuilds a stale image.
+image_hash := `{ cat tools/Containerfile; grep '"playwright"' package.json; } | sha256sum | cut -c1-16`
 run := "podman run --rm --security-opt label=disable --userns=keep-id -e HOME=/tmp -v " + justfile_directory() + ":/srv/app -w /srv/app " + image_name
 
 default:
@@ -7,11 +9,11 @@ default:
 
 # Build the dev image (node + Chromium matching the pinned Playwright).
 image:
-    podman build -t {{image_name}} -f tools/Containerfile .
+    podman build -t {{image_name}} --label dev-image-hash={{image_hash}} -f tools/Containerfile .
 
-# Build the image only when it is missing.
+# Build the image when it is missing or stale.
 _ensure-image:
-    @podman image exists {{image_name}} || just image
+    @[ "$(podman image inspect --format '{{{{index .Labels "dev-image-hash"}}' {{image_name}} 2>/dev/null)" = "{{image_hash}}" ] || just image
 
 # Install dependencies from the lockfile.
 install: _ensure-image
