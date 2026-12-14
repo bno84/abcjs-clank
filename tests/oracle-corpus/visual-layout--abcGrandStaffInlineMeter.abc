@@ -1,0 +1,18 @@
+X:1
+%%score {R|L}
+%%stretchlast 1
+M:2/4
+L:1/4
+V:R clef=treble
+V:L clef=bass
+K:Gmaj
+[V:R] G2 |
+[V:L] C2 |
+%
+%%vskip 40
+[V:R] [M:4/4] G4 |
+[V:L] [M:4/4] C4 |
+%
+%%vskip 40
+[V:R] G4 |]
+[V:L] C4 |]

@@ -1,0 +1,9 @@
+K:C
+V:1
+V:2 octave=-2
+[V:1][K:C clef=treble] B
+[V:2][K:C clef=bass] B
+[V:1][K:C clef=treble+8] B
+[V:2][K:C clef=bass+8] B
+[V:1][K:C clef=treble] B
+[V:2][K:C clef=bass] B

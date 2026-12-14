@@ -1,0 +1,10 @@
+X:12
+L:1/8
+M:4/4
+N:print tempo
+N:this should not be considered 12-bars
+Q:1/4=135
+K:G
+P:Recitatif
+|:"G"z2g2fe3|"G°7"z2g2fe3|"Am"z2gf- fge2|"D7"B4A4|
+|1"Am"z2ge- ege2|"D7"B3A- ABc2|"G"d8-|"C"d4-"D7"d4:|2"Em"z2GG- GAB2|e8|"Am"z2AA- ABc2|"D7"d8||

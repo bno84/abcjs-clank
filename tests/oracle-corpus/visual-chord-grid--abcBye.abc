@@ -1,0 +1,15 @@
+X:1347
+M:C|
+L:1/4
+Q:Rubato
+N:cut time
+N:tempo change
+N:y - spacer
+N:measure 4 has no changes but measure 3 has more than one
+K:G
+P:Intro
+"G"zdBG|"C7"E/G/E2G|"G"DG"Dm6"Ay"E7"B-|B4|
+"A7"zBAG|"D7"A/B/A2F|"G"E4-|"Am7"Ez"D+7"zy"D7"z|
+P:Chorus
+[K:C]|:[Q:1/4=220]"C"e4|G4|"Ab7"_A4-|_A4|"C"e4|G4|"A7"A4-|A4|
+"D7"e4|A4|"G7"e4|B4|"C"d2c2|"C°7"B2A2|"G7"c2B2|A2"G+7"G2|

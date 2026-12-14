@@ -1,0 +1,21 @@
+%%staves (1 2 3 4)
+K:C
+V:1
+C,
+V:2
+%%voicecolor "orange"
+E
+V:3
+%%voicecolor "#f0a0f0"
+e
+V:4
+b'
+V:1
+%%voicecolor blue
+C,
+V:2
+E
+V:3
+e
+V:4
+b'

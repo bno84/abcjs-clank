@@ -1,0 +1,13 @@
+T:Cindy
+M:4/4
+K:G
+%%score (harmony melody)
+L:1/4
+[V: harmony]g||"G"gggg|dB2g|gggd|g3g|
+"G"gggd|dcB2|dccA|Bzz2|
+"C"G2cc|ccd/c/B|"G"G4-|Gzz2|
+"C"G2cc|cc2c|"D7"dddc|"G"B2z2|]
+[V: melody]d||"G"eddB|AG2d|eddB|d3d|
+"G"eddB|BAG2|"D7"BGGE|"G"GzB/A/G|
+"C"E2GG|AGB/A/G|"G"D4-|DzB/A/G|
+"C"E2GG|AG2A|"D7"BBBA|"G"G2z2|]

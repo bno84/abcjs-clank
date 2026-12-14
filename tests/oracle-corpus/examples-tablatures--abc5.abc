@@ -1,0 +1,18 @@
+X:1
+T: Sleepers Awake
+M: C
+L: 1/4
+K: G
+V:S name="Violin I"
+V:A name="Violin II"
+V:T name="Viola" clef=alto
+V:B name="Cello" clef=bass
+%
+V:S
+D/|G//A//B/ B/A/ c/B/ D/C/ |: B//G//A/ C/B,/ F/G/ z|D/E/E/F/ F/G/ G,|
+V:A
+z/|DEFG|:D2B,z/D/|G//A//B/ B/A/ c/B/ D/C/|
+V:T
+z/|B,CDG,|:G,F,G,z|B,CDG/G,/|
+V:B
+z/|G,,G,,G,,B,,|:C,D,G,,z|G,,G,,G,,B,,|

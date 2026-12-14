@@ -1,0 +1,9 @@
+T:The title should be centered
+R:Left
+C:Right
+L:1/4
+K:B
+c2c2|cccc|c2c2|cccc|
+T:Subtitle
+%%center Here is some centered text
+G/G/G/G/G/G/G/G/|G/G/G/G/G/G/G/G/|G/G/G/G/G/G/G/G/|G/G/G/G/G/G/G/G/|G/G/G/G/G/G/G/G/|

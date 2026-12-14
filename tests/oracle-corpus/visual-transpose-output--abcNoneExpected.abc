@@ -1,0 +1,3 @@
+T: Transpose Output
+K: none
+DEFG ^D^E^F^G DEFG|ABcd _A_B_c_d ABcd|^^D^^E^^F^^G DEFG|__A__B__c__d ABcd|

@@ -1,0 +1,13 @@
+X:1
+M:4/4
+L:1/8
+Q:1/4=130
+N:placement of annotations
+N:second ending should be on new line
+K:F
+P:C - Trio
+"C7"!f!!marcato!c2z2!marcato!c2zc-|cc2A!tenuto!c2!marcato!d2|"F"c2c2A3z|c^cdA-A3z|
+"C7"!marcato!c2z2!marcato!c2zc-|cc2A!tenuto!c2!marcato!d2|"@-20,5Trombone""F"zc "^break"df _a2fd|"@-30,5All"[!>!f_a]2 [!>!f_a]2 [!>!f_a]2 [!marcato!fd]2|
+"C7"dcec dc2c|dced-d2zc|"F"fd^GA dc2d|f2f_e-e2"F7"zA|
+"Bb"d^d2e- "Bº"e2=d2|"F/C"c^c2d-"D7"d2z2|"G7"DFDF"C7"A2AF-|"F"F2^GA "D7"ed-d2|
+"G7"!diminuendo(!DFDF"C7"A2A!diminuendo)!F-|1"F"F6z2:|2"F"F6"^Bass Drum:""^Thump"!style=x!a2|"^Thump"!style=x!a !mp!!>!_A3F2z2|]

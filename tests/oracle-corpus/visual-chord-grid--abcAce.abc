@@ -1,0 +1,13 @@
+X:1
+M:4/4
+L:1/8
+N:fermata
+N:annotation
+N:first chord in measure blank
+K:Bb
+P:A
+F2[|"Bb"dddd "Gb7"_d3d|"Bb"dddd "Gb7"_d4|"Bb"dd^cd "G7"ed=BG|"Cm"c6G2|
+ee"G7"df"Cm"e2GG|"Cm"ee"G7"df"Cm"e4|"C7"=edc_c BGAB|"F7"c6F2||
+P:B
+"Bb"dddd "Gb7"_dd2d|"Bb"=dddd "Gb7"_dd2F|"Bb"dd^cd "G7"ed=BG|"Cm"c6cd|
+"C7"=eede "F"dc2d|"C7"=eede "F"dc3|"C7"cc"C7b5"cc cGAB|"F7"!fermata!c8"^uptempo"y|

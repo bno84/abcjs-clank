@@ -1,0 +1,9 @@
+M: 3/4
+L: 1/4
+%%staffwidth 200
+%%score (Top Bottom)
+K: F
+V:Top
+c z c|
+V:Bottom
+"F"z "E7"G "Eb7"G |

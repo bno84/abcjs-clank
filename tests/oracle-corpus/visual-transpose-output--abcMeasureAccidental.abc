@@ -1,0 +1,5 @@
+T: Transpose Output
+L: 1/4
+K: C
+ABcd _A_B_c_d z ABcd =A=B=c=d z ABcd |
+ ^A^B^c^d z ABcd ^^A^^B^^c^^d z ABcd __A__B__c__d ABcd |

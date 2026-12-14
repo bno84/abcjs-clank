@@ -1,0 +1,15 @@
+X:1
+M:4/4
+L:1/8
+N:Chords in second voice
+N:20-bar phrase
+K:Bb
+P:Verse
+"Bb"zFGB FGBG|"C7"cd2c-"F7"c4|"Bb7"c2d2dB2G-|G6 z2 && "Eb"x4"G7"x2"Cm"x2 |
+"Edim"zFGB FGBc|"Bb"dB2F-"G7"F4|"C9"dG2G-"F7"G2F2|B8 && "Bb"x4"Bb+"x4||
+P:Chorus
+|:"Eb"GBcd-d4|"Ebm"zcdc dc3|"Bb"DFGA-A4|"G7"zGAG AG3|
+"C9"Gd2d-d4|"F7"Gc2c-c4|"Bb"zFGF AFGF|BD2F-F4|
+"Eb"GBcd-d4|"Ebm"zcdc dc3|"Bb"DFGA-A4|"G7"zGAG AG3|
+"Cm"e4"G7"d4|"Cm"c^FGd-"Cm7b5"d2c2|"Bb"z^cdB "D7"=c=BcA|"Gm"B^CDA-"Edim"A2G2|
+"Bb"FGBd-d4|"F7"zEFA c2d2|"Bb"dB-"Eb7"B6-|"Bb"B2z2z4:|

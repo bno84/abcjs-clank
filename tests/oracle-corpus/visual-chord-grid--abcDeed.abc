@@ -1,0 +1,22 @@
+X:1
+M: 4/4
+L: 1/4
+Q:1/4=150
+N:second voice appears in 3rd part
+K: C
+P:Intro
+"C"Ac3|"C7"A/G/A/G/-G2|"F"E3/2D/-D2|"Fm"E/D/E/D/-D2|
+"C"EG2"A7"yA|"D7"c2"G7"d2|"C"c2A/G/A|!accent!czz2||
+P:Verse (rubato)
+"Dm"DEFG|"G7"AAA/2G/2A|"C"E4-|"Am7"E4|
+"Dm"DEFG|"G7"AAA/2G/2A|"C"E4-|"A7"E4|
+"Dm"FGAc|"Dm7"cA/2c/2- c/2A/2c|"Em7"B/2GG/2-G2-|G2z2|
+"Am"CDEA|CDEA|"Em"G/2EE/2-E2|"Dm7"E/2DD/2-"G7"D2|
+P:Chorus (a tempo)
+|:"C"A2c2|"C7"A3/2G/2-G2|"F"E2D2|"Fm"E3/2D/2-D2|
+"C"EG2"A7"yD|"D7"C2"G7"D2|1E4 & "C"x2 "C#°"x2 | z4 & "Dm7"x2 "G7"x2:|2 "C"C4-|"C7"C4||
+P:Bridge
+!mark!"F"zABc|dcAF|"E7"E4|B4|
+"A7"zEGA|BAGE|"D7"D4|G4 & "G7"x2 "G+7"x2!mark!|
+"C"A2c2|"C7"A3/2G/2-G2|"F"E2D2|"Fm"E3/2D/2-D2|
+"C"EG2"A7"yD|"D7"C2"G7"D2|C4- & "C" x2 "F7"x2|"C"C4||

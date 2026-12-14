@@ -1,0 +1,14 @@
+X:1
+M: 4/4
+%%score (1 2)
+L: 1/8
+N:2nd voice
+N:Break on second beat
+N:chords on beats 1,3,4
+K: Bb
+V:1
+P: Intro and Outro
+FF|:"Bb"DDE2=EF3|x8|BB_AG "F7"FG3|x8|
+"Bb"FB2F"Bb7"B2FF|"Eb"B2Bc- "Ebm"c4|"Bb"zB"^break" _AG FDE=E|1"F7"F2_DB,-"Bb"B,2y"F+7"zF:|2"F7"F2_DB,-"Bb"B,4||
+V:2 cue=on
+xx|:x8|DDE2=EF3|x8|"Bb"BF_AG "F7"FG3|
