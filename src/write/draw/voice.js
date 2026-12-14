@@ -9,25 +9,25 @@ import renderText from './text.ts';
 import drawAbsolute from './absolute.js';
 
 function drawVoice(renderer, params, bartop, selectables, staffPos) {
-	var width = params.w - 1;
+	const width = params.w - 1;
 	renderer.staffbottom = params.staff.bottom;
-	var saveColor = renderer.foregroundColor
+	const saveColor = renderer.foregroundColor
 	if (params.color)
 		renderer.foregroundColor = params.color
 
 	if (params.header) { // print voice name
-		var textEl = renderText(renderer, { x: renderer.padding.left, y: renderer.calcY(params.headerPosition), text: params.header, type: 'voicefont', klass: 'staff-extra voice-name', anchor: 'start', centerVertically: true, name: "voice-name" }, true);
+		const textEl = renderText(renderer, { x: renderer.padding.left, y: renderer.calcY(params.headerPosition), text: params.header, type: 'voicefont', klass: 'staff-extra voice-name', anchor: 'start', centerVertically: true, name: "voice-name" }, true);
 		selectables.wrapSvgEl({ el_type: "voiceName", startChar: -1, endChar: -1, text: params.header }, textEl);
 	}
 
-	var i;
-	var child;
-	var foundNote = false;
+	let i;
+	let child;
+	let foundNote = false;
 	for (i = 0; i < params.children.length; i++) {
 		child = params.children[i];
 		if (child.type === 'note' || child.type === 'rest')
 			foundNote = true;
-		var justInitializedMeasureNumber = false;
+		let justInitializedMeasureNumber = false;
 		if (child.type !== 'staff-extra' && !renderer.controller.classes.isInMeasure()) {
 			renderer.controller.classes.startMeasure();
 			justInitializedMeasureNumber = true;
@@ -52,7 +52,7 @@ function drawVoice(renderer, params, bartop, selectables, staffPos) {
 	renderer.controller.classes.startMeasure();
 
 	for (i = 0; i < params.beams.length; i++) {
-		var beam = params.beams[i];
+		const beam = params.beams[i];
 		if (beam === 'bar') {
 			renderer.controller.classes.incrMeasure();
 		} else

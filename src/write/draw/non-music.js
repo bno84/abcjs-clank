@@ -1,16 +1,20 @@
+// nonMusic: draws the rows of text that are not music: the title block, the text
+// between staves and the footer. A row is a move, a line of text, a separator or the
+// start or end of a group, and is drawn at the renderer's current y.
+
 import drawSeparator from './separator.ts';
 import renderText from './text.ts';
 
 function nonMusic(renderer, obj, selectables) {
-	for (var i = 0; i < obj.rows.length; i++) {
-		var row = obj.rows[i];
+	for (let i = 0; i < obj.rows.length; i++) {
+		const row = obj.rows[i];
 		if (row.absmove) {
 			renderer.absolutemoveY(row.absmove);
 		} else if (row.move) {
 			renderer.moveY(row.move);
 		} else if (row.text || row.phrases) {
-			var x = row.left ? row.left : 0;
-			var el = renderText(renderer, {
+			const x = row.left ? row.left : 0;
+			const el = renderText(renderer, {
 				x: x,
 				y: renderer.y,
 				text: row.text,
@@ -36,7 +40,7 @@ function nonMusic(renderer, obj, selectables) {
 			renderer.paper.openGroup({ klass: row.klass, "data-name": row.name });
 		} else if (row.endGroup) {
 			// TODO-PER: also create a history element with the title "row.endGroup"
-			var g = renderer.paper.closeGroup();
+			const g = renderer.paper.closeGroup();
 			if (row.absElemType)
 				selectables.wrapSvgEl({
 					el_type: row.absElemType,

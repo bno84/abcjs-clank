@@ -1,36 +1,39 @@
+// drawTempo: draws a tempo mark: the text before it, a note, "= bpm", and the
+// text after it, each next to the one before. The parts that are not there are left out.
+
 import drawRelativeElement from './relative.js';
 import renderText from './text.ts';
 
 function drawTempo(renderer, params) {
-	var x = params.x;
+	let x = params.x;
 	if (params.pitch === undefined)
 		window.console.error("Tempo Element y-coordinate not set.");
 
-	//var tempoGroup;
+	//let tempoGroup;
 	params.tempo.el_type = "tempo";
 	//	renderer.wrapInAbsElem(params.tempo, "abcjs-tempo", function () {
 	//renderer.paper.openGroup({klass: renderer.controller.classes.generate("tempo wha")});
 	// The text is aligned with extra room for descenders but numbers look like they are a little too high, so bump it a little.
-	var y = renderer.calcY(params.pitch) + 2;
-	var text;
-	var size;
+	const y = renderer.calcY(params.pitch) + 2;
+	let text;
+	let size;
 	if (params.tempo.preString) {
 		text = renderText(renderer, { x: x, y: y, text: params.tempo.preString, type: 'tempofont', klass: 'abcjs-tempo', anchor: "start", noClass: true, name: "pre" }, true);
 		size = renderer.controller.getTextSize.calc(params.tempo.preString, 'tempofont', 'tempo', text);
-		var preWidth = size.width;
-		var charWidth = preWidth / params.tempo.preString.length; // Just get some average number to increase the spacing.
+		const preWidth = size.width;
+		const charWidth = preWidth / params.tempo.preString.length; // Just get some average number to increase the spacing.
 		x += preWidth + charWidth;
 	}
 	if (params.note) {
 		params.note.setX(x);
-		for (var i = 0; i < params.note.children.length; i++)
+		for (let i = 0; i < params.note.children.length; i++)
 			drawRelativeElement(renderer, params.note.children[i], x);
 		x += (params.note.w + 5);
-		var str = "= " + params.tempo.bpm;
+		const str = "= " + params.tempo.bpm;
 		text = renderText(renderer, { x: x, y: y, text: str, type: 'tempofont', klass: 'abcjs-tempo', anchor: "start", noClass: true, name: "beats" });
 		size = renderer.controller.getTextSize.calc(str, 'tempofont', 'tempo', text);
-		var postWidth = size.width;
-		var charWidth2 = postWidth / str.length; // Just get some average number to increase the spacing.
+		const postWidth = size.width;
+		const charWidth2 = postWidth / str.length; // Just get some average number to increase the spacing.
 		x += postWidth + charWidth2;
 	}
 	if (params.tempo.postString) {
