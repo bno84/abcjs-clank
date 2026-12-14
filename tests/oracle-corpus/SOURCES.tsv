@@ -353,3 +353,4 @@ examples-tempo--abcQ	examples/tempo.html:24
 examples-tune-instrument-switcher--L55	examples/tune-instrument-switcher.html:55
 examples-tune-selector--abc	examples/tune-selector.html:13
 examples-wrap--abc	examples/wrap.html:13
+multimeasure-rest-alignment	ACE Music song_00005.abc:10-26 (reduced intro and verse)

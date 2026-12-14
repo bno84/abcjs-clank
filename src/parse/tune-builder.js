@@ -58,6 +58,10 @@ var TuneBuilder = function (tune) {
 			});
 		}
 
+		for (const line of tune.lines) {
+			if (line.staff) splitMultiMeasureRests(line.staff);
+		}
+
 		// if we exceeded the number of bars allowed on a line, then force a new line
 		if (barsperstaff) {
 			while (wrapMusicLines(tune.lines, barsperstaff)) {
@@ -779,6 +783,59 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 				}
 			}
 		}
+	}
+}
+
+// Wrapping counts written bars. Split a compressed rest only at boundaries
+// written in another voice, leaving shared stretches of silence compressed.
+function splitMultiMeasureRests(staves) {
+	const voices = staves.flatMap(staff => staff.voices);
+	const isMultiRest = el => el.rest?.type === 'multimeasure' && el.rest.text > 1;
+	if (voices.length < 2 || !voices.some(voice => voice.some(isMultiRest)))
+		return;
+
+	const breaks = new Set([0]);
+	const rests = [];
+	for (const voice of voices) {
+		let measure = 0;
+		for (const [index, el] of voice.entries()) {
+			if (el.el_type === 'bar') {
+				breaks.add(++measure);
+			} else if (isMultiRest(el)) {
+				rests.push({ voice, index, measure });
+				measure += el.rest.text - 1;
+			}
+		}
+	}
+
+	// Follow only written boundaries, even for very large rest counts.
+	const boundaries = Array.from(breaks).sort((a, b) => a - b);
+	const nextBar = new Map();
+	for (let i = 1; i < boundaries.length; i++)
+		nextBar.set(boundaries[i - 1], boundaries[i]);
+
+	// Work backwards so inserting bars doesn't invalidate later indices.
+	for (const { voice, index, measure } of rests.reverse()) {
+		const el = voice[index];
+		const duration = el.duration / el.rest.text;
+		const end = measure + el.rest.text;
+		if (!nextBar.has(measure) || nextBar.get(measure) >= end) continue;
+		let start = measure;
+		const parts = [];
+		function addRest(count) {
+			const rest = count === 1 ? { type: 'whole' } : { type: 'multimeasure', text: count };
+			// Keep annotations on the first rest and the source range on all parts.
+			const note = parts.length ? { el_type: 'note', startChar: el.startChar, endChar: el.endChar } : el;
+			parts.push({ ...note, rest, duration: count * duration });
+		}
+		while (nextBar.get(start) < end) {
+			const bar = nextBar.get(start);
+			addRest(bar - start);
+			parts.push({ el_type: 'bar', type: 'bar_thin', startChar: el.endChar, endChar: el.endChar });
+			start = bar;
+		}
+		addRest(end - start);
+		voice.splice(index, 1, ...parts);
 	}
 }
 
