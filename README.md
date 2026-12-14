@@ -44,10 +44,11 @@ All commands are `package.json` scripts. The oracle (`pnpm oracle`, `pnpm corpus
 ## Building
 
 There is no build step and no `dist/` output. The package ships its source (`index.js` and `src/`), and consumers import that native ESM, for example through a bundler.
+The sources are being converted to TypeScript with only erasable syntax, so bundlers such as esbuild and Vite take the `.ts` files as they are.
 
 ## Using the package
 
-The package is native ESM. Its entry point is the unbundled `index.js`, which bundlers such as esbuild or Vite take as is. There are no prebuilt bundles:
+The package is native ESM. Its entry point is the unbundled `index.js`, which bundlers such as esbuild or Vite take as is, including the TypeScript modules it imports. There are no prebuilt bundles:
 
 ```js
 import abcjs from '@bno84/abcjs-clank';           // the abcjs object, as in upstream
@@ -75,6 +76,7 @@ pnpm typecheck    # tsc with the strict settings in tsconfig.json; it emits noth
 
 The rules are in `eslint.config.js`, with a comment for each deviation from the recommended sets.
 The type check covers `types/index.d.ts` and TypeScript sources. JavaScript files are only checked when they opt in with `// @ts-check`.
+ESLint applies the strict type-aware rules of typescript-eslint to the TypeScript sources. The conventions for converting a module are in [AGENTS.md](AGENTS.md#constraints).
 CI runs both.
 
 ## License

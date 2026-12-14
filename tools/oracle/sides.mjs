@@ -1,12 +1,15 @@
 // Resolves an oracle side (the working tree or a git ref) to a source tree and
-// bundles that tree's sources (index.js + src/, ESM or CommonJS) into one browser script.
+// bundles that tree's sources (index + src/: TypeScript, ESM JavaScript or CommonJS)
+// into one browser script.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as esbuild from 'esbuild';
 
-// Paths exported from a ref. Anything index.js requires must be in here.
-const EXPORT_PATHS = ['index.js', 'version.js', 'src'];
+// Paths exported from a ref. Anything the index imports must be in here. The
+// entry and version are .js in older refs and .ts once the sources are TypeScript.
+const EXPORT_PATHS = ['index.js', 'index.ts', 'version.js', 'version.ts', 'src'];
+const ENTRIES = ['index.ts', 'index.js'];
 
 function git(root, args, opts = {}) {
 	try {
@@ -46,7 +49,7 @@ function exportRef(root, sha, spec) {
 		return dir;
 	}
 	const present = git(root, ['ls-tree', '--name-only', sha, '--', ...EXPORT_PATHS]).split('\n').filter(Boolean);
-	if (!present.includes('index.js')) throw new Error(`${spec} (${sha.slice(0, 10)}) has no index.js; the oracle needs an index.js and src/`);
+	if (!ENTRIES.some(e => present.includes(e))) throw new Error(`${spec} (${sha.slice(0, 10)}) has no index.js or index.ts; the oracle needs an index and src/`);
 	fs.mkdirSync(cacheRoot, { recursive: true });
 	const tmp = fs.mkdtempSync(path.join(cacheRoot, `.tmp-${sha.slice(0, 12)}-`));
 	try {
@@ -64,14 +67,17 @@ function exportRef(root, sha, spec) {
 }
 
 /**
- * Bundle `<dir>/index.js` and everything it imports into one classic script that
- * assigns the library's default export to `window[globalName]`. esbuild handles both
- * native ESM trees and the older CommonJS ones (where the default is `module.exports`).
+ * Bundle `<dir>/index.ts` (or `index.js`) and everything it imports into one classic
+ * script that assigns the library's default export to `window[globalName]`. esbuild
+ * strips TypeScript types, and handles both native ESM trees and the older CommonJS
+ * ones (where the default is `module.exports`).
  */
 export function bundle(dir, globalName = '__oracleAbcjs') {
+	const entry = ENTRIES.find(e => fs.existsSync(path.join(dir, e)));
+	if (!entry) throw new Error(`${dir} has no index.js or index.ts`);
 	const result = esbuild.buildSync({
 		stdin: {
-			contents: `import abcjs from './index.js';\nwindow[${JSON.stringify(globalName)}] = abcjs;\n`,
+			contents: `import abcjs from './${entry}';\nwindow[${JSON.stringify(globalName)}] = abcjs;\n`,
 			resolveDir: dir,
 			sourcefile: 'oracle-entry.js',
 		},

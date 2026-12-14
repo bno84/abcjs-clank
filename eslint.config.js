@@ -15,10 +15,22 @@ export default defineConfig(
 		},
 	},
 	js.configs.recommended,
-	// Syntax-only rules. The type-aware presets (recommendedTypeChecked) are
-	// left out until the sources are TypeScript (phase 3c): on plain JavaScript
-	// nearly every value is `any`, so their no-unsafe-* rules only report noise.
+	// Syntax-only rules for every file. The type-aware rules are only applied
+	// to TypeScript below: on plain JavaScript nearly every value is `any`, so
+	// their no-unsafe-* rules would only report noise.
 	tseslint.configs.recommended,
+	// The TypeScript sources also get the strict type-aware rules, with the
+	// types from tsconfig.json. The adjustments below apply to them too.
+	{
+		files: ['index.ts', 'version.ts', 'src/**/*.ts'],
+		extends: [tseslint.configs.strictTypeChecked],
+		languageOptions: {
+			parserOptions: {
+				projectService: true,
+				tsconfigRootDir: import.meta.dirname,
+			},
+		},
+	},
 	{
 		rules: {
 			// Unused function parameters document callback signatures, as in
@@ -39,7 +51,7 @@ export default defineConfig(
 
 	// The library: browser ESM.
 	{
-		files: ['index.js', 'version.js', 'src/**/*.js'],
+		files: ['index.{js,ts}', 'version.{js,ts}', 'src/**/*.{js,ts}'],
 		languageOptions: {
 			sourceType: 'module',
 			globals: globals.browser,

@@ -50,9 +50,11 @@ Run `pnpm corpus` before and after refactors, and use `--b upstream/main` to rev
 
 ## Constraints
 
-- The library is native ESM: `import`/`export` with explicit `.js` extensions, no CommonJS.  There is no build step: the package ships its source.
+- The library is native ESM (no CommonJS) with no build step: the package ships its source. It is being converted to TypeScript, one directory at a time.
+- TypeScript conventions: erasable syntax only (no enums, namespaces or parameter properties), `import type` for types, and import specifiers that name the real file, `.ts` included (also in `.js` files that import a converted module). Turn JSDoc types into TypeScript types, and export a data shape's `interface` or `type` from the module that owns the data.
+  No `any`: use precise types, or `unknown` and narrowing. Typing must not change behaviour: prefer a cheap real check over a non-null assertion, but where satisfying the checker would change behaviour, keep the behaviour and use a narrow assertion with a comment.
 - Use pnpm, not npm. All commands are `package.json` scripts; the tooling is still being overhauled, so check the README for current ones.
-- Tests run Mocha in headless Chromium. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.
+- Tests run Mocha in headless Chromium, served through Vite so the page can load the TypeScript sources. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.
   A change must not add new failures. If it fixes a known failure, remove it from the baseline in the same change.
 - `pnpm lint` and `pnpm typecheck` must pass. Fix findings instead of disabling rules. Where a fix would change behaviour, use a targeted `// eslint-disable-next-line <rule> -- <reason>`.
 

@@ -8,12 +8,12 @@ a new upstream commit would change before backporting it.
 - **Side A** defaults to the working tree, uncommitted changes included.
 - **Side B** defaults to `clank-fork-point` (upstream 6.7.3).
 - Either side can be `worktree` or any git ref (`--a REF`, `--b REF`).
-  Refs are exported with `git archive` (`index.js`, `version.js`, `src/`) into
+  Refs are exported with `git archive` (`index`, `version`, `src/`) into
   the ignored `.cache/oracle/<sha>/`. HEAD and the working tree are never touched.
 
-Each side's `index.js` and `src/` are bundled with esbuild (`sides.mjs`), so any
-ref works without its own build: the native ESM working tree as well as older
-CommonJS refs such as `clank-fork-point` and `v0.1.0`. Exported refs get an empty
+Each side's `index` and `src/` are bundled with esbuild (`sides.mjs`), so any
+ref works without its own build: the TypeScript working tree, native ESM
+JavaScript refs, and older CommonJS refs such as `clank-fork-point` and `v0.1.0`. Exported refs get an empty
 `package.json`, so this repository's `"type": "module"` does not apply to them.
 
 ## Examples
@@ -71,7 +71,7 @@ One input:
 - Values longer than 160 characters are cut with `…(+N chars)`. `"(missing)"` means one side has no such key.
 - `{"error": "…"}` as a value means that side threw. A channel that failed the same way on
   both sides is `same`, with the message in `error`: the input does not exercise it.
-- `a.dirty` is true when the working tree has uncommitted changes in `index.js`, `version.js` or `src/`.
+- `a.dirty` is true when the working tree has uncommitted changes in the index, `version` or `src/`.
 
 Several inputs (corpus mode or several files) give `totals`, per-channel `differ` counts,
 `failedOnBoth` entry names, and `differing` with the diffs of the first `--max-entries`
