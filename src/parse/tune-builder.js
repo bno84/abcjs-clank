@@ -1,17 +1,21 @@
 import parseKeyVoice from './abc_parse_key_voice.ts';
 
-var TuneBuilder = function (tune) {
-	var self = this;
-	var voiceDefs = {}
-	var currentVoiceName = ''
-	tune.reset();
+class TuneBuilder {
+	constructor(tune) {
+		this.tune = tune;
+		this.voiceDefs = {}
+		this.currentVoiceName = ''
+		tune.reset();
+	}
 
-	this.setVisualTranspose = function (visualTranspose) {
+	setVisualTranspose(visualTranspose) {
+		const tune = this.tune;
 		if (visualTranspose!==undefined)
 			tune.visualTranspose = visualTranspose;
-	};
+	}
 
-	this.cleanUp = function (barsperstaff, staffnonote, currSlur) {
+	cleanUp(barsperstaff, staffnonote, currSlur) {
+		const tune = this.tune;
 		closeLine(tune);	// Close the last line.
 		delete tune.runningFonts;
 
@@ -25,11 +29,11 @@ var TuneBuilder = function (tune) {
 		noWarnBeforeTitle(tune)
 
 		// Remove any blank lines
-		var anyDeleted = false;
-		var i, s, v;
+		let anyDeleted = false;
+		let i, s, v;
 		for (i = 0; i < tune.lines.length; i++) {
 			if (tune.lines[i].staff !== undefined) {
-				var hasAny = false;
+				let hasAny = false;
 				for (s = 0; s < tune.lines[i].staff.length; s++) {
 					if (tune.lines[i].staff[s] === undefined) {
 						anyDeleted = true;
@@ -75,7 +79,7 @@ var TuneBuilder = function (tune) {
 			for (i = 0; i < tune.lines.length; i++) {
 				if (tune.lines[i].staff !== undefined) {
 					for (s = 0; s < tune.lines[i].staff.length; s++) {
-						var keepThis = false;
+						let keepThis = false;
 						for (v = 0; v < tune.lines[i].staff[s].voices.length; v++) {
 							if (containsNotesStrict(tune.lines[i].staff[s].voices[v])) {
 								keepThis = true;
@@ -107,15 +111,15 @@ var TuneBuilder = function (tune) {
 		}
 
 		// If there are overlays, create new voices for them.
-		var hadOverlays = false
+		let hadOverlays = false
 		while (resolveOverlays(tune)) {
 			hadOverlays = true
 			// keep resolving overlays as long as any are found.
 		}
 		if (hadOverlays) {
 			// remove any blank lines that got inserted - not sure how that happened.
-			var voiceNum = 0
-			var isUseful = voiceUseful(tune.lines, voiceNum)
+			let voiceNum = 0
+			let isUseful = voiceUseful(tune.lines, voiceNum)
 			while(isUseful !== 'not-found') {
 				isUseful = voiceUseful(tune.lines, voiceNum)
 				if (!isUseful)
@@ -126,21 +130,21 @@ var TuneBuilder = function (tune) {
 		}
 
 		for (i = 0; i < tune.lines.length; i++) {
-			var staff = tune.lines[i].staff;
+			const staff = tune.lines[i].staff;
 			if (staff) {
 				for (tune.staffNum = 0; tune.staffNum < staff.length; tune.staffNum++) {
 					if (staff[tune.staffNum].clef)
 						parseKeyVoice.fixClef(staff[tune.staffNum].clef);
 					for (tune.voiceNum = 0; tune.voiceNum < staff[tune.staffNum].voices.length; tune.voiceNum++) {
-						var voice = staff[tune.staffNum].voices[tune.voiceNum];
+						const voice = staff[tune.staffNum].voices[tune.voiceNum];
 						cleanUpSlursInLine(voice, tune.staffNum, tune.voiceNum, currSlur);
-						for (var j = 0; j < voice.length; j++) {
+						for (let j = 0; j < voice.length; j++) {
 							if (voice[j].el_type === 'clef')
 								parseKeyVoice.fixClef(voice[j]);
 						}
 						if (voice.length > 0 && voice[voice.length - 1].barNumber) {
 							// Don't hang a bar number on the last bar line: it should go on the next line.
-							var nextLine = getNextMusicLine(tune.lines, i);
+							const nextLine = getNextMusicLine(tune.lines, i);
 							if (nextLine)
 								nextLine.staff[0].barNumber = voice[voice.length - 1].barNumber;
 							delete voice[voice.length - 1].barNumber;
@@ -159,11 +163,12 @@ var TuneBuilder = function (tune) {
 		delete tune.vskipPending;
 
 		return currSlur;
-	};
+	}
 
-	this.addTieToLastNote = function (dottedTie) {
+	addTieToLastNote(dottedTie) {
+		const tune = this.tune;
 		// TODO-PER: if this is a chord, which note?
-		var el = getLastNote(tune);
+		const el = getLastNote(tune);
 		if (el && el.pitches && el.pitches.length > 0) {
 			el.pitches[0].startTie = {};
 			if (dottedTie)
@@ -171,9 +176,10 @@ var TuneBuilder = function (tune) {
 			return true;
 		}
 		return false;
-	};
+	}
 
-	this.appendElement = function (type, startChar, endChar, hashParams) {
+	appendElement(type, startChar, endChar, hashParams) {
+		const tune = this.tune;
 		hashParams.el_type = type;
 		if (startChar !== null)
 			hashParams.startChar = startChar;
@@ -186,7 +192,7 @@ var TuneBuilder = function (tune) {
 			// this.potentialEndBeam either points to null or the start beam.
 			// If we have a beam break (note is longer than a quarter, or an end_beam is on this element), then set the beam if we have one.
 			// reset the variables for the next notes.
-			var dur = getDuration(hashParams);
+			const dur = getDuration(hashParams);
 			if (dur >= 0.25) {	// The beam ends on the note before this.
 				endBeamLast(tune);
 			} else if (hashParams.force_end_beam_last && tune.potentialStartBeam !== undefined) {
@@ -211,7 +217,7 @@ var TuneBuilder = function (tune) {
 			//			if (hashParams.rest !== undefined)
 			//			{
 			//				hashParams.end_beam = true;
-			//				var el2 = getLastNote(tune);
+			//				let el2 = getLastNote(tune);
 			//				if (el2) el2.end_beam = true;
 			//				// TODO-PER: implement exception mentioned in the comment.
 			//			}
@@ -229,17 +235,18 @@ var TuneBuilder = function (tune) {
 			return false;
 		}
 
-		pushNote(self, tune, hashParams, voiceDefs, currentVoiceName);
+		pushNote(this, tune, hashParams, this.voiceDefs, this.currentVoiceName);
 		return true
-	};
+	}
 
-	this.appendStartingElement = function (type, startChar, endChar, hashParams2) {
+	appendStartingElement(type, startChar, endChar, hashParams2) {
+		const tune = this.tune;
 		//console.log('appendStartingElement', hashParams2)
 		// If we're in the middle of beaming, then end the beam.
 		closeLine(tune);
 
 		// We only ever want implied naturals the first time.
-		var impliedNaturals;
+		let impliedNaturals;
 		if (type === 'key') {
 			impliedNaturals = hashParams2.impliedNaturals;
 			delete hashParams2.impliedNaturals;
@@ -247,11 +254,11 @@ var TuneBuilder = function (tune) {
 		}
 
 		// Clone the object because it will be sticking around for the next line and we don't want the extra fields in it.
-		var hashParams = Object.assign({}, hashParams2);
+		const hashParams = Object.assign({}, hashParams2);
 
 		// be sure that we are on a music type line before doing the following.
 		if (!tune.lines[tune.lineNum]) return
-		var staff = tune.lines[tune.lineNum].staff
+		const staff = tune.lines[tune.lineNum].staff
 		if (!staff) return
 
 		// If tune is the first item in tune staff, then we might have to initialize the staff, first.
@@ -272,8 +279,8 @@ var TuneBuilder = function (tune) {
 		}
 
 		// These elements should not be added twice, so if the element exists on tune line without a note or bar before it, just replace the staff version.
-		var voice = staff[tune.staffNum].voices[tune.voiceNum];
-		for (var i = 0; i < voice.length; i++) {
+		const voice = staff[tune.staffNum].voices[tune.voiceNum];
+		for (let i = 0; i < voice.length; i++) {
 			if (voice[i].el_type === 'note' || voice[i].el_type === 'bar') {
 				hashParams.el_type = type;
 				hashParams.startChar = startChar;
@@ -295,84 +302,92 @@ var TuneBuilder = function (tune) {
 		}
 		// We didn't see either that type or a note, so replace the element to the staff.
 		staff[tune.staffNum][type] = hashParams2;
-	};
+	}
 
-	this.addSubtitle = function (str, info) {
+	addSubtitle(str, info) {
+		const tune = this.tune;
 		pushLine(tune, { subtitle: { text: str, startChar: info.startChar, endChar: info.endChar } });
-	};
+	}
 
-	this.addSpacing = function (num) {
+	addSpacing(num) {
+		const tune = this.tune;
 		tune.vskipPending = num;
-	};
+	}
 
-	this.addNewPage = function (num) {
+	addNewPage(num) {
+		const tune = this.tune;
 		pushLine(tune, { newpage: num });
-	};
+	}
 
-	this.addSeparator = function (spaceAbove, spaceBelow, lineLength, info) {
+	addSeparator(spaceAbove, spaceBelow, lineLength, info) {
+		const tune = this.tune;
 		pushLine(tune, { separator: { spaceAbove: Math.round(spaceAbove), spaceBelow: Math.round(spaceBelow), lineLength: Math.round(lineLength), startChar: info.startChar, endChar: info.endChar } });
-	};
+	}
 
-	this.addText = function (str, info) {
+	addText(str, info) {
+		const tune = this.tune;
 		pushLine(tune, { text: { text: str, startChar: info.startChar, endChar: info.endChar } });
-	};
+	}
 
-	this.addCentered = function (str) {
+	addCentered(str) {
+		const tune = this.tune;
 		pushLine(tune, { text: [{ text: str, center: true }] });
-	};
+	}
 
 	//	anyVoiceContainsNotes: function(line) {
-	//		for (var i = 0; i < line.staff.voices.length; i++) {
+	//		for (let i = 0; i < line.staff.voices.length; i++) {
 	//			if (containsNotes(line.staff.voices[i]))
 	//				return true;
 	//		}
 	//		return false;
 	//	},
-	this.changeVoiceScale = function (scale) {
-		self.appendElement('scale', null, null, { size: scale });
-	};
-	this.changeVoiceColor = function (color) {
-		self.appendElement('color', null, null, { color: color });
-	};
+	changeVoiceScale(scale) {
+		this.appendElement('scale', null, null, { size: scale });
+	}
+	changeVoiceColor(color) {
+		this.appendElement('color', null, null, { color: color });
+	}
 
-	this.startNewLine = function (params) {
-		//console.log("startNewLine", tune.lineNum, params, voiceDefs)
+	startNewLine(params) {
+		const tune = this.tune;
+		//console.log("startNewLine", tune.lineNum, params, this.voiceDefs)
 		// If the pointed to line doesn't exist, just create that. If the line does exist, but doesn't have any music on it, just use it.
 		// If it does exist and has music, then increment the line number. If the new element doesn't exist, create it.
 		closeLine(tune);	// Close the previous line.
 		if (params.currentVoiceName) {
-			currentVoiceName = params.currentVoiceName
-			voiceDefs[params.currentVoiceName] = params
+			this.currentVoiceName = params.currentVoiceName
+			this.voiceDefs[params.currentVoiceName] = params
 		}
 
-		if (tune.lines[tune.lineNum] === undefined) createLine(self, tune, params);
+		if (tune.lines[tune.lineNum] === undefined) createLine(this, tune, params);
 		else if (tune.lines[tune.lineNum].staff === undefined) {
 			tune.lineNum++;
 			this.startNewLine(params);
-		} else if (tune.lines[tune.lineNum].staff[tune.staffNum] === undefined) createStaff(self, tune, params);
-		else if (tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum] === undefined) createVoice(self, tune, params);
+		} else if (tune.lines[tune.lineNum].staff[tune.staffNum] === undefined) createStaff(this, tune, params);
+		else if (tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum] === undefined) createVoice(this, tune, params);
 		else if (!containsNotes(tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum])) {
 			// We don't need a new line but we might need to update parts of it.
 			if (params.part)
-				self.appendElement('part', params.part.startChar, params.part.endChar, { title: params.part.title });
+				this.appendElement('part', params.part.startChar, params.part.endChar, { title: params.part.title });
 		} else {
 			tune.lineNum++;
 			this.startNewLine(params);
 		}
-	};
+	}
 
-	this.setRunningFont = function (type, font) {
+	setRunningFont(type, font) {
+		const tune = this.tune;
 		// This is called at tune start to set the current default fonts so we know whether to record a change.
 		tune.runningFonts[type] = font;
-	};
+	}
 
-	this.setBarNumberImmediate = function (barNumber) {
+	setBarNumberImmediate(barNumber) {
 		// If tune is called right at the beginning of a line, then correct the measure number that is already written.
 		// If tune is called at the beginning of a measure, then correct the measure number that was just created.
 		// If tune is called in the middle of a measure, then subtract one from it, because it will be incremented before applied.
-		var currentVoice = this.getCurrentVoice();
+		const currentVoice = this.getCurrentVoice();
 		if (currentVoice && currentVoice.length > 0) {
-			var lastElement = currentVoice[currentVoice.length - 1];
+			const lastElement = currentVoice[currentVoice.length - 1];
 			if (lastElement.el_type === 'bar') {
 				if (lastElement.barNumber !== undefined) // the measure number might not be written for tune bar, don't override that.
 					lastElement.barNumber = barNumber;
@@ -380,36 +395,40 @@ var TuneBuilder = function (tune) {
 				return barNumber - 1;
 		}
 		return barNumber;
-	};
+	}
 
-	this.hasBeginMusic = function () {
+	hasBeginMusic() {
+		const tune = this.tune;
 		// return true if there exists at least one line that contains "staff"
-		for (var i = 0; i < tune.lines.length; i++) {
+		for (let i = 0; i < tune.lines.length; i++) {
 			if (tune.lines[i].staff)
 				return true;
 		}
 		return false;
-	};
+	}
 
-	this.getCurrentVoice = function () {
+	getCurrentVoice() {
+		const tune = this.tune;
 		//console.log("getCurrentVoice", tune.lineNum)
-		var currLine = getPrevMusicLine(tune.lines, tune.lineNum)
+		const currLine = getPrevMusicLine(tune.lines, tune.lineNum)
 		if (!currLine)
 			return null;
-		var currStaff = currLine.staff[tune.staffNum];
+		const currStaff = currLine.staff[tune.staffNum];
 		if (!currStaff)
 			return null;
 		if (currStaff.voices[tune.voiceNum] !== undefined)
 			return currStaff.voices[tune.voiceNum];
 		else return null;
-	};
+	}
 
-	this.setCurrentVoice = function (staffNum, voiceNum, name) {
-		//console.log("setCurrentVoice", tune.lineNum, staffNum, voiceNum, name, voiceDefs)
+	setCurrentVoice(staffNum, voiceNum, name) {
+		const tune = this.tune;
+		//console.log("setCurrentVoice", tune.lineNum, staffNum, voiceNum, name, this.voiceDefs)
 		tune.staffNum = staffNum;
 		tune.voiceNum = voiceNum;
-		currentVoiceName = name
-		for (var i = 0; i < tune.lines.length; i++) {
+		this.currentVoiceName = name
+		let i;
+		for (i = 0; i < tune.lines.length; i++) {
 			if (tune.lines[i].staff) {
 				if (tune.lines[i].staff[staffNum] === undefined || tune.lines[i].staff[staffNum].voices[voiceNum] === undefined ||
 					!containsNotes(tune.lines[i].staff[staffNum].voices[voiceNum])) {
@@ -423,9 +442,10 @@ var TuneBuilder = function (tune) {
 		//console.log("cv3", i, tune.lineNum, tune.lines[tune.lineNum])
 		tune.lineNum = i;
 		return false
-	};
+	}
 
-	this.addMetaText = function (key, value, info) {
+	addMetaText(key, value, info) {
+		const tune = this.tune;
 		if (tune.metaText[key] === undefined) {
 			tune.metaText[key] = value;
 			tune.metaTextInfo[key] = info;
@@ -441,9 +461,10 @@ var TuneBuilder = function (tune) {
 			}
 			tune.metaTextInfo[key].endChar = info.endChar;
 		}
-	};
+	}
 
-	this.addMetaTextArray = function (key, value, info) {
+	addMetaTextArray(key, value, info) {
+		const tune = this.tune;
 		if (tune.metaText[key] === undefined) {
 			tune.metaText[key] = [value];
 			tune.metaTextInfo[key] = info;
@@ -451,18 +472,19 @@ var TuneBuilder = function (tune) {
 			tune.metaText[key].push(value);
 			tune.metaTextInfo[key].endChar = info.endChar;
 		}
-	};
-	this.addMetaTextObj = function (key, value, info) {
+	}
+	addMetaTextObj(key, value, info) {
+		const tune = this.tune;
 		tune.metaText[key] = value;
 		tune.metaTextInfo[key] = info;
-	};
-};
+	}
+}
 
 function isArrayOfStrings(arr) {
 	if (!arr) return false
 	if (typeof arr === "string") return false
-	//var str = ''
-	for (var i = 0; i < arr.length; i++) {
+	//let str = ''
+	for (let i = 0; i < arr.length; i++) {
 		if (typeof arr[i] !== 'string')
 			return false
 	}
@@ -477,22 +499,22 @@ function simplifyMetaText(tune) {
 }
 
 // function addRichTextToAnnotationsAndLyrics(tune) {
-// 	var lines = tune.lines
-// 	for (var i = 0; i < lines.length; i++) {
+// 	let lines = tune.lines
+// 	for (let i = 0; i < lines.length; i++) {
 // 		if (lines[i].staff !== undefined) {
-// 			for (var s = 0; s < lines[i].staff.length; s++) {
-// 				for (var v = 0; v < lines[i].staff[s].voices.length; v++) {
-// 					var voice = lines[i].staff[s].voices[v];
-// 					for (var n = 0; n < voice.length; n++) {
-// 						var element = voice[n]
+// 			for (let s = 0; s < lines[i].staff.length; s++) {
+// 				for (let v = 0; v < lines[i].staff[s].voices.length; v++) {
+// 					let voice = lines[i].staff[s].voices[v];
+// 					for (let n = 0; n < voice.length; n++) {
+// 						let element = voice[n]
 // 						if (element.chord) {
-// 							for (var c = 0; c < element.chord.length; c++) {
+// 							for (let c = 0; c < element.chord.length; c++) {
 // 								element.chord[c].name = parseDirective.parseFontChangeLine(element.chord[c].name)
 // 								console.log(element.chord[c].name)
 // 							}
 // 						}
 // 						if (element.lyric) {
-// 							for (var l = 0; l < element.lyric.length; l++) {
+// 							for (let l = 0; l < element.lyric.length; l++) {
 // 								element.lyric[l].syllable = parseDirective.parseFontChangeLine(element.lyric[l].syllable)
 // 								console.log(element.lyric[l].syllable)
 // 							}
@@ -512,21 +534,21 @@ function resolveOverlays(tune) {
 	// do a pass of creating voices with all the measures with invisible rests for all lines
 	// do a pass of inserting the overlays
 
-	var madeChanges = false;
-	for (var i = 0; i < tune.lines.length; i++) {
-		var line = tune.lines[i];
+	let madeChanges = false;
+	for (let i = 0; i < tune.lines.length; i++) {
+		const line = tune.lines[i];
 		if (line.staff) {
-			for (var j = 0; j < line.staff.length; j++) {
-				var staff = line.staff[j];
-				var overlayVoice = [];
-				for (var k = 0; k < staff.voices.length; k++) {
-					var voice = staff.voices[k];
+			for (let j = 0; j < line.staff.length; j++) {
+				const staff = line.staff[j];
+				const overlayVoice = [];
+				for (let k = 0; k < staff.voices.length; k++) {
+					const voice = staff.voices[k];
 					overlayVoice.push({ hasOverlay: false, voice: [], snip: [] });
-					var durationThisBar = 0;
-					var inOverlay = false;
-					var snipStart = -1;
-					for (var kk = 0; kk < voice.length; kk++) {
-						var event = voice[kk];
+					let durationThisBar = 0;
+					let inOverlay = false;
+					let snipStart = -1;
+					for (let kk = 0; kk < voice.length; kk++) {
+						const event = voice[kk];
 						if (event.el_type === "overlay" && !inOverlay) {
 							madeChanges = true;
 							inOverlay = true;
@@ -534,12 +556,12 @@ function resolveOverlays(tune) {
 							overlayVoice[k].hasOverlay = true;
 
 							// TODO-PER: This looks like it can create a completely blank voice but I'm not sure how. That doesn't seem to hurt anything, though, because I filter that out immediately afterward.
-							for (var ii = 0; ii < i; ii++) {
+							for (let ii = 0; ii < i; ii++) {
 								if (tune.lines[ii].staff) {
 									tune.lines[ii].staff.forEach(s => {
 										if (staff.voices.length >= s.voices.length) {
 											s.voices.forEach(v => {
-												let nv = [];
+												const nv = [];
 												v.forEach(ev => {
 													if (ev.el_type === "bar") {
 														nv.push(ev);
@@ -588,22 +610,22 @@ function resolveOverlays(tune) {
 						overlayVoice[k].snip.push({ start: snipStart, len: voice.length - snipStart });
 					}
 				}
-				for (k = 0; k < overlayVoice.length; k++) {
-					var ov = overlayVoice[k];
+				for (let k = 0; k < overlayVoice.length; k++) {
+					const ov = overlayVoice[k];
 					if (ov.hasOverlay) {
 						ov.voice.splice(0, 0, { el_type: "stem", direction: "down" })
 						staff.voices.push(ov.voice);
-						for (var kkk = ov.snip.length - 1; kkk >= 0; kkk--) {
-							var snip = ov.snip[kkk];
+						for (let kkk = ov.snip.length - 1; kkk >= 0; kkk--) {
+							const snip = ov.snip[kkk];
 							staff.voices[k].splice(snip.start, snip.len);
 							staff.voices[k].splice(snip.start + 1, 0, { el_type: "stem", direction: "auto" });
-							var indexOfLastBar = findLastBar(staff.voices[k], snip.start);
+							const indexOfLastBar = findLastBar(staff.voices[k], snip.start);
 							staff.voices[k].splice(indexOfLastBar, 0, { el_type: "stem", direction: "up" });
 						}
 						// remove ending marks from the overlay voice so they are not repeated
-						for (kkk = 0; kkk < staff.voices[staff.voices.length - 1].length; kkk++) {
+						for (let kkk = 0; kkk < staff.voices[staff.voices.length - 1].length; kkk++) {
 							staff.voices[staff.voices.length - 1][kkk] = Object.assign({}, staff.voices[staff.voices.length - 1][kkk]);
-							var el = staff.voices[staff.voices.length - 1][kkk];
+							const el = staff.voices[staff.voices.length - 1][kkk];
 							if (el.el_type === 'bar' && el.startEnding) {
 								delete el.startEnding;
 							}
@@ -620,7 +642,7 @@ function resolveOverlays(tune) {
 
 
 function findLastBar(voice, start) {
-	var i = start - 1;
+	let i = start - 1;
 	while (i > 0 && voice[i].el_type !== "bar")
 		i--;
 	return i;
@@ -628,15 +650,15 @@ function findLastBar(voice, start) {
 
 function fixTitles(lines) {
 	// We might have name and subname defined. We now know what line everything is on, so we can determine which to use.
-	var firstMusicLine = true;
-	for (var i = 0; i < lines.length; i++) {
-		var line = lines[i];
+	let firstMusicLine = true;
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
 		if (line.staff) {
-			for (var j = 0; j < line.staff.length; j++) {
-				var staff = line.staff[j];
+			for (let j = 0; j < line.staff.length; j++) {
+				const staff = line.staff[j];
 				if (staff.title) {
-					var hasATitle = false;
-					for (var k = 0; k < staff.title.length; k++) {
+					let hasATitle = false;
+					for (let k = 0; k < staff.title.length; k++) {
 						if (staff.title[k]) {
 							staff.title[k] = (firstMusicLine) ? staff.title[k].name : staff.title[k].subname;
 							if (staff.title[k])
@@ -660,10 +682,10 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 		currSlur[staffNum] = [];
 	if (!currSlur[staffNum][voiceNum])
 		currSlur[staffNum][voiceNum] = [];
-	var x;
-	//			var lyr = null;	// TODO-PER: debugging.
+	let x;
+	//			let lyr = null;	// TODO-PER: debugging.
 
-	var addEndSlur = function (obj, num, chordPos) {
+	const addEndSlur = function (obj, num, chordPos) {
 		if (currSlur[staffNum][voiceNum][chordPos] === undefined) {
 			// There isn't an exact match for note position, but we'll take any other open slur.
 			for (x = 0; x < currSlur[staffNum][voiceNum].length; x++) {
@@ -673,13 +695,13 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 				}
 			}
 			if (currSlur[staffNum][voiceNum][chordPos] === undefined) {
-				var offNum = chordPos * 100 + 1;
+				let offNum = chordPos * 100 + 1;
 				obj.endSlur.forEach(function (x) { if (offNum === x) --offNum; });
 				currSlur[staffNum][voiceNum][chordPos] = [offNum];
 			}
 		}
-		var slurNum;
-		for (var i = 0; i < num; i++) {
+		let slurNum;
+		for (let i = 0; i < num; i++) {
 			slurNum = currSlur[staffNum][voiceNum][chordPos].pop();
 			obj.endSlur.push(slurNum);
 			//					lyr.syllable += '<' + slurNum;	// TODO-PER: debugging
@@ -689,13 +711,13 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 		return slurNum;
 	};
 
-	var addStartSlur = function (obj, num, chordPos, usedNums) {
+	const addStartSlur = function (obj, num, chordPos, usedNums) {
 		obj.startSlur = [];
 		if (currSlur[staffNum][voiceNum][chordPos] === undefined) {
 			currSlur[staffNum][voiceNum][chordPos] = [];
 		}
-		var nextNum = chordPos * 100 + 1;
-		for (var i = 0; i < num; i++) {
+		let nextNum = chordPos * 100 + 1;
+		for (let i = 0; i < num; i++) {
 			if (usedNums) {
 				usedNums.forEach(function (x) { if (nextNum === x) ++nextNum; });
 				usedNums.forEach(function (x) { if (nextNum === x) ++nextNum; });
@@ -715,19 +737,19 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 		}
 	};
 
-	for (var i = 0; i < line.length; i++) {
-		var el = line[i];
+	for (let i = 0; i < line.length; i++) {
+		const el = line[i];
 		//				if (el.lyric === undefined)	// TODO-PER: debugging
 		//					el.lyric = [{ divider: '-' }];	// TODO-PER: debugging
 		//				lyr = el.lyric[0];	// TODO-PER: debugging
 		//				lyr.syllable = '';	// TODO-PER: debugging
 		if (el.el_type === 'note') {
 			if (el.gracenotes) {
-				for (var g = 0; g < el.gracenotes.length; g++) {
+				for (let g = 0; g < el.gracenotes.length; g++) {
 					if (el.gracenotes[g].endSlur) {
-						var gg = el.gracenotes[g].endSlur;
+						const gg = el.gracenotes[g].endSlur;
 						el.gracenotes[g].endSlur = [];
-						for (var ggg = 0; ggg < gg; ggg++)
+						for (let ggg = 0; ggg < gg; ggg++)
 							addEndSlur(el.gracenotes[g], 1, 20);
 					}
 					if (el.gracenotes[g].startSlur) {
@@ -746,18 +768,18 @@ function cleanUpSlursInLine(line, staffNum, voiceNum, currSlur) {
 				addStartSlur(el, x, 0);
 			}
 			if (el.pitches) {
-				var usedNums = [];
-				for (var p = 0; p < el.pitches.length; p++) {
+				const usedNums = [];
+				for (let p = 0; p < el.pitches.length; p++) {
 					if (el.pitches[p].endSlur) {
-						var k = el.pitches[p].endSlur;
+						const k = el.pitches[p].endSlur;
 						el.pitches[p].endSlur = [];
-						for (var j = 0; j < k; j++) {
-							var slurNum = addEndSlur(el.pitches[p], 1, p + 1);
+						for (let j = 0; j < k; j++) {
+							const slurNum = addEndSlur(el.pitches[p], 1, p + 1);
 							usedNums.push(slurNum);
 						}
 					}
 				}
-				for (p = 0; p < el.pitches.length; p++) {
+				for (let p = 0; p < el.pitches.length; p++) {
 					if (el.pitches[p].startSlur) {
 						x = el.pitches[p].startSlur;
 						addStartSlur(el.pitches[p], x, p + 1, usedNums);
@@ -840,32 +862,32 @@ function splitMultiMeasureRests(staves) {
 }
 
 function wrapMusicLines(lines, barsperstaff) {
-	for (var i = 0; i < lines.length; i++) {
+	for (let i = 0; i < lines.length; i++) {
 		if (lines[i].staff !== undefined) {
-			for (var s = 0; s < lines[i].staff.length; s++) {
-				var permanentItems = [];
-				for (var v = 0; v < lines[i].staff[s].voices.length; v++) {
-					var voice = lines[i].staff[s].voices[v];
-					var barNumThisLine = 0;
-					for (var n = 0; n < voice.length; n++) {
+			for (let s = 0; s < lines[i].staff.length; s++) {
+				const permanentItems = [];
+				for (let v = 0; v < lines[i].staff[s].voices.length; v++) {
+					const voice = lines[i].staff[s].voices[v];
+					let barNumThisLine = 0;
+					for (let n = 0; n < voice.length; n++) {
 						if (voice[n].el_type === 'bar') {
 							barNumThisLine++;
 							if (barNumThisLine >= barsperstaff) {
 								// push everything else to the next line, if there is anything else,
 								// and there is a next line. If there isn't a next line, create one.
 								if (n < voice.length - 1) {
-									var nextLine = getNextMusicLine(lines, i);
+									let nextLine = getNextMusicLine(lines, i);
 									if (!nextLine) {
-										var cp = JSON.parse(JSON.stringify(lines[i]));
+										const cp = JSON.parse(JSON.stringify(lines[i]));
 										lines.push(Object.assign({}, cp));
 										nextLine = lines[lines.length - 1];
-										for (var ss = 0; ss < nextLine.staff.length; ss++) {
-											for (var vv = 0; vv < nextLine.staff[ss].voices.length; vv++)
+										for (let ss = 0; ss < nextLine.staff.length; ss++) {
+											for (let vv = 0; vv < nextLine.staff[ss].voices.length; vv++)
 												nextLine.staff[ss].voices[vv] = [];
 										}
 									}
-									var startElement = n + 1;
-									var section = lines[i].staff[s].voices[v].slice(startElement);
+									const startElement = n + 1;
+									const section = lines[i].staff[s].voices[v].slice(startElement);
 									lines[i].staff[s].voices[v] = lines[i].staff[s].voices[v].slice(0, startElement);
 									nextLine.staff[s].voices[v] = permanentItems.concat(section.concat(nextLine.staff[s].voices[v]));
 									return true;
@@ -908,10 +930,10 @@ function getLastNote(tune) {
 	if (!tune.lines[tune.lineNum]) return null
 	if (!tune.lines[tune.lineNum].staff) return null
 	if (!tune.lines[tune.lineNum].staff[tune.staffNum]) return null
-	var voice = tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum]
+	const voice = tune.lines[tune.lineNum].staff[tune.staffNum].voices[tune.voiceNum]
 	if (!voice) return null
-	for (var i = voice.length - 1; i >= 0; i--) {
-		var el = voice[i];
+	for (let i = voice.length - 1; i >= 0; i--) {
+		const el = voice[i];
 		if (el.el_type === 'note') {
 			return el;
 		}
@@ -934,7 +956,7 @@ function closeLine(tune) {
 };
 
 function containsNotes(voice) {
-	for (var i = 0; i < voice.length; i++) {
+	for (let i = 0; i < voice.length; i++) {
 		if (voice[i].el_type === 'note' || voice[i].el_type === 'bar')
 			return true;
 	}
@@ -942,7 +964,7 @@ function containsNotes(voice) {
 };
 
 function containsNotesStrict(voice) {
-	for (var i = 0; i < voice.length; i++) {
+	for (let i = 0; i < voice.length; i++) {
 		if (voice[i].el_type === 'note' && (voice[i].rest === undefined || voice[i].chord !== undefined))
 			return true;
 	}
@@ -959,14 +981,14 @@ function pushLine(tune, hash) {
 
 function pushNote(self, tune, hp, voiceDefs, currentVoiceName) {
 	//console.log("pushNote", tune.lineNum, tune.staffNum, hp.pitches ? JSON.stringify(hp.pitches) : hp.pitches)
-	var currStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
+	const currStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
 
 	if (hp.pitches !== undefined) {
-		var mid = currStaff.workingClef.verticalPos;
+		const mid = currStaff.workingClef.verticalPos;
 		hp.pitches.forEach(function (p) { p.verticalPos = p.pitch - mid; });
 	}
 	if (hp.gracenotes !== undefined) {
-		var mid2 = currStaff.workingClef.verticalPos;
+		const mid2 = currStaff.workingClef.verticalPos;
 		hp.gracenotes.forEach(function (p) { p.verticalPos = p.pitch - mid2; });
 	}
 	if (currStaff.voices.length <= tune.voiceNum) {
@@ -997,9 +1019,9 @@ function setLineFont(tune, type, font) {
 	// If we haven't encountered the font type yet then we are using the default font so it doesn't
 	// need to be noted. If we have encountered it, then only record it if it is different from the last time.
 	if (tune.runningFonts[type]) {
-		var isDifferent = false;
-		var keys = Object.keys(font);
-		for (var i = 0; i < keys.length; i++) {
+		let isDifferent = false;
+		const keys = Object.keys(font);
+		for (let i = 0; i < keys.length; i++) {
 			if (tune.runningFonts[type][keys[i]] !== font[keys[i]])
 				isDifferent = true;
 		}
@@ -1012,7 +1034,7 @@ function setLineFont(tune, type, font) {
 
 function createVoice(self, tune, params) {
 	//console.log("createVoice", params)
-	var thisStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
+	const thisStaff = tune.lines[tune.lineNum].staff[tune.staffNum];
 	thisStaff.voices[tune.voiceNum] = [];
 	if (!thisStaff.title)
 		thisStaff.title = [];
@@ -1023,13 +1045,13 @@ function createVoice(self, tune, params) {
 		self.appendElement('stem', null, null, { direction: params.stem });
 	else if (tune.voiceNum > 0) {
 		if (thisStaff.voices[0] !== undefined) {
-			var found = false;
-			for (var i = 0; i < thisStaff.voices[0].length; i++) {
+			let found = false;
+			for (let i = 0; i < thisStaff.voices[0].length; i++) {
 				if (thisStaff.voices[0].el_type === 'stem')
 					found = true;
 			}
 			if (!found) {
-				var stem = { el_type: 'stem', direction: 'up' };
+				const stem = { el_type: 'stem', direction: 'up' };
 				thisStaff.voices[0].splice(0, 0, stem);
 			}
 		}
@@ -1048,7 +1070,7 @@ function createStaff(self, tune, params) {
 	}
 
 	tune.lines[tune.lineNum].staff[tune.staffNum] = { voices: [], clef: params.clef, key: params.key, workingClef: params.clef };
-	var staff = tune.lines[tune.lineNum].staff[tune.staffNum]
+	const staff = tune.lines[tune.lineNum].staff[tune.staffNum]
 	if (params.stafflines !== undefined) {
 		staff.clef.stafflines = params.stafflines;
 		staff.workingClef.stafflines = params.stafflines;
@@ -1081,18 +1103,18 @@ function createLine(self, tune, params) {
 }
 
 function voiceUseful(lines, voiceNum) {
-	var isUseful = false
-	var voiceExists = false
-	for (var line = 0; line < lines.length; line++) {
-		var staves = lines[line].staff;
+	let isUseful = false
+	let voiceExists = false
+	for (let line = 0; line < lines.length; line++) {
+		const staves = lines[line].staff;
 		if (staves) {
-			for (var s = 0; s < staves.length; s++) {
-				var staff = staves[s]
+			for (let s = 0; s < staves.length; s++) {
+				const staff = staves[s]
 				if (voiceNum < staff.voices.length) {
 					voiceExists = true
-					var voice = staff.voices[voiceNum];
-					for (var e = 0; e < voice.length; e++) {
-						var el = voice[e]
+					const voice = staff.voices[voiceNum];
+					for (let e = 0; e < voice.length; e++) {
+						const el = voice[e]
 						if (el.el_type === 'note' && (!el.rest || el.chord))
 							isUseful = true
 					}
@@ -1106,11 +1128,11 @@ function voiceUseful(lines, voiceNum) {
 }
 
 function deleteVoice(lines, voiceNum) {
-	for (var line = 0; line < lines.length; line++) {
-		var staves = lines[line].staff;
+	for (let line = 0; line < lines.length; line++) {
+		const staves = lines[line].staff;
 		if (staves) {
-			for (var s = 0; s < staves.length; s++) {
-				var staff = staves[s]
+			for (let s = 0; s < staves.length; s++) {
+				const staff = staves[s]
 				if (voiceNum < staff.voices.length) {
 					staff.voices.splice(voiceNum, 1)
 				}
@@ -1120,29 +1142,29 @@ function deleteVoice(lines, voiceNum) {
 }
 
 function noWarnBeforeTitle(tune) {
-	for (var i = 1; i < tune.lines.length; i++) {
-		var line = tune.lines[i]
+	for (let i = 1; i < tune.lines.length; i++) {
+		const line = tune.lines[i]
 		if (line.subtitle) {
-			var previousLine = tune.lines[i-1]
+			const previousLine = tune.lines[i-1]
 			if (previousLine.staff) {
-				for (var j = 0; j < previousLine.staff.length; j++) {
-					for (var v = 0; v < previousLine.staff[j].voices.length; v++) {
-						var voice = previousLine.staff[j].voices[v]
+				for (let j = 0; j < previousLine.staff.length; j++) {
+					for (let v = 0; v < previousLine.staff[j].voices.length; v++) {
+						const voice = previousLine.staff[j].voices[v]
 						if (voice[voice.length-1].el_type === "key") {
 							// There was a key change after a subtitle.
 							// Remove the courtesy key change.
 							voice.pop()
 							// Also, the new key signature might have some naturals, remove that.
-							var nextLine = tune.lines[i]
+							let nextLine = tune.lines[i]
 							while (i < tune.lines.length && !nextLine.staff) {
 								i++
 								nextLine = tune.lines[i]
 							}
 							if (nextLine) {
-								for (var jj = 0; jj < nextLine.staff.length; jj++) {
-									var accidentals = nextLine.staff[jj].key.accidentals
-									var newAccidentals = []
-									for (var a= 0; a < accidentals.length; a++) {
+								for (let jj = 0; jj < nextLine.staff.length; jj++) {
+									const accidentals = nextLine.staff[jj].key.accidentals
+									const newAccidentals = []
+									for (let a= 0; a < accidentals.length; a++) {
 										if (accidentals[a].acc !== 'natural')
 											newAccidentals.push(accidentals[a])
 									}
