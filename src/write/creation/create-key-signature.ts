@@ -1,6 +1,8 @@
 //    abc_create_key_signature.js
 
+import type { KeySignature } from '../../data/model.ts';
 import AbsoluteElement from './elements/absolute-element.ts';
+import type { EngravedItem } from './elements/absolute-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 
@@ -8,15 +10,19 @@ import RelativeElement from './elements/relative-element.ts';
  * Creates the key signature at the start of a staff: one accidental glyph
  * per accidental of the key. Returns null for a key without accidentals.
  */
-function createKeySignature(elem, tuneNumber) {
+/** A staff's key or a key change; drawing sets its `el_type`. */
+export type KeyItem = KeySignature & EngravedItem;
+
+function createKeySignature(elem: KeyItem, tuneNumber: number): AbsoluteElement | null {
 	elem.el_type = "keySignature";
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the parser always sets it, but a tune object built by hand may omit it
 	if (!elem.accidentals || elem.accidentals.length === 0)
 		return null;
 	const abselem = new AbsoluteElement(elem, 0, 10, 'staff-extra key-signature', tuneNumber);
 	abselem.isKeySig = true;
 	let dx = 0;
 	elem.accidentals.forEach(function (acc) {
-		let symbol;
+		let symbol: string;
 		let fudge = 0;
 		switch (acc.acc) {
 			case "sharp": symbol = "accidentals.sharp"; fudge = -3; break;

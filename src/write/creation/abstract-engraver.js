@@ -4,7 +4,7 @@ import AbsoluteElement from './elements/absolute-element.ts';
 import BeamElem from './elements/beam-element.ts';
 import BraceElem from './elements/brace-element.ts';
 import createClef from './create-clef.ts';
-import createKeySignature from './create-key-signature.js';
+import createKeySignature from './create-key-signature.ts';
 import createNoteHead from './create-note-head.js';
 import createTimeSignature from './create-time-signature.js';
 import Decoration from './decoration.js';
