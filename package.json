@@ -8,7 +8,8 @@
     "webpack": "webpack",
     "build": "npm run build:basic && npm run webpack",
     "build:basic": "npm run webpack -- --mode development --config-name basic",
-    "build:basic-min": "npm run webpack -- --mode production --config-name basic"
+    "build:basic-min": "npm run webpack -- --mode production --config-name basic",
+    "test": "node tools/run-tests.mjs"
   },
   "repository": {
     "type": "git",
@@ -42,6 +43,8 @@
     "babel-loader": "9.1.2",
     "chai": "4.3.7",
     "mocha": "10.2.0",
+    "playwright": "1.66.0",
+    "webpack": "5.76.2",
     "webpack-cli": "4.10.0"
   }
 }

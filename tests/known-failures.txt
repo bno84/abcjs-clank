@@ -1,0 +1,38 @@
+# Known test failures: pre-existing upstream abcjs failures at the fork point
+# (tag clank-fork-point, abcjs 6.7.3). One full test title (suite path + test) per line, sorted.
+# The runner only fails on failures that are not listed here. When a listed test
+# passes, the runner reports it so it can be removed. Regenerate with:
+#   just test --update-baseline
+Automatic line wrapping measure-numbers
+Automatic line wrapping quartet-wrap
+Layout chord-layout
+Miscellaneous beam-br
+Miscellaneous chord-class
+Miscellaneous free-text-blank
+Miscellaneous free-text-normal
+Miscellaneous free-text-space
+Miscellaneous set-font
+Multi-voice chords-second-voice
+Multi-voice lyrics-only-voice-two
+Multi-voice lyrics-two-staves
+Multi-voice lyrics-two-voices
+Multi-voice overlay-rest-placement
+Multi-voice triplet-bracket-second-line
+Multi-voice triplet-brackets
+Multi-voice two-voice-rests-triplets-words
+Parsing glissando-two-line
+Selection selection-clefs
+Selection selection-multiple
+Selection selection-none
+Selection selection-tempo
+Tablature bracket-height
+Tablature firstStaffOnly
+Tablature font-size
+Tablature kitchen sink
+Tablature staff-placement
+Transpose Output output-miss-accidental
+Transpose transpose-annotations
+Transpose transpose-inline
+Transpose transpose-none
+Visual Options font-box
+Voices Array voices array
