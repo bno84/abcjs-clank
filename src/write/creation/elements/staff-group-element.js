@@ -28,78 +28,80 @@
 // TODO-PER: This should actually be set in the layout method and passed back as a return value.
 import calcHeight from '../calc-height.ts';
 
-var StaffGroupElement = function (getTextSize) {
-	this.getTextSize = getTextSize;
-	this.voices = [];
-	this.staffs = [];
-	this.brace = undefined; //tony
-	this.bracket = undefined;
-};
-
-StaffGroupElement.prototype.setLimit = function (member, voice) {
-	if (!voice.specialY[member]) return;
-	if (!voice.staff.specialY[member])
-		voice.staff.specialY[member] = voice.specialY[member];
-	else
-		voice.staff.specialY[member] = Math.max(voice.staff.specialY[member], voice.specialY[member]);
-};
-
-StaffGroupElement.prototype.addVoice = function (voice, staffnumber, stafflines) {
-	var voiceNum = this.voices.length;
-	this.voices[voiceNum] = voice;
-	if (this.staffs[staffnumber])
-		this.staffs[staffnumber].voices.push(voiceNum);
-	else {
-		// TODO-PER: how does the min/max change when stafflines is not 5?
-		this.staffs[this.staffs.length] = {
-			top: 10,
-			bottom: 2,
-			lines: stafflines,
-			voices: [voiceNum],
-			specialY: {
-				tempoHeightAbove: 0,
-				partHeightAbove: 0,
-				volumeHeightAbove: 0,
-				dynamicHeightAbove: 0,
-				endingHeightAbove: 0,
-				chordHeightAbove: 0,
-				lyricHeightAbove: 0,
-
-				lyricHeightBelow: 0,
-				chordHeightBelow: 0,
-				volumeHeightBelow: 0,
-				dynamicHeightBelow: 0
-			}
-		};
+class StaffGroupElement {
+	constructor(getTextSize) {
+		this.getTextSize = getTextSize;
+		this.voices = [];
+		this.staffs = [];
+		this.brace = undefined; //tony
+		this.bracket = undefined;
 	}
-	voice.staff = this.staffs[staffnumber];
-};
 
-StaffGroupElement.prototype.setHeight = function () {
-	this.height = calcHeight(this);
-};
-
-StaffGroupElement.prototype.setWidth = function (width) {
-	this.w = width;
-	for (var i = 0; i < this.voices.length; i++) {
-		this.voices[i].setWidth(width);
+	setLimit(member, voice) {
+		if (!voice.specialY[member]) return;
+		if (!voice.staff.specialY[member])
+			voice.staff.specialY[member] = voice.specialY[member];
+		else
+			voice.staff.specialY[member] = Math.max(voice.staff.specialY[member], voice.specialY[member]);
 	}
-};
 
-StaffGroupElement.prototype.setStaffLimits = function (voice) {
-	voice.staff.top = Math.max(voice.staff.top, voice.top);
-	voice.staff.bottom = Math.min(voice.staff.bottom, voice.bottom);
-	this.setLimit('tempoHeightAbove', voice);
-	this.setLimit('partHeightAbove', voice);
-	this.setLimit('volumeHeightAbove', voice);
-	this.setLimit('dynamicHeightAbove', voice);
-	this.setLimit('endingHeightAbove', voice);
-	this.setLimit('chordHeightAbove', voice);
-	this.setLimit('lyricHeightAbove', voice);
-	this.setLimit('lyricHeightBelow', voice);
-	this.setLimit('chordHeightBelow', voice);
-	this.setLimit('volumeHeightBelow', voice);
-	this.setLimit('dynamicHeightBelow', voice);
-};
+	addVoice(voice, staffnumber, stafflines) {
+		const voiceNum = this.voices.length;
+		this.voices[voiceNum] = voice;
+		if (this.staffs[staffnumber])
+			this.staffs[staffnumber].voices.push(voiceNum);
+		else {
+			// TODO-PER: how does the min/max change when stafflines is not 5?
+			this.staffs[this.staffs.length] = {
+				top: 10,
+				bottom: 2,
+				lines: stafflines,
+				voices: [voiceNum],
+				specialY: {
+					tempoHeightAbove: 0,
+					partHeightAbove: 0,
+					volumeHeightAbove: 0,
+					dynamicHeightAbove: 0,
+					endingHeightAbove: 0,
+					chordHeightAbove: 0,
+					lyricHeightAbove: 0,
+
+					lyricHeightBelow: 0,
+					chordHeightBelow: 0,
+					volumeHeightBelow: 0,
+					dynamicHeightBelow: 0
+				}
+			};
+		}
+		voice.staff = this.staffs[staffnumber];
+	}
+
+	setHeight() {
+		this.height = calcHeight(this);
+	}
+
+	setWidth(width) {
+		this.w = width;
+		for (let i = 0; i < this.voices.length; i++) {
+			this.voices[i].setWidth(width);
+		}
+	}
+
+	setStaffLimits(voice) {
+		voice.staff.top = Math.max(voice.staff.top, voice.top);
+		voice.staff.bottom = Math.min(voice.staff.bottom, voice.bottom);
+		this.setLimit('tempoHeightAbove', voice);
+		this.setLimit('partHeightAbove', voice);
+		this.setLimit('volumeHeightAbove', voice);
+		this.setLimit('dynamicHeightAbove', voice);
+		this.setLimit('endingHeightAbove', voice);
+		this.setLimit('chordHeightAbove', voice);
+		this.setLimit('lyricHeightAbove', voice);
+		this.setLimit('lyricHeightBelow', voice);
+		this.setLimit('chordHeightBelow', voice);
+		this.setLimit('volumeHeightBelow', voice);
+		this.setLimit('dynamicHeightBelow', voice);
+	}
+}
 
 export default StaffGroupElement;
