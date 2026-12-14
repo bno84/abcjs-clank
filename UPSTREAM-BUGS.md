@@ -14,10 +14,10 @@ Fixes in the fork are separate commits, so they can be ported.
 ## wrap crashes: `Cannot read properties of undefined (reading '0')`
 
 - Status: open
-- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `findLineBreaks` in `src/parse/wrap_lines.js:133`
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `findLineBreaks` in `src/parse/wrap_lines.ts:264`
 - Reproduce: `pnpm oracle tests/oracle-corpus/visual-layout--abcGrandStaffInlineMeter.abc --options '{"wrap":{"minSpacing":1.8,"maxSpacing":2.7,"preferredMeasuresPerLine":4},"staffwidth":500}'` reports the error on both sides, in every channel except parse and warnings.
 
-`renderAbc` throws a `TypeError` for a tune with a grand staff (`%%score {R|L}`) and inline meter changes (`[M:4/4]`) when `wrap` is set. The stack is `findLineBreaks` (`wrap_lines.js:133`), `wrapLines`, `Parse.parse`, `doLineWrapping` (`abc_tunebook_svg.js`). The failing expression is `lineBreaks[lbi]` in the loop over bars, where `lineBreaks` is undefined. The cause is not investigated.
+`renderAbc` throws a `TypeError` for a tune with a grand staff (`%%score {R|L}`) and inline meter changes (`[M:4/4]`) when `wrap` is set. The stack is `findLineBreaks` (`wrap_lines.js:133` upstream, `wrap_lines.ts:264` in the fork), `wrapLines`, `Parse.parse`, `doLineWrapping` (`abc_tunebook_svg.js`). The failing expression is `lineBreaks[lbi]` in the loop over bars, where `lineBreaks` is undefined. The cause is not investigated.
 
 ## Multi-measure rests put the staves out of sync
 
@@ -229,3 +229,67 @@ For a bar, the parser adds the placements (`%%ornament`, `%%dynamic`, `%%gchord`
 - Reproduce: `pnpm oracle --abc 'X:1\nL:1/8\nK:C\n(3x A B c|'` reports the error on both sides, in every channel except parse and warnings. With the rest in the middle (`(3A x B c|`), the error is "reading 'stemDir'".
 
 The parse output looks right; `renderAbc` throws. The cause is not investigated.
+
+## Chord grid of a tune book: a tune without a grid gets the previous tune's
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `Parse.parse` and `getTune` in `src/parse/abc_parse.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:4/4\nL:1/4\nK:C\n"C"C4|\n\nX:2\nM:3/4\nL:1/4\nK:C\n"G"G3|' --options '{"chordGrid":"withMusic"}' --dump DIR`. The second tune's `chordGrid` is the first tune's (`[ref $[0].chordGrid]`), next to the warning "Chord grid only works for 2/2 and 4/4 time."
+
+One parser parses every tune of a book, and `tune.chordGrid` is not cleared between tunes. When `chordGrid()` throws for a tune, the field keeps the previous tune's grid, and `getTune` copies it. `tune.lineBreaks` is not cleared either, but every tune sets it again.
+
+## Chord grid: a voice with more measures than the first throws
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `chordGrid` in `src/parse/chord-grid.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:4/4\nL:1/4\nK:C\nV:1\n"C"C4|\nV:2\n"G"G4|"D"D4|A4|' --options '{"chordGrid":"withMusic"}'`. The tune gets the warning "Cannot read properties of undefined (reading 'lines')" and no chord grid.
+
+The grid is built from the measures of every voice, but measures are looked up by the first voice's parts. A later voice with more measures reaches past them and throws; the parser reports the error message as a warning.
+
+## Chord grid: annotations are dropped after a "no chord" chord
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `chordGrid` in `src/parse/chord-grid.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nM:4/4\nL:1/4\nK:C\n"^N.C.""_intro"C4|"G"G4|' --options '{"chordGrid":"withMusic"}' --dump DIR`. The first measure has the chord "N.C." and no `annotations`; "intro" is lost.
+
+The loop that collects a note's annotations checks the first chord's name against the "no chord" synonyms (`chord.name`) instead of the current one (`ch.name`). When the first chord is "N.C.", "break", "tacet" and so on, no annotation of that note is kept.
+
+## A font change in a repeated header field gives `[object Object]`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `addMetaText` in `src/parse/tune-builder.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%setfont-1 Times 12\nC:Bob\nC:$1Al\nK:C\nC|' --dump DIR`. The composer is "Bob[object Object]".
+
+When a header field such as `C:` is repeated, the values are joined. If the first value is a plain string and the next has font changes, `addMetaText` should turn the string into a text part. Its check is `current === 'string'` instead of `typeof current === 'string'`, so the string is kept and the font runs are appended to it as text.
+
+## A second voice adds an up stem to the first voice
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `createVoice` in `src/parse/tune-builder.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\n%%score (1 2)\nL:1/4\nK:C\nV:1 stem=down\nc4|\nV:2\nC4|' --dump DIR`. The first voice starts with a stem "up" item, then its own stem "down".
+
+When a second voice shares a staff and has no `stem=`, `createVoice` sets the first voice's stems up. It means to skip this when the first voice already has a stem item, but it checks the voice array's `el_type` instead of its items', so it always inserts one. Here the inserted "up" is followed by the voice's own "down".
+
+## More closing slurs than open ones give a null slur number
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `addEndSlur` in `cleanUpSlursInLine`, `src/parse/tune-builder.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nK:C\nC2 [CE])) E|' --dump DIR`. The chord's `endSlur` is `[1, null]` (undefined, normalized to null).
+
+`addEndSlur` pops one open slur for every closing parenthesis, without checking that one is left. Extra closings add `undefined` to the note's `endSlur`.
+
+## Tune book: the last tune's id is "X:" when it has no line break
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `bookParser` in `src/parse/abc_parse_book.ts`
+- Reproduce: `node -e "import('./src/parse/abc_parse_book.ts').then(m => console.log(m.default('X:1\nK:C\nC|\n\nX:2').tunes.map(t => t.id)))"` prints `[ '1', 'X:' ]`.
+
+The id is `pure.substring(2, pure.indexOf("\n"))`. Without a line break `indexOf` is -1, `substring(2, -1)` swaps its arguments, and the id is the first two characters.
+
+## The `lineBreaks` option is typed as a flat list
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `types/index.d.ts`
+- Reproduce: `pnpm oracle --abc 'X:1\nL:1/4\nK:C\nC|D|E|F|G|A|' --options '{"lineBreaks":[2,4]}'` lays the tune out as without the option; `{"lineBreaks":[[2,4]]}` breaks it after the third and fifth measures.
+
+The typings declare `lineBreaks?: Array<number>`, but the parser reads one list of measure numbers per run of music lines (`number[][]`). A flat list, as typed, does nothing.
