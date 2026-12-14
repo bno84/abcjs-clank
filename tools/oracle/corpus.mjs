@@ -1,6 +1,7 @@
-// The oracle's regression corpus: ABC strings extracted from tests/**/*.test.js and
-// examples/*.html, committed as tests/oracle-corpus/<name>.abc so that runs are
-// comparable across commits. Regenerate with `pnpm oracle corpus-update`.
+// The oracle's regression corpus: ABC strings extracted from tests/**/*.test.js,
+// committed as tests/oracle-corpus/<name>.abc so that runs are comparable across
+// commits. Regenerate with `pnpm oracle corpus-update`. Entries whose source file
+// no longer exists (such as those from the removed examples/) are kept as they are.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -58,24 +59,6 @@ function fromScript(code, lineOffset = 0) {
 	return found;
 }
 
-const decodeHtml = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-const lineAt = (text, index) => text.slice(0, index).split('\n').length;
-
-function fromHtml(html) {
-	const found = [];
-	for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-		if (/\bsrc=/.test(m[1])) continue;
-		try { found.push(...fromScript(m[2], lineAt(html, m.index + m[0].indexOf('>') + 1) - 1)); } catch { /* not plain JS */ }
-	}
-	for (const m of html.matchAll(/<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/gi)) {
-		// The HTML parser drops one newline right after <textarea>.
-		const value = decodeHtml(m[2].replace(/^\r?\n/, ''));
-		const id = /\bid=["']([^"']+)/.exec(m[1]);
-		if (looksLikeAbc(value)) found.push({ value, name: id ? id[1] : 'textarea', line: lineAt(html, m.index) });
-	}
-	return found;
-}
-
 function listFiles(root, dir, filter) {
 	const out = [];
 	const walk = d => {
@@ -89,21 +72,41 @@ function listFiles(root, dir, filter) {
 	return out;
 }
 
-/** Extract the corpus from the working tree: [{name, source, abc}], deduplicated by content. */
+const sha256 = s => createHash('sha256').update(s).digest('hex');
+
+// Committed entries whose source file is gone: [{name, source, abc}].
+// Extraction can't reproduce them, so corpus-update keeps them unchanged.
+function retainedEntries(root) {
+	const index = path.join(root, CORPUS_DIR, 'SOURCES.tsv');
+	if (!fs.existsSync(index)) return [];
+	const out = [];
+	for (const line of fs.readFileSync(index, 'utf8').split('\n')) {
+		if (!line || line.startsWith('#')) continue;
+		const [name, source] = line.split('\t');
+		const file = source.replace(/:\d+$/, '');
+		const abcFile = path.join(root, CORPUS_DIR, name + '.abc');
+		if (fs.existsSync(path.join(root, file)) || !fs.existsSync(abcFile)) continue;
+		out.push({ name, source, abc: fs.readFileSync(abcFile, 'utf8') });
+	}
+	return out;
+}
+
+/**
+ * Extract the corpus from the working tree: [{name, source, abc}], deduplicated by content.
+ * Committed entries whose source file no longer exists are kept, after the extracted ones.
+ */
 export function extractCorpus(root) {
-	const files = [
-		...listFiles(root, 'tests', f => f.endsWith('.test.js')),
-		...listFiles(root, 'examples', f => f.endsWith('.html')),
-	];
+	const files = listFiles(root, 'tests', f => f.endsWith('.test.js'));
+	const retained = retainedEntries(root);
 	const entries = [];
 	const byContent = new Set();
-	const names = new Set();
+	const names = new Set(retained.map(e => e.name));
 	for (const file of files) {
 		const text = fs.readFileSync(path.join(root, file), 'utf8');
-		const found = file.endsWith('.html') ? fromHtml(text) : fromScript(text);
-		const stem = file.replace(/^tests\//, '').replace(/\.test\.js$|\.html$/, '').replace(/\//g, '-');
+		const found = fromScript(text);
+		const stem = file.replace(/^tests\//, '').replace(/\.test\.js$/, '').replace(/\//g, '-');
 		for (const f of found) {
-			const digest = createHash('sha256').update(f.value).digest('hex');
+			const digest = sha256(f.value);
 			if (byContent.has(digest)) continue;
 			byContent.add(digest);
 			const base = `${stem}--${(f.name || `L${f.line}`).replace(/[^\w.-]+/g, '_')}`;
@@ -113,6 +116,7 @@ export function extractCorpus(root) {
 			entries.push({ name, source: `${file}:${f.line}`, abc: f.value });
 		}
 	}
+	for (const e of retained) if (!byContent.has(sha256(e.abc))) entries.push(e);
 	return entries;
 }
 

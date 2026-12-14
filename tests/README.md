@@ -1,9 +1,8 @@
 # Automated Tests
 
-The tests are browser-based Mocha suites. Serve the repository root with any
-static file server (loading the `.html` files from `file://` runs into CORS
-issues) and open the `.html` file in a browser. That runs all of the tests
-associated with that file. `all.html` runs the full suite.
+The tests are browser-based Mocha suites, loaded by `tests/all.html`. To run them
+in a browser, serve the repository root with any static file server (loading
+from `file://` runs into CORS issues) and open `tests/all.html`.
 
 To run just some of the tests, use the query parameter:
 ```
@@ -37,4 +36,5 @@ review the diff.
 To check that a change keeps behaviour the same as another version (by default
 the fork point), use the oracle: `pnpm corpus`. See
 [tools/oracle/README.md](../tools/oracle/README.md). Its corpus in
-`tests/oracle-corpus/` is generated from these tests and the examples.
+`tests/oracle-corpus/` is generated from these tests, plus frozen entries from
+the removed demo pages.

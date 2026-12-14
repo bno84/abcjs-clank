@@ -82,12 +82,17 @@ Write those into `tmp/`, which is ignored.
 
 ## Corpus
 
-`tests/oracle-corpus/*.abc` holds every ABC string found in `tests/**/*.test.js` and
-`examples/*.html` (string literals and `+` concatenations with an `X:` or `K:` line,
-and `<textarea>` contents), deduplicated, with stable names; `SOURCES.tsv` maps
-names to their origin. It is committed so results are comparable across commits.
-After changing tests or examples, regenerate it with `pnpm oracle corpus-update`
-and review the diff. The whole corpus runs in one browser in about 4 seconds.
+`tests/oracle-corpus/*.abc` holds every ABC string found in `tests/**/*.test.js`
+(string literals and `+` concatenations with an `X:` or `K:` line), deduplicated,
+with stable names; `SOURCES.tsv` maps names to their origin. It is committed so
+results are comparable across commits. After changing tests, regenerate it with
+`pnpm oracle corpus-update` and review the diff. The whole corpus runs in one
+browser in about 4 seconds.
+
+`corpus-update` keeps entries whose source file no longer exists, unchanged and
+under the same name, unless a test now contains the same ABC. This preserves the
+`examples-*` entries, which came from the demo pages in the removed `examples/`.
+To drop such an entry on purpose, delete its `.abc` file and its `SOURCES.tsv` line.
 
 ## Caveats
 

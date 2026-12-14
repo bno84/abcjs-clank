@@ -28,6 +28,8 @@ For changes before the fork, see upstream's
 - **BREAKING:** the deprecated animation API, `abcjs.startAnimation`, `abcjs.pauseAnimation` and `abcjs.stopAnimation` (`src/api/abc_animation.js`).
   Use `TimingCallbacks` instead.
 - **BREAKING:** the `abcjs.test` export, which exposed the internal `Parse` and `EngraverController`.
+- The demo pages in `examples/` and the manual test pages in `tests/` other than `tests/all.html`.
+  Their ABC stays in the oracle corpus, which `pnpm oracle corpus-update` no longer prunes.
 - Dead code: the unreachable `src/write/draw/` helpers `horizontal-line.js`, `print-vertical-line.js` and `tab-line.js`,
   the outdated `src/write/README.md`, and unused internal constants, methods and variables (for example `spacing.INDENT`).
 - The Greasemonkey plugin build (`plugin.js`, `src/plugin/`, `dist/abcjs-plugin-min.js`) and its examples.

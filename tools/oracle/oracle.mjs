@@ -17,7 +17,7 @@ const CHANNELS = ['parse', 'warnings', 'layout', 'svg', 'audio', 'timing', 'tran
 const usage = `Usage:
   oracle [options] [--abc TEXT | FILE... | -]   compare one or more inputs
   oracle corpus [options] [--filter TEXT]       compare every entry in ${CORPUS_DIR}/
-  oracle corpus-update                          regenerate ${CORPUS_DIR}/ from tests/ and examples/
+  oracle corpus-update                          regenerate ${CORPUS_DIR}/ from tests/
 
 Options:
   --a REF|worktree     side A (default: worktree)
