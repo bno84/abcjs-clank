@@ -4,14 +4,75 @@ import parseCommon from './abc_common.ts';
 import parseDirective from './abc_parse_directive.js';
 import parseKeyVoice from './abc_parse_key_voice.ts';
 
-var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
-	this.reset = function(tokenizer, warn, multilineVars, tune) {
+const tempoString = {
+
+	larghissimo: 20,
+	adagissimo: 24,
+	sostenuto: 28,
+	grave: 32,
+	largo: 40,
+	lento: 50,
+	larghetto: 60,
+	adagio: 68,
+	adagietto: 74,
+	andante: 80,
+	andantino: 88,
+	"marcia moderato": 84,
+	"andante moderato": 100,
+	moderato: 112,
+	allegretto: 116,
+	"allegro moderato": 120,
+	allegro: 126,
+	animato: 132,
+	agitato: 140,
+	veloce: 148,
+	"mosso vivo": 156,
+	vivace: 164,
+	vivacissimo: 172,
+	allegrissimo: 176,
+	presto: 184,
+	prestissimo: 210,
+};
+
+const metaTextHeaders = {
+	A: 'author',
+	B: 'book',
+	C: 'composer',
+	D: 'discography',
+	F: 'url',
+	G: 'group',
+	I: 'instruction',
+	N: 'notes',
+	O: 'origin',
+	R: 'rhythm',
+	S: 'source',
+	W: 'unalignedWords',
+	Z: 'transcription'
+};
+
+// The parser's state, from the constructor.
+let tokenizer;
+let warn;
+let multilineVars;
+let tune;
+let tuneBuilder;
+
+class ParseHeader {
+	constructor(tokenizer_, warn_, multilineVars_, tune_, tuneBuilder_) {
+		tokenizer = tokenizer_;
+		warn = warn_;
+		multilineVars = multilineVars_;
+		tune = tune_;
+		tuneBuilder = tuneBuilder_;
+		this.reset(tokenizer, warn, multilineVars, tune);
+	}
+
+	reset(tokenizer, warn, multilineVars, tune) {
 		parseKeyVoice.initialize(tokenizer, warn, multilineVars, tune, tuneBuilder);
 		parseDirective.initialize(tokenizer, warn, multilineVars, tune, tuneBuilder);
-	};
-	this.reset(tokenizer, warn, multilineVars, tune);
+	}
 
-	this.setTitle = function(title, origSize) {
+	setTitle(title, origSize) {
 		if (multilineVars.hasMainTitle)
 			tuneBuilder.addSubtitle(title, { startChar: multilineVars.iChar, endChar: multilineVars.iChar+origSize+2});	// display secondary title
 		else
@@ -19,9 +80,9 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			tuneBuilder.addMetaText("title", title, { startChar: multilineVars.iChar, endChar: multilineVars.iChar+origSize+2});
 			multilineVars.hasMainTitle = true;
 		}
-	};
+	}
 
-	this.setMeter = function(line) {
+	setMeter(line) {
 		line = tokenizer.stripComment(line);
 		if (line === 'C') {
 			if (multilineVars.havent_set_length === true) {
@@ -68,14 +129,14 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 		}
 		else
 		{
-			var tokens = tokenizer.tokenize(line, 0, line.length);
+			const tokens = tokenizer.tokenize(line, 0, line.length);
 			// the form is [open_paren] decimal [ plus|dot decimal ]... [close_paren] slash decimal [plus same_as_before]
 			try {
-				var parseNum = function() {
+				const parseNum = function() {
 					// handles this much: [open_paren] decimal [ plus|dot decimal ]... [close_paren]
-					var ret = {value: 0, num: ""};
+					const ret = {value: 0, num: ""};
 
-					var tok = tokens.shift();
+					let tok = tokens.shift();
 					if (tok.token === '(')
 						tok = tokens.shift();
 					while (true) {
@@ -95,11 +156,11 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					}
 				};
 
-				var parseFraction = function() {
+				const parseFraction = function() {
 					// handles this much: parseNum slash decimal
-					var ret = parseNum();
+					const ret = parseNum();
 					if (tokens.length === 0) return ret;
-					var tok = tokens.shift();
+					let tok = tokens.shift();
 					if (tok.token !== '/') throw "Expected slash in meter";
 					tok = tokens.shift();
 					if (tok.type !== 'number') throw "Expected bottom number of meter";
@@ -109,12 +170,12 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 				};
 
 				if (tokens.length === 0) throw "Expected meter definition in M: line";
-				var meter = {type: 'specified', value: [ ]};
-				var totalLength = 0;
+				const meter = {type: 'specified', value: [ ]};
+				let totalLength = 0;
 				while (true) {
-					var ret = parseFraction();
+					const ret = parseFraction();
 					totalLength += ret.value;
-					var mv = { num: ret.num };
+					const mv = { num: ret.num };
 					if (ret.den !== undefined)
 						mv.den = ret.den;
 					meter.value.push(mv);
@@ -133,44 +194,44 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			}
 		}
 		return null;
-	};
+	}
 
-	this.calcTempo = function(relTempo) {
-		var dur = 1/4;
+	calcTempo(relTempo) {
+		let dur = 1/4;
 		if (multilineVars.meter && multilineVars.meter.type === 'specified') {
 			dur = 1 / parseInt(multilineVars.meter.value[0].den);
 		} else if (multilineVars.origMeter && multilineVars.origMeter.type === 'specified') {
 			dur = 1 / parseInt(multilineVars.origMeter.value[0].den);
 		}
 		//var dur = multilineVars.default_length ? multilineVars.default_length : 1;
-		for (var i = 0; i < relTempo.duration; i++)
+		for (let i = 0; i < relTempo.duration; i++)
 			relTempo.duration[i] = dur * relTempo.duration[i];
 		return relTempo;
-	};
+	}
 
-	this.resolveTempo = function() {
+	resolveTempo() {
 		if (multilineVars.tempo) {	// If there's a tempo waiting to be resolved
 			this.calcTempo(multilineVars.tempo);
 			tune.metaText.tempo = multilineVars.tempo;
 			delete multilineVars.tempo;
 		}
-	};
+	}
 
-	this.addUserDefinition = function(line, start, end) {
-		var equals = line.indexOf('=', start);
+	addUserDefinition(line, start, end) {
+		const equals = line.indexOf('=', start);
 		if (equals === -1) {
 			warn("Need an = in a macro definition", line, start);
 			return;
 		}
 
-		var before = parseCommon.strip(line.substring(start, equals));
-		var after = parseCommon.strip(line.substring(equals+1));
+		const before = parseCommon.strip(line.substring(start, equals));
+		const after = parseCommon.strip(line.substring(equals+1));
 
 		if (before.length !== 1) {
 			warn("Macro definitions can only be one character", line, start);
 			return;
 		}
-		var legalChars = "HIJKLMNOPQRSTUVWXYhijklmnopqrstuvw~";
+		const legalChars = "HIJKLMNOPQRSTUVWXYhijklmnopqrstuvw~";
 		if (legalChars.indexOf(before) === -1) {
 			warn("Macro definitions must be H-Y, h-w, or tilde", line, start);
 			return;
@@ -182,14 +243,14 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 		if (multilineVars.macros === undefined)
 			multilineVars.macros = {};
 		multilineVars.macros[before] = after;
-	};
+	}
 
-	this.setDefaultLength = function(line, start, end) {
-		var len = line.substring(start, end).replace(/ /g, "");
-		var len_arr = len.split('/');
+	setDefaultLength(line, start, end) {
+		const len = line.substring(start, end).replace(/ /g, "");
+		const len_arr = len.split('/');
 		if (len_arr.length === 2) {
-			var n = parseInt(len_arr[0]);
-			var d = parseInt(len_arr[1]);
+			const n = parseInt(len_arr[0]);
+			const d = parseInt(len_arr[1]);
 			if (d > 0) {
 				multilineVars.default_length = n / d;	// a whole note is 1
 				multilineVars.havent_set_length = false;
@@ -198,40 +259,11 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			multilineVars.default_length = 1;
 			multilineVars.havent_set_length = false;
 		}
-	};
+	}
 
 
-	var tempoString = {
 
-		larghissimo: 20,
-		adagissimo: 24,
-		sostenuto: 28,
-		grave: 32,
-		largo: 40,
-		lento: 50,
-		larghetto: 60,
-		adagio: 68,
-		adagietto: 74,
-		andante: 80,
-		andantino: 88,
-		"marcia moderato": 84,
-		"andante moderato": 100,
-		moderato: 112,
-		allegretto: 116,
-		"allegro moderato": 120,
-		allegro: 126,
-		animato: 132,
-		agitato: 140,
-		veloce: 148,
-		"mosso vivo": 156,
-		vivace: 164,
-		vivacissimo: 172,
-		allegrissimo: 176,
-		presto: 184,
-		prestissimo: 210,
-	};
-
-	this.setTempo = function(line, start, end, iChar) {
+	setTempo(line, start, end, iChar) {
 		//Q - tempo; can be used to specify the notes per minute, e.g. If
 		//the meter denominator is a 4 note then Q:120 or Q:C=120
 		//is 120 quarter notes per minute. Similarly  Q:C3=40 would be 40
@@ -247,13 +279,13 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 		// The temporary variables we keep are the duration and the bpm. In the first two forms, the duration is 1.
 		// In addition, a quoted string may both precede and follow. If a quoted string is present, then the duration part is optional.
 		try {
-			var tokens = tokenizer.tokenize(line, start, end);
+			const tokens = tokenizer.tokenize(line, start, end);
 
 			if (tokens.length === 0) throw "Missing parameter in Q: field";
 
-			var tempo = { startChar: iChar+start-2, endChar: iChar+end };
-			var delaySet = true;
-			var token = tokens.shift();
+			const tempo = { startChar: iChar+start-2, endChar: iChar+end };
+			let delaySet = true;
+			let token = tokens.shift();
 			if (token.type === 'quote') {
 				tempo.preString = token.token;
 				token = tokens.shift();
@@ -289,7 +321,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 				} else throw "Expected number or equal after C in Q: field";
 
 			} else if (token.type === 'number') {	// either type 1 or type 4
-				var num = parseInt(token.token);
+				let num = parseInt(token.token);
 				if (tokens.length === 0 || tokens[0].type === 'quote') {
 					// This is type 1
 					tempo.duration = [1];
@@ -300,7 +332,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					if (token.type !== 'punct' && token.token !== '/') throw "Expected fraction in Q: field";
 					token = tokens.shift();
 					if (token.type !== 'number') throw "Expected fraction in Q: field";
-					var den = parseInt(token.token);
+					let den = parseInt(token.token);
 					tempo.duration = [num/den];
 					// We got the first fraction, keep getting more as long as we find them.
 					while (tokens.length > 0  && tokens[0].token !== '=' && tokens[0].type !== 'quote') {
@@ -336,25 +368,25 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			warn(msg, line, start);
 			return {type: 'none'};
 		}
-	};
+	}
 
-	this.letter_to_inline_header = function(line, i, startLine)
-	{
-		var needsNewLine;
-		var ws = tokenizer.eatWhiteSpace(line, i);
+	letter_to_inline_header(line, i, startLine) {
+		let needsNewLine;
+		const ws = tokenizer.eatWhiteSpace(line, i);
 		i +=ws;
 		if (line.length >= i+5 && line[i] === '[' && line[i+2] === ':') {
-			var e = line.indexOf(']', i);
-			var startChar = multilineVars.iChar + i;
-			var endChar = multilineVars.iChar + e + 1;
+			const e = line.indexOf(']', i);
+			const startChar = multilineVars.iChar + i;
+			const endChar = multilineVars.iChar + e + 1;
 			switch(line.substring(i, i+3))
 			{
-				case "[I:":
-					var err = parseDirective.addDirective(line.substring(i+3, e));
+				case "[I:": {
+					const err = parseDirective.addDirective(line.substring(i+3, e));
 					if (err) warn(err, line, i);
 					return [ e-i+1+ws ];
-				case "[M:":
-					var meter = this.setMeter(line.substring(i+3, e));
+				}
+				case "[M:": {
+					const meter = this.setMeter(line.substring(i+3, e));
 					if (startLine && multilineVars.currentVoice && meter)
 						multilineVars.staves[multilineVars.currentVoice.staffNum].meter = meter;
 					else if (tuneBuilder.hasBeginMusic() && meter)
@@ -362,26 +394,29 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					else
 						multilineVars.meter = meter;
 					return [ e-i+1+ws ];
-				case "[K:":
-					var result = parseKeyVoice.parseKey(line.substring(i+3, e), true);
+				}
+				case "[K:": {
+					const result = parseKeyVoice.parseKey(line.substring(i+3, e), true);
 					if (result.foundClef && tuneBuilder.hasBeginMusic())
 						tuneBuilder.appendStartingElement('clef', startChar, endChar, multilineVars.clef);
 					if (result.foundKey && tuneBuilder.hasBeginMusic())
 						tuneBuilder.appendStartingElement('key', startChar, endChar, parseKeyVoice.fixKey(multilineVars.clef, multilineVars.key));
 					return [ e-i+1+ws ];
-				case "[P:":
-					var part = parseDirective.parseFontChangeLine(line.substring(i+3, e))
+				}
+				case "[P:": {
+					const part = parseDirective.parseFontChangeLine(line.substring(i+3, e))
 					if (startLine || tune.lines.length <= tune.lineNum)
 						multilineVars.partForNextLine = { title: part, startChar: startChar, endChar: endChar };
 					else
 						tuneBuilder.appendElement('part', startChar, endChar, {title: part});
 					return [ e-i+1+ws ];
+				}
 				case "[L:":
 					this.setDefaultLength(line, i+3, e);
 					return [ e-i+1+ws ];
 				case "[Q:":
 					if (e > 0) {
-						var tempo = this.setTempo(line, i+3, e, multilineVars.iChar);
+						const tempo = this.setTempo(line, i+3, e, multilineVars.iChar);
 						if (tempo.type === 'delaySet') {
 							if (tuneBuilder.hasBeginMusic())
 								tuneBuilder.appendElement('tempo', startChar, endChar, this.calcTempo(tempo.tempo));
@@ -411,30 +446,32 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			}
 		}
 		return [ 0 ];
-	};
+	}
 
-	this.letter_to_body_header = function(line, i)
-	{
-		var needsNewLine;
+	letter_to_body_header(line, i) {
+		let needsNewLine;
 		if (line.length >= i+3) {
 			switch(line.substring(i, i+2))
 			{
-				case "I:":
-					var err = parseDirective.addDirective(line.substring(i+2));
+				case "I:": {
+					const err = parseDirective.addDirective(line.substring(i+2));
 					if (err) warn(err, line, i);
 					return [ line.length ];
-				case "M:":
-					var meter = this.setMeter(line.substring(i+2));
+				}
+				case "M:": {
+					const meter = this.setMeter(line.substring(i+2));
 					if (tuneBuilder.hasBeginMusic() && meter)
 						tuneBuilder.appendStartingElement('meter', multilineVars.iChar + i, multilineVars.iChar + line.length, meter);
 					return [ line.length ];
-				case "K:":
-					var result = parseKeyVoice.parseKey(line.substring(i+2), tuneBuilder.hasBeginMusic());
+				}
+				case "K:": {
+					const result = parseKeyVoice.parseKey(line.substring(i+2), tuneBuilder.hasBeginMusic());
 					if (result.foundClef && tuneBuilder.hasBeginMusic() && multilineVars.keywarn !== false)
 						tuneBuilder.appendStartingElement('clef', multilineVars.iChar + i, multilineVars.iChar + line.length, multilineVars.clef);
 					if (result.foundKey && tuneBuilder.hasBeginMusic() && multilineVars.keywarn !== false)
 						tuneBuilder.appendStartingElement('key', multilineVars.iChar + i, multilineVars.iChar + line.length, parseKeyVoice.fixKey(multilineVars.clef, multilineVars.key));
 					return [ line.length ];
+				}
 				case "P:":
 					if (tuneBuilder.hasBeginMusic())
 						tuneBuilder.appendElement('part', multilineVars.iChar + i, multilineVars.iChar + line.length, {title: line.substring(i+2)});
@@ -442,13 +479,14 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 				case "L:":
 					this.setDefaultLength(line, i+2, line.length);
 					return [ line.length ];
-				case "Q:":
-					var e = line.indexOf('\x12', i+2);
+				case "Q:": {
+					let e = line.indexOf('\x12', i+2);
 					if (e === -1) e = line.length;
-					var tempo = this.setTempo(line, i+2, e, multilineVars.iChar);
+					const tempo = this.setTempo(line, i+2, e, multilineVars.iChar);
 					if (tempo.type === 'delaySet') tuneBuilder.appendElement('tempo', multilineVars.iChar + i, multilineVars.iChar + line.length, this.calcTempo(tempo.tempo));
 					else if (tempo.type === 'immediate') tuneBuilder.appendElement('tempo', multilineVars.iChar + i, multilineVars.iChar + line.length, tempo.tempo);
 				return [ e, line[i], parseCommon.strip(line.substring(i+2))];
+				}
 				case "V:":
 					needsNewLine = parseKeyVoice.parseVoice(line, i+2, line.length);
 //						startNewLine();
@@ -458,28 +496,12 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			}
 		}
 		return [ 0 ];
-	};
+	}
 
-	var metaTextHeaders = {
-		A: 'author',
-		B: 'book',
-		C: 'composer',
-		D: 'discography',
-		F: 'url',
-		G: 'group',
-		I: 'instruction',
-		N: 'notes',
-		O: 'origin',
-		R: 'rhythm',
-		S: 'source',
-		W: 'unalignedWords',
-		Z: 'transcription'
-	};
-
-	this.parseHeader = function(line) {
-		var field = metaTextHeaders[line[0]];
-		var origSize = line.length-2
-		var restOfLine = tokenizer.translateString(tokenizer.stripComment(line.substring(2)))
+	parseHeader(line) {
+		const field = metaTextHeaders[line[0]];
+		const origSize = line.length-2
+		let restOfLine = tokenizer.translateString(tokenizer.stripComment(line.substring(2)))
 		if (field === 'unalignedWords' || field === 'notes') {
 			// These fields can be multi-line
 			tuneBuilder.addMetaTextArray(field, parseDirective.parseFontChangeLine(restOfLine), { startChar: multilineVars.iChar, endChar: multilineVars.iChar+line.length});
@@ -487,8 +509,8 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			// these fields are single line
 			tuneBuilder.addMetaText(field, parseDirective.parseFontChangeLine(restOfLine), { startChar: multilineVars.iChar, endChar: multilineVars.iChar+line.length});
 		} else {
-			var startChar = multilineVars.iChar;
-			var endChar = startChar + line.length;
+			const startChar = multilineVars.iChar;
+			const endChar = startChar + line.length;
 			switch(line[0])
 			{
 				case  'H':
@@ -501,10 +523,10 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 						line = tokenizer.peekLine()
 					}
 					break;
-				case  'K':
+				case  'K': {
 					// since the key is the last thing that can happen in the header, we can resolve the tempo now
 					this.resolveTempo();
-					var result = parseKeyVoice.parseKey(line.substring(2), false);
+					const result = parseKeyVoice.parseKey(line.substring(2), false);
 					if (!multilineVars.is_in_header && tuneBuilder.hasBeginMusic() && multilineVars.keywarn !== false) {
 						if (result.foundClef)
 							tuneBuilder.appendStartingElement('clef', startChar, endChar, multilineVars.clef);
@@ -513,6 +535,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					}
 					multilineVars.is_in_header = false;	// The first key signifies the end of the header.
 					break;
+				}
 				case  'L':
 					this.setDefaultLength(line, 2, line.length);
 					break;
@@ -526,8 +549,8 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 					else
 						multilineVars.partForNextLine = { title: restOfLine, startChar: startChar, endChar: endChar};
 					break;
-				case  'Q':
-					var tempo = this.setTempo(line, 2, line.length, multilineVars.iChar);
+				case  'Q': {
+					const tempo = this.setTempo(line, 2, line.length, multilineVars.iChar);
 					if (tempo.type === 'delaySet') multilineVars.tempo = tempo.tempo;
 					else if (tempo.type === 'immediate') {
 						if (!tune.metaText.tempo)
@@ -536,6 +559,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 							multilineVars.tempoForNextLine = ['tempo', startChar, endChar, tempo.tempo]
 					}
 					break;
+				}
 				case  'T':
 					if (multilineVars.titlecaps)
 						restOfLine = restOfLine.toUpperCase();		
@@ -564,7 +588,7 @@ var ParseHeader = function(tokenizer, warn, multilineVars, tune, tuneBuilder) {
 			}
 		}
 		return {};
-	};
-};
+	}
+}
 
 export default ParseHeader;
