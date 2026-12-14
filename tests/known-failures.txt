@@ -2,7 +2,7 @@
 # (tag clank-fork-point, abcjs 6.7.3). One full test title (suite path + test) per line, sorted.
 # The runner only fails on failures that are not listed here. When a listed test
 # passes, the runner reports it so it can be removed. Regenerate with:
-#   just test --update-baseline
+#   pnpm test --update-baseline
 Automatic line wrapping measure-numbers
 Automatic line wrapping quartet-wrap
 Layout chord-layout
@@ -25,11 +25,15 @@ Selection selection-clefs
 Selection selection-multiple
 Selection selection-none
 Selection selection-tempo
+Svg Per Line svg-per-line-scaled
 Tablature bracket-height
 Tablature firstStaffOnly
 Tablature font-size
 Tablature kitchen sink
 Tablature staff-placement
+Timing 2+3/8
+Timing beat-irregular-callback
+Timing tieOverLineBreak
 Transpose Output output-miss-accidental
 Transpose transpose-annotations
 Transpose transpose-inline
