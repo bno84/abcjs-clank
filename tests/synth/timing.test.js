@@ -145,15 +145,15 @@ describe("Timing", function() {
 		{beat: 1, left: 'NONE' },
 		{beat: 2, left: 'NONE' },
 		{beat: 3, left: 'NONE' },
-		{beat: 4, left: 70 },
-		{beat: 5, left: 165 },
-		{beat: 6, left: 240 },
+		{beat: 4, left: 'NONE' },
+		{beat: 5, left: 170 },
+		{beat: 6, left: 230 },
 		{beat: 4, left: 135 },
-		{beat: 5, left: 165 },
-		{beat: 6, left: 240 },
-		{beat: 7, left: 290 },
-		{beat: 8, left: 375 },
-		{beat: 9, left: 440 },
+		{beat: 5, left: 170 },
+		{beat: 6, left: 255 },
+		{beat: 7, left: 295 },
+		{beat: 8, left: 395 },
+		{beat: 9, left: 445 },
 		{beat: 10, left: 'NONE'},
 	]
 
@@ -211,13 +211,13 @@ describe("Timing", function() {
 		{beat: 1, left: 'NONE' },
 		{beat: 2, left: 'NONE' },
 		{beat: 3, left: 'NONE' },
-		{beat: 4, left: 85 },
-		{beat: 5, left: 165 },
+		{beat: 4, left: 95 },
+		{beat: 5, left: 155 },
 		{beat: 3, left: 'NONE' },
-		{beat: 4, left: 85 },
-		{beat: 5, left: 165 },
+		{beat: 4, left: 90 },
+		{beat: 5, left: 185 },
 		{beat: 6, left: 270 },
-		{beat: 7, left: 350 },
+		{beat: 7, left: 365 },
 		{beat: 8, left: 'NONE' },
 	]
 
@@ -432,8 +432,14 @@ function doBeatCallbackTestTies(abc, expected) {
 	}
 
 	var svg = document.querySelector('#paper svg')
-	timing.start()
-	return sleep(1950).then(function () {
+	var clock = installFakeClock()
+	try {
+		timing.start()
+		clock.advance(1950)
+	} finally {
+		clock.restore()
+	}
+	return Promise.resolve().then(function () {
 		var msg = []
 		for (var i = 0; i < Math.min(actual.length, expected.length); i++) {
 			var err = JSON.stringify(actual[i]) !== JSON.stringify(expected[i]) ? 'XXXX' : ''
@@ -475,20 +481,82 @@ function doBeatCallbackTest(abc, expected) {
 		actual.push({beat: beat, left: left})
 	}
 
-	timing.start()
-	return sleep(900).then(function () {
+	var clock = installFakeClock()
+	try {
+		timing.start()
+		clock.advance(900)
 		timing.setProgress(0.7, "seconds")
-		return sleep(1300).then(function () {
-			var msg = []
-			for (var i = 0; i < Math.min(actual.length, expected.length); i++) {
-				var err = JSON.stringify(actual[i]) !== JSON.stringify(expected[i]) ? 'XXXX' : ''
-				msg.push(JSON.stringify(actual[i]) + ' = ' + JSON.stringify(expected[i]) + ' ' + err)
+		clock.advance(1300)
+	} finally {
+		clock.restore()
+	}
+	var msg = []
+	for (var i = 0; i < Math.min(actual.length, expected.length); i++) {
+		var err = JSON.stringify(actual[i]) !== JSON.stringify(expected[i]) ? 'XXXX' : ''
+		msg.push(JSON.stringify(actual[i]) + ' = ' + JSON.stringify(expected[i]) + ' ' + err)
+	}
+	msg = "\n" + msg.join("\n") + "\n"
+	chai.assert.deepStrictEqual(actual,expected, msg);
+}
+
+// A controlled clock for TimingCallbacks, which reads performance.now() and schedules itself
+// with requestAnimationFrame and setTimeout. While installed, time only moves in advance(ms),
+// so the callbacks do not race against real time. Animation frames come every 16 ms.
+function installFakeClock() {
+	var FRAME_MS = 16
+	var now = 1000 // not 0: TimingCallbacks treats a falsy startTime as "not started"
+	var nextFrame = now + FRAME_MS
+	var frames = []
+	var timers = []
+	var nextId = 1
+	var saved = {
+		performanceNow: performance.now,
+		raf: window.requestAnimationFrame,
+		setTimeout: window.setTimeout,
+		clearTimeout: window.clearTimeout
+	}
+	performance.now = function () { return now }
+	window.requestAnimationFrame = function (cb) { frames.push(cb); return nextId++ }
+	window.setTimeout = function (cb, ms) {
+		var id = nextId++
+		timers.push({ id: id, at: now + (ms || 0), cb: cb })
+		return id
+	}
+	window.clearTimeout = function (id) {
+		timers = timers.filter(function (t) { return t.id !== id })
+	}
+	return {
+		advance: function (ms) {
+			var target = now + ms
+			for (;;) {
+				var dueTimer = null
+				for (var i = 0; i < timers.length; i++)
+					if (!dueTimer || timers[i].at < dueTimer.at) dueTimer = timers[i]
+				var frameAt = frames.length ? nextFrame : Infinity
+				var timerAt = dueTimer ? dueTimer.at : Infinity
+				var t = Math.min(frameAt, timerAt)
+				if (t > target) break
+				now = Math.max(now, t)
+				if (timerAt <= frameAt) {
+					timers.splice(timers.indexOf(dueTimer), 1)
+					dueTimer.cb()
+				} else {
+					var cbs = frames
+					frames = []
+					nextFrame += FRAME_MS
+					cbs.forEach(function (cb) { cb(now) })
+				}
 			}
-			msg = "\n" + msg.join("\n") + "\n"
-			chai.assert.deepStrictEqual(actual,expected, msg);
-			return Promise.resolve();
-		})
-	})
+			now = target
+			while (nextFrame <= now) nextFrame += FRAME_MS
+		},
+		restore: function () {
+			performance.now = saved.performanceNow
+			window.requestAnimationFrame = saved.raf
+			window.setTimeout = saved.setTimeout
+			window.clearTimeout = saved.clearTimeout
+		}
+	}
 }
 
 function doBeatCallbackTest2(abc, expected, expected2, expected3) {

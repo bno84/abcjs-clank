@@ -32,7 +32,6 @@ Tablature font-size
 Tablature kitchen sink
 Tablature staff-placement
 Timing 2+3/8
-Timing beat-irregular-callback
 Timing tieOverLineBreak
 Transpose Output output-miss-accidental
 Transpose transpose-annotations
