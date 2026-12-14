@@ -1,7 +1,5 @@
 const pkg = require("./package.json");
 const TerserPlugin = require('terser-webpack-plugin');
-const WebpackBundleAnalyzer = require("webpack-bundle-analyzer")
-  .BundleAnalyzerPlugin;
 
 module.exports = (env = {} , argv) => {
   const defaults = (argv, type) => {
@@ -40,14 +38,6 @@ module.exports = (env = {} , argv) => {
         ],
       }
     }
-
-    if (env.analyze) {
-      config.plugins = [
-        new WebpackBundleAnalyzer({
-          analyzerMode: "static"
-        })
-      ]
-    }
     return config
   }
 
@@ -56,10 +46,6 @@ module.exports = (env = {} , argv) => {
       name: 'basic',
       entry: `./index.js`,
       ...defaults(argv, 'basic')
-    }, {
-      name: 'plugin',
-      entry: `./plugin.js`,
-      ...defaults(argv, 'plugin')
     }
   ]
 };

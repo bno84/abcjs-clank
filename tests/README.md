@@ -1,23 +1,11 @@
 # Automated Tests
 
-## Mocha
+The tests are browser-based Mocha suites. Serve the repository root with any
+static file server (loading the `.html` files from `file://` runs into CORS
+issues) and open the `.html` file in a browser. That runs all of the tests
+associated with that file. `all.html` runs the full suite.
 
-Currently there are two sets of mocha tests.
-
-Either:
-
-Run with:
-```shell script
-npm run test
-```
-
-this will pass all `.js` files to mocha.
-
-or
-
-To run browser based tests, load the `.html` file into the browser. That will run
-all of the tests associated with that file. To run just some of the tests, use the query parameter:
-This will most like need a server to serve the `.html` files to solve CORS issues.
+To run just some of the tests, use the query parameter:
 ```
 ?grep=test-name
 ```
