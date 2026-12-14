@@ -1,3 +1,21 @@
+// Adds a block of text to the rows of text in the header or footer: a vertical move to
+// params.marginTop first, then a row with the text, then a move down by the height of
+// the text and params.marginBottom. The rows are drawn by non-music.js. Nothing is added when
+// there is no text.
+//
+// The params are:
+//   text: the text, which can have several lines.
+//   font: the name of the font, such as "headerfont", or a font.
+//   marginLeft, marginTop, marginBottom: the room around the text. Default 0.
+//   klass: the class of the text. Default none.
+//   anchor: "start", "middle" or "end". Default "start".
+//   info: the range of characters in the ABC that the text is from. Default -2 to -2.
+//   absElemType: the type of the element to select, if any.
+//   dominant-baseline: how the text is aligned vertically.
+//   inGroup: the class is on a group around the text, so it is not repeated on the row.
+//   name: the name of the text, as in "title".
+//   noMove: add the text without moving down by its height.
+// The defaults of marginLeft, klass, anchor and info are written to the params.
 function addTextIf(rows, params, getTextSize) {
 	if (!params.text)
 		return;
