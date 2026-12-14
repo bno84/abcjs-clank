@@ -62,6 +62,8 @@ const logs = [];
 let results, runnerError;
 const session = await openPage({
 	mounts: root,
+	// The library is TypeScript; Vite strips the types as the page loads it.
+	vite: true,
 	initScript,
 	onLog: (kind, text) => logs.push(`${kind}: ${text.slice(0, 300)}`),
 });

@@ -1,9 +1,11 @@
-// Reusable helpers: serve directories statically, launch headless Chromium,
-// open a page. Used by tools/run-tests.mjs; meant to be shared by other tools.
+// Reusable helpers: serve directories statically or through Vite, launch
+// headless Chromium, open a page. Used by tools/run-tests.mjs; meant to be
+// shared by other tools.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { createServer as createViteServer } from 'vite';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -30,11 +32,16 @@ const TYPES = {
  * @returns {Promise<{url: string, port: number, close: () => Promise<void>}>} url has no trailing slash.
  */
 export async function serveStatic(mounts, { port = 0, host = '127.0.0.1' } = {}) {
+	return listen(http.createServer(staticHandler(mounts)), port, host);
+}
+
+// A request handler that serves `mounts` (see serveStatic) and answers 404 for anything else.
+function staticHandler(mounts) {
 	if (typeof mounts === 'string') mounts = { '/': mounts };
 	const table = Object.entries(mounts)
 		.map(([prefix, dir]) => [prefix.replace(/\/+$/, ''), path.resolve(dir)])
 		.sort((a, b) => b[0].length - a[0].length);
-	const server = http.createServer((req, res) => {
+	return (req, res) => {
 		let pathname;
 		try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { pathname = ''; }
 		const hit = table.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix + '/'));
@@ -46,7 +53,10 @@ export async function serveStatic(mounts, { port = 0, host = '127.0.0.1' } = {})
 		if (!stat || !stat.isFile()) { res.writeHead(404); return res.end(); }
 		res.writeHead(200, { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' });
 		fs.createReadStream(file).pipe(res);
-	});
+	};
+}
+
+async function listen(server, port, host) {
 	await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, resolve); });
 	const actual = server.address().port;
 	return {
@@ -54,6 +64,39 @@ export async function serveStatic(mounts, { port = 0, host = '127.0.0.1' } = {})
 		port: actual,
 		close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(() => resolve()); }),
 	};
+}
+
+/**
+ * Serve a directory through Vite's dev server on 127.0.0.1, so pages can load the
+ * TypeScript sources: Vite strips the types of each `.ts` module on request and
+ * resolves module imports. HTML pages are served unchanged, without Vite's
+ * hot-reload client, so classic scripts behave as with serveStatic.
+ * @param {string} root the directory served at "/"
+ * @param {{port?: number, host?: string}} [options] port 0 (default) picks a free port.
+ * @returns {Promise<{url: string, port: number, close: () => Promise<void>}>} url has no trailing slash.
+ */
+export async function serveVite(root, { port = 0, host = '127.0.0.1' } = {}) {
+	const vite = await createViteServer({
+		root: path.resolve(root),
+		configFile: false,
+		logLevel: 'warn',
+		clearScreen: false,
+		// Vite serves modules and assets; the HTML pages go to staticHandler.
+		appType: 'custom',
+		// A test run needs no hot reload, and the library has no dependencies to pre-bundle.
+		server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+		optimizeDeps: { noDiscovery: true, include: [] },
+	});
+	const fallback = staticHandler(root);
+	const server = http.createServer((req, res) => vite.middlewares(req, res, () => fallback(req, res)));
+	let served;
+	try {
+		served = await listen(server, port, host);
+	} catch (e) {
+		await vite.close();
+		throw e;
+	}
+	return { ...served, close: async () => { await served.close(); await vite.close(); } };
 }
 
 /**
@@ -67,7 +110,8 @@ export function launchBrowser(options = {}) {
 /**
  * Serve `mounts`, launch Chromium and open a page. Call `close()` when done.
  * @param {{
- *   mounts: string | Record<string, string>,
+ *   mounts: string | Record<string, string>, with `vite`, a single directory
+ *   vite?: boolean,              serve through Vite (serveVite) instead of statically
  *   path?: string,               URL path (plus query) to open; omit to open about:blank
  *   initScript?: Function | string, added via page.addInitScript before any page script
  *   onLog?: (kind: string, text: string) => void, kind: console-error | console-warning | pageerror | requestfailed
@@ -78,8 +122,9 @@ export function launchBrowser(options = {}) {
  * @returns {Promise<{page: import('playwright').Page, browser: import('playwright').Browser,
  *   server: {url: string, port: number, close: Function}, baseUrl: string, close: () => Promise<void>}>}
  */
-export async function openPage({ mounts, path: urlPath, initScript, onLog, waitUntil = 'load', port, launchOptions } = {}) {
-	const server = await serveStatic(mounts, { port });
+export async function openPage({ mounts, vite = false, path: urlPath, initScript, onLog, waitUntil = 'load', port, launchOptions } = {}) {
+	if (vite && typeof mounts !== 'string') throw new Error('openPage: vite serves a single directory');
+	const server = vite ? await serveVite(mounts, { port }) : await serveStatic(mounts, { port });
 	let browser;
 	try {
 		browser = await launchBrowser(launchOptions);
