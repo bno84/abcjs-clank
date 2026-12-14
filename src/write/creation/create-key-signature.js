@@ -4,16 +4,20 @@ import AbsoluteElement from './elements/absolute-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 
-var createKeySignature = function (elem, tuneNumber) {
+/**
+ * Creates the key signature at the start of a staff: one accidental glyph
+ * per accidental of the key. Returns null for a key without accidentals.
+ */
+function createKeySignature(elem, tuneNumber) {
 	elem.el_type = "keySignature";
 	if (!elem.accidentals || elem.accidentals.length === 0)
 		return null;
-	var abselem = new AbsoluteElement(elem, 0, 10, 'staff-extra key-signature', tuneNumber);
+	const abselem = new AbsoluteElement(elem, 0, 10, 'staff-extra key-signature', tuneNumber);
 	abselem.isKeySig = true;
-	var dx = 0;
+	let dx = 0;
 	elem.accidentals.forEach(function (acc) {
-		var symbol;
-		var fudge = 0;
+		let symbol;
+		let fudge = 0;
 		switch (acc.acc) {
 			case "sharp": symbol = "accidentals.sharp"; fudge = -3; break;
 			case "natural": symbol = "accidentals.nat"; break;
@@ -24,8 +28,8 @@ var createKeySignature = function (elem, tuneNumber) {
 		}
 		abselem.addRight(new RelativeElement(symbol, dx, glyphs.getSymbolWidth(symbol), acc.verticalPos, { thickness: glyphs.symbolHeightInPitches(symbol), top: acc.verticalPos + glyphs.symbolHeightInPitches(symbol) + fudge, bottom: acc.verticalPos + fudge }));
 		dx += glyphs.getSymbolWidth(symbol) + 2;
-	}, this);
+	});
 	return abselem;
-};
+}
 
 export default createKeySignature;
