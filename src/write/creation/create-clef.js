@@ -4,11 +4,15 @@ import AbsoluteElement from './elements/absolute-element.ts';
 import glyphs from './glyphs.ts';
 import RelativeElement from './elements/relative-element.ts';
 
-var createClef = function (elem, tuneNumber) {
-	var clef;
-	var octave = 0;
+/**
+ * Creates the clef at the start of a staff, with the octave mark for the
+ * transposing clefs. Returns null for the "none" clef.
+ */
+function createClef(elem, tuneNumber) {
+	let clef;
+	let octave = 0;
 	elem.el_type = "clef";
-	var abselem = new AbsoluteElement(elem, 0, 10, 'staff-extra clef', tuneNumber);
+	const abselem = new AbsoluteElement(elem, 0, 10, 'staff-extra clef', tuneNumber);
 	abselem.isClef = true;
 	switch (elem.type) {
 		case "treble": clef = "clefs.G"; break;
@@ -30,18 +34,18 @@ var createClef = function (elem, tuneNumber) {
 	// if (elem.verticalPos) {
 	// pitch = elem.verticalPos;
 	// }
-	var dx = 5;
+	const dx = 5;
 	if (clef) {
-		var height = glyphs.symbolHeightInPitches(clef);
-		var ofs = clefOffsets(clef);
+		const height = glyphs.symbolHeightInPitches(clef);
+		const ofs = clefOffsets(clef);
 		abselem.addRight(new RelativeElement(clef, dx, glyphs.getSymbolWidth(clef), elem.clefPos, { top: height + elem.clefPos + ofs, bottom: elem.clefPos + ofs }));
 
 		if (octave !== 0) {
-			var scale = 2 / 3;
-			var adjustspacing = (glyphs.getSymbolWidth(clef) - glyphs.getSymbolWidth("8") * scale) / 2;
-			var pitch = (octave > 0) ? abselem.top + 3 : abselem.bottom - 1;
-			var top = (octave > 0) ? abselem.top + 3 : abselem.bottom - 3;
-			var bottom = top - 2;
+			const scale = 2 / 3;
+			let adjustspacing = (glyphs.getSymbolWidth(clef) - glyphs.getSymbolWidth("8") * scale) / 2;
+			let pitch = (octave > 0) ? abselem.top + 3 : abselem.bottom - 1;
+			const top = (octave > 0) ? abselem.top + 3 : abselem.bottom - 3;
+			const bottom = top - 2;
 			if (elem.type === "bass-8") {
 				// The placement for bass octave is a little different. It should hug the clef.
 				pitch = 3;
@@ -57,7 +61,7 @@ var createClef = function (elem, tuneNumber) {
 		}
 	}
 	return abselem;
-};
+}
 
 function clefOffsets(clef) {
 	switch (clef) {
