@@ -1,9 +1,11 @@
+/** Looks up the fonts of a tune's formatting, and turns them into the attributes of SVG text. */
 class GetFontAndAttr {
 	constructor(formatting, classes) {
 		this.formatting = formatting;
 		this.classes = classes;
 	}
 
+	/** Replaces the fonts that the engraver changes with the ones the tune sets. */
 	updateFonts(fontOverrides) {
 		if (fontOverrides.gchordfont)
 			this.formatting.gchordfont = fontOverrides.gchordfont;
@@ -15,6 +17,7 @@ class GetFontAndAttr {
 			this.formatting.vocalfont = fontOverrides.vocalfont;
 	}
 
+	/** The font family without the quotes around it. */
 	getFamily(type) {
 		if (type[0] === '"' && type[type.length - 1] === '"') {
 			return type.substring(1, type.length - 1);
@@ -22,6 +25,11 @@ class GetFontAndAttr {
 		return type;
 	}
 
+	/**
+	 * The font in pixels and the text attributes of `type`: the name of one of
+	 * the formatting's fonts, or a font in points. An unknown name gives Arial.
+	 * The result is `{ font, attr }`. The font has a `padding` for a font with a box.
+	 */
 	calc(type, klass) {
 		let font;
 		if (typeof type === 'string') {

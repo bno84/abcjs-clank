@@ -1,9 +1,15 @@
+/**
+ * Counts where the drawing is, to name the classes of the elements.
+ * The counters are null while not in a line, voice, measure or note.
+ */
 class Classes {
+	/** `options.shouldAddClasses`: whether generate returns any class names at all. */
 	constructor(options) {
 		this.shouldAddClasses = options.shouldAddClasses;
 		this.reset();
 	}
 
+	/** Starts over: not in any line. */
 	reset() {
 		this.lineNumber = null;
 		this.voiceNumber = null;
@@ -56,6 +62,7 @@ class Classes {
 		this.noteNumber++;
 	}
 
+	/** The number of measures in the lines before this one, and in this line so far. */
 	measureTotal() {
 		let total = 0;
 		for (let i = 0; i < this.lineNumber; i++)
@@ -65,6 +72,7 @@ class Classes {
 		return total;
 	}
 
+	/** The counters now, with the number of measures drawn so far in all lines. */
 	getCurrent() {
 		return {
 			line: this.lineNumber,
@@ -75,6 +83,7 @@ class Classes {
 		};
 	}
 
+	/** The class names for an element with the class(es) `c`, each with the "abcjs-" prefix. Nothing if classes are not wanted. */
 	generate(c) {
 		if (!this.shouldAddClasses)
 			return "";

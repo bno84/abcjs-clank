@@ -1,3 +1,7 @@
+/**
+ * Adds the class `addClass` to each element and removes `removeClass`. Sets the
+ * attribute that the element names in `highlight`, or else `fill`, to `color`.
+ */
 function setClass(elemset, addClass, removeClass, color) {
 	if (!elemset)
 		return;
