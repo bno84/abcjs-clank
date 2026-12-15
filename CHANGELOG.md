@@ -6,7 +6,9 @@ abcjs-clank forked from abcjs 6.7.3 (commit `dfdc2234`, tag `clank-fork-point`).
 For changes before the fork, see upstream's
 [RELEASE.md at 6.7.3](https://github.com/paulrosen/abcjs/blob/v6.7.3/RELEASE.md).
 
-## Unreleased
+## 0.3.0 (2026-12-15)
+
+No default soundfont, a pluggable note source, and a note cache per soundfont.
 
 ### Changed
 

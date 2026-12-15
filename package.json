@@ -1,6 +1,6 @@
 {
   "name": "@bno84/abcjs-clank",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Renderer for abc music notation. A fork of abcjs.",
   "type": "module",
   "sideEffects": false,
