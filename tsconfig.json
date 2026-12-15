@@ -1,11 +1,8 @@
 {
-	// Type check only (`pnpm typecheck`); the package ships its source.
-	// JavaScript files are part of the program but not checked (checkJs is
-	// off): a file opts in with `// @ts-check`, or by becoming TypeScript.
+	// Type check only (`pnpm typecheck`); the package ships its TypeScript
+	// source, which is also its types.
 	"compilerOptions": {
 		"noEmit": true,
-		"allowJs": true,
-		"checkJs": false,
 
 		"target": "es2022",
 		"lib": ["es2022", "dom", "dom.iterable"],
@@ -13,7 +10,7 @@
 
 		// Native ESM as Node and bundlers resolve it: relative imports name
 		// the real file, extension included. allowImportingTsExtensions lets
-		// those imports say `.ts` once the sources are TypeScript.
+		// those imports say `.ts`.
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"allowImportingTsExtensions": true,
@@ -35,5 +32,5 @@
 		"forceConsistentCasingInFileNames": true,
 		"skipLibCheck": false
 	},
-	"include": ["index.js", "version.js", "src", "types"]
+	"include": ["index.ts", "version.ts", "src"]
 }

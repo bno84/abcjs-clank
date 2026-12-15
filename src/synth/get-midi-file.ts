@@ -1,4 +1,5 @@
-import tunebook from '../api/abc_tunebook.js';
+import tunebook from '../api/abc_tunebook.ts';
+import type { RenderEngineParams } from '../api/abc_tunebook.ts';
 import midiCreate from '../midi/abc_midi_create.ts';
 import type { TuneObject } from '../data/abc_tune.ts';
 import type { SynthOptions } from './abc_midi_flattener.ts';
@@ -16,12 +17,13 @@ export interface MidiFileOptions extends SynthOptions {
 	fileName?: string;
 }
 
-/** `renderEngine` is set on the tunebook object when it loads. */
-interface RenderEngine {
-	renderEngine: (callback: (div: Element | null, tune: TuneObject, index: number) => string | Uint8Array, output: string, abc: string, params: MidiFileOptions) => string | Uint8Array;
-}
-
-const getMidiFile = function(source: string | TuneObject, options?: MidiFileOptions): string | Uint8Array {
+/**
+ * Makes the MIDI file of a tune. For the ABC of a tune book it makes one for
+ * each tune.
+ */
+function getMidiFile(source: string, options?: MidiFileOptions): Array<string | Uint8Array>;
+function getMidiFile(source: TuneObject, options?: MidiFileOptions): string | Uint8Array;
+function getMidiFile(source: string | TuneObject, options?: MidiFileOptions): string | Uint8Array | Array<string | Uint8Array> {
 	const params: MidiFileOptions = {};
 	if (options) {
 		for (const key in options) {
@@ -32,7 +34,7 @@ const getMidiFile = function(source: string | TuneObject, options?: MidiFileOpti
 	}
 	params.generateInline = false;
 
-	function callback(div: Element | null, tune: TuneObject, index: number): string | Uint8Array {
+	function callback(_div: unknown, tune: TuneObject, index: number): string | Uint8Array {
 		const downloadMidi = midiCreate(tune, params);
 		switch (params.midiOutputType) {
 			case "encoded":
@@ -57,10 +59,11 @@ const getMidiFile = function(source: string | TuneObject, options?: MidiFileOpti
 	}
 
 	if (typeof source === "string")
-		return (tunebook as unknown as RenderEngine).renderEngine(callback, "*", source, params);
+		// The options go to the parser whole, which reads the ones it knows.
+		return tunebook.renderEngine(callback, "*", source, params as unknown as RenderEngineParams) as Array<string | Uint8Array>;
 	else
 		return callback(null, source, 0);
-};
+}
 
 function isFunction(functionToCheck: unknown): boolean {
 	const getType = {};

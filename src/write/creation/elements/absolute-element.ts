@@ -136,6 +136,8 @@ class AbsoluteElement {
 	declare startTie?: boolean;
 	/** The element that this was cloned from, for tablature; it gets the classes of the drawn element. */
 	declare cloned?: AbsoluteElement;
+	/** The size of the lyrics of the note a tablature number is for; set by the tablature, and not read. */
+	declare lyricDim?: { bottom: number; height: number } | null;
 	/** The classes that replace the drawn ones, for tablature. */
 	declare overrideClasses?: string;
 	/** For a tempo: the range in the ABC, which selecting it needs. */

@@ -1,6 +1,6 @@
 import CreateSynthControl from './create-synth-control.ts';
 import CreateSynth from './create-synth.ts';
-import TimingCallbacks from '../api/abc_timing_callbacks.js';
+import TimingCallbacks from '../api/abc_timing_callbacks.ts';
 import activeAudioContext from './active-audio-context.ts';
 import type { TuneObject } from '../data/abc_tune.ts';
 import type { SynthOptions } from './abc_midi_flattener.ts';
@@ -33,34 +33,14 @@ export interface SynthStatus {
 	notesStatus?: SynthLoadResult | undefined;
 }
 
-/** `TimingCallbacks`, which is not yet TypeScript. */
-type TimingCallbacksConstructor = new (visualObj: TuneObject, options: {
-	beatCallback: SynthController['beatCallback'];
-	eventCallback: SynthController['eventCallback'];
-	lineEndCallback: SynthController['lineEndCallback'];
-	qpm: number | null;
-	extraMeasuresAtBeginning: number | undefined;
-	lineEndAnticipation: number | undefined;
-	beatSubdivisions: number;
-}) => Timer;
-
 /** The click on the progress bar. */
 type ProgressClick = MouseEvent;
-
-/** The timing callbacks, as the controller sets them up. */
-interface Timer {
-	reset: () => void;
-	stop: () => void;
-	start: (percent?: number) => void;
-	pause: () => void;
-	setProgress: (percent: number, units?: string) => void;
-}
 
 class SynthController {
 	declare warp: number;
 	declare cursorControl: CursorControl | null | undefined;
 	declare visualObj: TuneObject | null;
-	declare timer: Timer | null;
+	declare timer: TimingCallbacks | null;
 	declare midiBuffer: CreateSynth | null;
 	declare options: SynthOptions | null;
 	declare currentTempo: number | null;
@@ -187,7 +167,7 @@ constructor() {
 				subdivisions = parseInt(String(self.cursorControl.beatSubdivisions), 10);
 
 			// Need to create the TimingCallbacks after priming the midi so that the midi data is available for the callbacks.
-			self.timer = new (TimingCallbacks as unknown as TimingCallbacksConstructor)(visualObj, {
+			self.timer = new TimingCallbacks(visualObj, {
 				beatCallback: self.beatCallback,
 				eventCallback: self.eventCallback,
 				lineEndCallback: self.lineEndCallback,
@@ -256,7 +236,7 @@ constructor() {
 				if (self.cursorControl && self.cursorControl.onStart && typeof self.cursorControl.onStart === 'function')
 					self.cursorControl.onStart();
 				(self.midiBuffer as CreateSynth).start();
-				(self.timer as Timer).start(self.percent);
+				(self.timer as TimingCallbacks).start(self.percent);
 				if (self.control)
 					self.control.pushPlay(true);
 			} else {
@@ -347,7 +327,7 @@ constructor() {
 	};
 
 	self.finished = function () {
-		const timer = self.timer as Timer;
+		const timer = self.timer as TimingCallbacks;
 		timer.reset();
 		if (self.isLooping) {
 			timer.start(0);

@@ -47,6 +47,10 @@ export interface StaffGroupStaff {
 	bottomLine?: number;
 	/** A tablature staff. */
 	isTabStaff?: boolean;
+	/** For a tablature staff: the index of the staff it is for, plus one; set by the tablature, and not read. */
+	parentIndex?: number;
+	/** Where a tablature staff's lines start, as a fraction of a line; set by the tablature, and not read. */
+	dy?: number;
 	/** The pitch between two lines; set by the tablature, and 2 without it. */
 	linePitch?: number;
 	/** The tablature staffs of a staff; set by the tablature. */

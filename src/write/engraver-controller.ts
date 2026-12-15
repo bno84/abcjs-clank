@@ -15,7 +15,7 @@ import Classes from './helpers/classes.ts';
 import GetFontAndAttr from './helpers/get-font-and-attr.ts';
 import GetTextSize from './helpers/get-text-size.ts';
 import draw from './draw/draw.ts';
-import tablatures from '../tablatures/abc_tablatures.js';
+import tablatures from '../tablatures/abc_tablatures.ts';
 import findSelectableElement from './interactive/find-selectable-element.ts';
 import type { DrawnTune } from './draw/draw.ts';
 import type { Analysis } from './interactive/create-analysis.ts';
@@ -77,7 +77,7 @@ export interface MeasureSection {
 interface Dim { left: number; top: number; right: number; bottom: number }
 
 /** The tune, as the controller engraves it. The engraver adds `topText`, `bottomText`, and lines' `staffGroup` and `nonMusic`. */
-type EngravedTune = TuneObject & { tablatures?: unknown };
+type EngravedTune = TuneObject;
 
 /**
  * @class

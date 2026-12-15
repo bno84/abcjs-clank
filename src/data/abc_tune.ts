@@ -7,6 +7,8 @@ import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.ts';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
 import type EngraverController from '../write/engraver-controller.ts';
+import type { PluginInstance } from '../tablatures/abc_tablatures.ts';
+import type { WrapExplanation } from '../parse/wrap_lines.ts';
 import type AbsoluteElement from '../write/creation/elements/absolute-element.ts';
 import type { ChordGridLine, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemTempo } from './model.ts';
 
@@ -90,6 +92,10 @@ export interface TuneObject extends TuneData, Pick<Tune, TuneMethodName> {
 	tempoLocations?: Record<number, number>;
 	/** Set by `getMeterFraction`. */
 	meter?: MeterFraction;
+	/** Set by `renderEngine` for the `tablature` option; one entry for each staff, `null` for a staff without. */
+	tablatures?: Array<PluginInstance | null> | null;
+	/** Set when `renderAbc` wraps the lines: how it chose the line breaks. */
+	explanation?: string | WrapExplanation[];
 }
 
 type MetaTextKey = keyof MetaText;

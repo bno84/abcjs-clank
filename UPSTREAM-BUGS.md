@@ -373,3 +373,27 @@ A line of text with font changes is drawn by `renderText` through `richTextLine`
 - Reproduce: a tune with `%%MIDI drum d12 76 80` and `%%MIDI drumon` gives the first drum event a length of `102`, not `12`, in `setUpAudio`.
 
 The digits of a length such as `d12` are added with `num = num*10 + event[k]`. `event[k]` is a string, so `+` concatenates: `0*10 + "1"` is `"01"`, then `"01"*10 + "2"` is `"102"`. A single digit (`d2`) works, because `0*10 + "2"` is `"02"`, which multiplies as 2. The fork keeps this with a cast.
+
+## Tablature: a warning with existing warnings throws `Cannot read properties of undefined (reading 'push')`
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `setError` in `src/tablatures/abc_tablatures.ts`
+- Reproduce: render a tune that already has warnings with `tablature: [{instrument: 'banjo'}]`. Not run; found by reading.
+
+`setError` pushes to `tune.warning` when `tune.warnings` already exists. There is no `warning` field, so it throws. Without earlier warnings it sets `tune.warnings` correctly. The fork keeps this with a cast.
+
+## Tablature: `firstStaffOnly` throws for a staff without tablature
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `layoutTablatures` in `src/tablatures/abc_tablatures.ts`
+- Reproduce: render two lines of music with `tablature: [{instrument: '', firstStaffOnly: true}]`. Not run; found by reading.
+
+An empty `instrument` leaves a `null` placeholder in the tablature list. From the second staff line on, `layoutTablatures` reads `tabs[kk].params` for every entry without checking for `null`. The first loop in the same function does check. The fork keeps this with a cast.
+
+## Tablature: `hideTabSymbol` adds `undefined` to the voice, and `height` is never set
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `buildTabAbsolute` in `src/tablatures/render/tab-absolute-elements.ts`, `setRelative` in `src/tablatures/instruments/string-tablature.ts`
+- Reproduce: render with `tablature: [{instrument: 'violin', hideTabSymbol: true}]`. Not run; found by reading.
+
+With `hideTabSymbol`, `buildTabAbsolute` creates nothing and returns `undefined`, which the caller adds to the tablature voice's children. Separately, `StringTablature.setRelative` copies `this.height` to the bar's relative element, but `StringTablature` has no `height`, so the bar height becomes `undefined`. A rest with grace notes also adds them to the element of the previous note, through a function-scoped variable (`abs`), or throws without a previous note. The fork keeps all three.

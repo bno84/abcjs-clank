@@ -3,22 +3,21 @@
   "version": "0.1.0",
   "description": "Renderer for abc music notation. A fork of abcjs.",
   "type": "module",
-  "main": "index.js",
-  "module": "index.js",
-  "types": "types/index.d.ts",
+  "main": "index.ts",
+  "module": "index.ts",
+  "types": "index.ts",
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "default": "./index.js"
+      "types": "./index.ts",
+      "default": "./index.ts"
     },
     "./abcjs-audio.css": "./abcjs-audio.css",
     "./package.json": "./package.json"
   },
   "files": [
-    "index.js",
-    "version.js",
+    "index.ts",
+    "version.ts",
     "src/",
-    "types/",
     "abcjs-audio.css",
     "CHANGELOG.md"
   ],

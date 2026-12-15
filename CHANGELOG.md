@@ -18,6 +18,11 @@ For changes before the fork, see upstream's
 
 ### Changed
 
+- The library is now TypeScript: `index.ts`, `version.ts` and everything under `src/` (including the API, tablature and synth modules). Behaviour is unchanged; bugs found on the way are in `UPSTREAM-BUGS.md`.
+- **BREAKING:** the TypeScript sources replace `types/index.d.ts`. The package ships `index.ts` and `src/` as its types (`exports["."]`, `main`, `module` and `types` point at `index.ts`), and the hand-written declarations are gone.
+  The public types are stricter: upstream's `any` is replaced by precise types, and the tune model, render and parse options, tablature options, timing callbacks and synth classes are exported by name. Code that relied on the loose types can fail to type check.
+  Consumers need a bundler or a TypeScript setup that reads `.ts` files: Node does not strip types from files inside `node_modules`.
+  `getMidiFile` with ABC text returns an array with one file for each tune, as it always did at runtime; the old types said a single file.
 - **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.
   `require('@bno84/abcjs-clank')` no longer works. Use `import abcjs from '@bno84/abcjs-clank'`; the default export is the same `abcjs` object as before.
   Its top-level members are also named exports, for example `import { renderAbc, synth } from '@bno84/abcjs-clank'`.

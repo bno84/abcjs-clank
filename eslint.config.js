@@ -16,8 +16,9 @@ export default defineConfig(
 	},
 	js.configs.recommended,
 	// Syntax-only rules for every file. The type-aware rules are only applied
-	// to TypeScript below: on plain JavaScript nearly every value is `any`, so
-	// their no-unsafe-* rules would only report noise.
+	// to the library's TypeScript below: the test scripts are plain JavaScript,
+	// where nearly every value is `any` and their no-unsafe-* rules would only
+	// report noise.
 	tseslint.configs.recommended,
 	// The TypeScript sources also get the strict type-aware rules, with the
 	// types from tsconfig.json. The adjustments below apply to them too.
@@ -58,7 +59,7 @@ export default defineConfig(
 
 	// The library: browser ESM.
 	{
-		files: ['index.{js,ts}', 'version.{js,ts}', 'src/**/*.{js,ts}'],
+		files: ['index.ts', 'version.ts', 'src/**/*.ts'],
 		languageOptions: {
 			sourceType: 'module',
 			globals: globals.browser,
@@ -88,17 +89,6 @@ export default defineConfig(
 				caughtErrors: 'none',
 				varsIgnorePattern: '^_',
 			}],
-		},
-	},
-
-	// The hand-written public declarations inherited from upstream. Their
-	// `any` types are part of the published API: replacing them with
-	// `unknown` or narrower types would break consumers' type checks. They go
-	// away when the types are generated from the TypeScript sources.
-	{
-		files: ['types/index.d.ts'],
-		rules: {
-			'@typescript-eslint/no-explicit-any': 'off',
 		},
 	},
 

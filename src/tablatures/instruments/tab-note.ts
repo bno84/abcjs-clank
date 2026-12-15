@@ -1,3 +1,4 @@
+import type { KeyAccidental } from '../../const/key-accidentals.ts';
 import { noteToMidi, midiToNote } from '../../synth/note-to-midi.ts';
 
 /**
@@ -7,18 +8,35 @@ import { noteToMidi, midiToNote } from '../../synth/note-to-midi.ts';
  */
 
 
-function TabNote(note, clefTranspose) {
+class TabNote {
+	declare pitch: number;
+	declare pitchAltered: number;
+	declare name: string;
+	declare acc: number;
+	declare isSharp: boolean;
+	declare isKeySharp: boolean;
+	declare isDouble: boolean;
+	declare isAltered: boolean;
+	declare isFlat: boolean;
+	declare isKeyFlat: boolean;
+	declare natural: boolean | null;
+	declare quarter: string | null;
+	declare isLower: boolean;
+	declare hasComma: number;
+	declare isQuoted: number;
+
+constructor(note: string, clefTranspose?: number) {
 	//console.log("INIT/RENDER TabNote constructor")
-	var pitch = noteToMidi(note)
+	let pitch = noteToMidi(note)
 	if (clefTranspose)
 		pitch += clefTranspose
-	var newNote = midiToNote(pitch);
-	var isFlat = false;
-	var isSharp = false;
-	var natural = null;
-	var quarter = null;
-	var isDouble = false;
-	var acc = 0;
+	let newNote = midiToNote(pitch);
+	let isFlat = false;
+	let isSharp = false;
+	let natural: boolean | null = null;
+	let quarter: string | null = null;
+	let isDouble = false;
+	let acc = 0;
 
 	if (note.startsWith('_')) {
 		isFlat = true;
@@ -35,7 +53,7 @@ function TabNote(note, clefTranspose) {
 		}
 	} else if (note.startsWith('^')) {
 		isSharp = true;
-		acc = +1;
+		acc = 1;
 		// check quarter sharp
 		if (note[1] == '/') {
 			isSharp = false;
@@ -50,7 +68,7 @@ function TabNote(note, clefTranspose) {
 		natural = true;
 		acc = 0;
 	}
-	var isAltered = isFlat || isSharp || (quarter != null);
+	const isAltered = isFlat || isSharp || (quarter != null);
 	if (isAltered || natural) {
 		if ((quarter != null) || (isDouble)) {
 			newNote = note.slice(2);
@@ -58,8 +76,8 @@ function TabNote(note, clefTranspose) {
 			newNote = note.slice(1);
 		}
 	}
-	var hasComma = (newNote.match(/,/g) || []).length;
-	var hasQuote = (newNote.match(/'/g) || []).length;
+	const hasComma = (newNote.match(/,/g) || []).length;
+	const hasQuote = (newNote.match(/'/g) || []).length;
 
 	this.pitch = pitch
 	this.pitchAltered = 0
@@ -74,35 +92,22 @@ function TabNote(note, clefTranspose) {
 	this.natural = natural;
 	this.quarter = quarter;
 	this.isLower = (this.name == this.name.toLowerCase());
-	this.name = this.name[0].toUpperCase();
+	this.name = (this.name[0] as string).toUpperCase();
 	this.hasComma = hasComma;
 	this.isQuoted = hasQuote;
 }
 
-function cloneNote(self) {
-	var newNote = self.name;
-	var newTabNote = new TabNote(newNote);
-	newTabNote.pitch = self.pitch;
-	newTabNote.hasComma = self.hasComma;
-	newTabNote.isLower = self.isLower;
-	newTabNote.isQuoted = self.isQuoted;
-	newTabNote.isSharp = self.isSharp;
-	newTabNote.isKeySharp = self.isKeySharp;
-	newTabNote.isFlat = self.isFlat;
-	newTabNote.isKeyFlat = self.isKeyFlat;
-	return newTabNote;
-}
-TabNote.prototype.sameNoteAs = function (note) {
+sameNoteAs(note: TabNote): boolean {
 	//console.log("INIT TabNote sameNoteAs")
 	return note.pitch === this.pitch
-};
+}
 
-TabNote.prototype.isLowerThan = function (note) {
+isLowerThan(note: TabNote): boolean {
 	//console.log("INIT TabNote isLowerThan")
 	return note.pitch > this.pitch
-};
+}
 
-TabNote.prototype.checkKeyAccidentals = function (accidentals, measureAccidentals) {
+checkKeyAccidentals(accidentals: KeyAccidental[] | null | undefined, measureAccidentals: Record<string, string | undefined>): void {
 	//console.log("RENDER TabNote checkKeyAccidentals")
 	if (this.isAltered || this.natural)
 		return
@@ -115,9 +120,9 @@ TabNote.prototype.checkKeyAccidentals = function (accidentals, measureAccidental
 			case "^^": this.acc = 2; this.pitchAltered = 2; return;
 		}
 	} else if (accidentals) {
-		var curNote = this.name;
-		for (var iii = 0; iii < accidentals.length; iii++) {
-			var curAccidentals = accidentals[iii];
+		const curNote = this.name;
+		for (let iii = 0; iii < accidentals.length; iii++) {
+			const curAccidentals = accidentals[iii] as KeyAccidental;
 			if (curNote == curAccidentals.note.toUpperCase()) {
 				if (curAccidentals.acc == 'flat') {
 					this.acc = -1;
@@ -125,18 +130,18 @@ TabNote.prototype.checkKeyAccidentals = function (accidentals, measureAccidental
 					this.pitchAltered = -1
 				}
 				if (curAccidentals.acc == 'sharp') {
-					this.acc = +1;
+					this.acc = 1;
 					this.isKeySharp = true;
 					this.pitchAltered = 1
 				}
 			}
 		}
 	}
-};
+}
 
-TabNote.prototype.getAccidentalEquiv = function () {
+getAccidentalEquiv(): TabNote {
 	//console.log("TabNote getAccidentalEquiv")
-	var cloned = cloneNote(this);
+	let cloned = cloneNote(this);
 	if (cloned.isSharp || cloned.isKeySharp) {
 		cloned = cloned.nextNote();
 		cloned.isFlat = true;
@@ -149,39 +154,39 @@ TabNote.prototype.getAccidentalEquiv = function () {
 		cloned.isKeyFlat = false;
 	}
 	return cloned;
-};
+}
 
 
-TabNote.prototype.nextNote = function () {
+nextNote(): TabNote {
 	//console.log("INIT TabNote nextNote")
-	var note = midiToNote(this.pitch + 1 + this.pitchAltered)
+	const note = midiToNote(this.pitch + 1 + this.pitchAltered)
 	return new TabNote(note)
-};
+}
 
-TabNote.prototype.prevNote = function () {
+prevNote(): TabNote {
 	//console.log("TabNote prevNote")
-	var note = midiToNote(this.pitch - 1 + this.pitchAltered)
+	const note = midiToNote(this.pitch - 1 + this.pitchAltered)
 	return new TabNote(note)
-};
+}
 
-TabNote.prototype.emitNoAccidentals = function () {
+emitNoAccidentals(): string {
 	//console.log("TabNote emitNoAccidentals")
-	var returned = this.name;
+	let returned = this.name;
 	if (this.isLower) {
 		returned = returned.toLowerCase();
 	}
-	for (var ii = 0; ii < this.isQuoted; ii++) {
+	for (let ii = 0; ii < this.isQuoted; ii++) {
 		returned += "'";
 	}
-	for (var jj = 0; jj < this.hasComma; jj++) {
+	for (let jj = 0; jj < this.hasComma; jj++) {
 		returned += ",";
 	}
 	return returned;
-};
+}
 
-TabNote.prototype.emit = function () {
+emit(): string {
 	//console.log("INIT/RENDER TabNote emit")
-	var returned = this.name;
+	let returned = this.name;
 	if (this.isSharp || this.isKeySharp) {
 		returned = '^' + returned;
 		if (this.isDouble) {
@@ -204,17 +209,33 @@ TabNote.prototype.emit = function () {
 	if (this.natural) {
 		returned = '=' + returned;
 	}
-	for (var ii = 1; ii <= this.hasComma; ii++) {
+	for (let ii = 1; ii <= this.hasComma; ii++) {
 		returned += ',';
 	}
 
 	if (this.isLower) {
 		returned = returned.toLowerCase();
-		for (var jj = 1; jj <= this.isQuoted; jj++) {
+		for (let jj = 1; jj <= this.isQuoted; jj++) {
 			returned += "'";
 		}
 	}
 	return returned;
-};
+}
+
+}
+
+function cloneNote(self: TabNote): TabNote {
+	const newNote = self.name;
+	const newTabNote = new TabNote(newNote);
+	newTabNote.pitch = self.pitch;
+	newTabNote.hasComma = self.hasComma;
+	newTabNote.isLower = self.isLower;
+	newTabNote.isQuoted = self.isQuoted;
+	newTabNote.isSharp = self.isSharp;
+	newTabNote.isKeySharp = self.isKeySharp;
+	newTabNote.isFlat = self.isFlat;
+	newTabNote.isKeyFlat = self.isKeyFlat;
+	return newTabNote;
+}
 
 export default TabNote;
