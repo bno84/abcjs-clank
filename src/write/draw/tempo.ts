@@ -5,9 +5,9 @@ import drawRelativeElement from './relative.ts';
 import renderText from './text.ts';
 import type RelativeElement from '../creation/elements/relative-element.ts';
 import type TempoElement from '../creation/elements/tempo-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function drawTempo(renderer: DrawRenderer, params: TempoElement): void {
+function drawTempo(renderer: Renderer, params: TempoElement): void {
 	// The layout sets the x.
 	let x = params.x as number;
 	if (params.pitch === undefined)

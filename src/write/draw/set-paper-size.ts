@@ -1,6 +1,6 @@
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function setPaperSize(renderer: DrawRenderer, maxwidth: number, scale: number, responsive: string | undefined): void {
+function setPaperSize(renderer: Renderer, maxwidth: number, scale: number, responsive: string | undefined): void {
 	const w = (maxwidth + renderer.padding.left + renderer.padding.right) * scale;
 	let h = (renderer.y + renderer.padding.bottom) * scale;
 	if (renderer.isPrint)

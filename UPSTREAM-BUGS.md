@@ -333,3 +333,27 @@ A line of text with font changes is drawn by `renderText` through `richTextLine`
 - Reproduce: `pnpm oracle --abc 'X:1\nM:4/4\nK:G\nCDEF|' --options '{"add_classes":true}' --dump DIR`. The clef, key signature and time signature have `abcjs-m0` in their class, as the first notes do.
 
 `drawVoice` starts a measure for each child that is not a `staff-extra` element, so the clef and the signatures would not be counted as part of the first measure. It compares the type with `'staff-extra'`, but the types are `'staff-extra clef'`, `'staff-extra key-signature'` and `'staff-extra time-signature'`. The comparison never fails, so the check does nothing. This is a guess at the intent; the effect is only that these elements carry the measure class.
+
+## getMeasureWidths passes the timeBasedLayout option as expandToWidest
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `EngraverController.getMeasureWidths` in `src/write/engraver-controller.ts`
+- Reproduce: call `abcjs.tuneMetrics` (`src/api/tune-metrics.js`) with a `timeBasedLayout` option, and read the widths. The layout uses the normal spacing, not the grid.
+
+`getMeasureWidths` calls `layout(renderer, tune, 0, space, this.timeBasedLayout)`, but the fifth parameter of `layout` is `expandToWidest`, and `timeBasedLayout` is the sixth. A set `timeBasedLayout` is read as a true `expandToWidest`, and the grid layout is never used. The fork keeps this by passing `!!this.timeBasedLayout` and `undefined`.
+
+## Dragging with the mouse or keyboard never removes the dragging class
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `mouseUp` in `src/write/interactive/selection.ts`
+- Reproduce: render with `dragging: true`, press the mouse on a note and release it. The svg keeps the class `abcjs-dragging-in-progress`.
+
+`mouseUp` removes the class with `removeGlobalClass(this.renderer.svg, ...)`, but the renderer has a `paper`, not an `svg`, so the value is undefined and nothing is removed. `mouseDown` adds the class to `renderer.paper`. The fork keeps this by passing `undefined`.
+
+## Keyboard selection reports the index as a string
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `keyboardSelection` in `src/write/interactive/selection.ts`
+- Reproduce: render with `dragging: true`, focus a note and press Enter. The click listener gets `drag.index` as `"3"`, not `3`.
+
+`keyboardSelection` takes the index from `ev.target.dataset.index`, which is a string, and stores it in `dragIndex` without parsing. Mouse selection stores a number.

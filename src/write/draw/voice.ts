@@ -9,11 +9,11 @@ import renderText from './text.ts';
 import drawAbsolute from './absolute.ts';
 import type AbsoluteElement from '../creation/elements/absolute-element.ts';
 import type VoiceElement from '../creation/elements/voice-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 import type { StaffPos } from './selectables.ts';
 
-function drawVoice(renderer: DrawRenderer, params: VoiceElement, bartop: number, selectables: Selectables, staffPos: StaffPos): void {
+function drawVoice(renderer: Renderer, params: VoiceElement, bartop: number, selectables: Selectables, staffPos: StaffPos): void {
 	// The layout sets the width and the start.
 	const startx = params.startx as number;
 	const width = params.w - 1;

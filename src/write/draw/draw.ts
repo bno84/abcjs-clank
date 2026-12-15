@@ -8,13 +8,13 @@ import nonMusic from './non-music.ts';
 import spacing from '../helpers/spacing.ts';
 import Selectables from './selectables.ts';
 import drawChordGrid from './chord-grid.ts';
-import type { ChordGridLine, Formatting } from '../../data/model.ts';
+import type { TuneData } from '../../data/model.ts';
 import type { TextBlockRow } from '../creation/add-text-if.ts';
 import type StaffGroupElement from '../creation/elements/staff-group-element.ts';
 import type { StaffGroupStaff } from '../creation/elements/staff-group-element.ts';
 import type Classes from '../helpers/classes.ts';
 import type { GroupOptions } from '../svg.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type { Selectable, SelectTypes } from './selectables.ts';
 
 /** Rows of text, as a TopText, a BottomText, a Subtitle, a FreeText or a Separator has them. */
@@ -22,23 +22,8 @@ export interface TextRows {
 	rows: TextBlockRow[];
 }
 
-/** A line of the tune, as the engraver controller has prepared it for drawing. */
-export interface DrawnLine {
-	/** Set for a line of music; then there is a staffGroup. */
-	staff?: unknown;
-	vskip?: number | undefined;
-	staffGroup: StaffGroupElement;
-	nonMusic?: TextRows;
-}
-
-/** The tune, as the engraver controller has prepared it for drawing. */
-export interface DrawnTune {
-	formatting: Formatting;
-	lines: DrawnLine[];
-	topText: TextRows;
-	bottomText?: TextRows;
-	chordGrid?: ChordGridLine[];
-}
+/** The tune, as the engraver controller has prepared it for drawing: it made the top text, and a staff group for each music line. */
+export type DrawnTune = TuneData & { topText: TextRows };
 
 /** What draw returns. The staff groups know which line they are from. */
 export interface DrawResult {
@@ -46,7 +31,7 @@ export interface DrawResult {
 	selectables: Selectable[];
 }
 
-function draw(renderer: DrawRenderer, classes: Classes, abcTune: DrawnTune, width: number, maxWidth: number, responsive: string | undefined, scale: number, selectTypes: SelectTypes, tuneNumber: number, lineOffset: number, chordGrid: string | boolean | undefined): DrawResult {
+function draw(renderer: Renderer, classes: Classes, abcTune: DrawnTune, width: number, maxWidth: number, responsive: string | undefined, scale: number, selectTypes: SelectTypes, tuneNumber: number, lineOffset: number, chordGrid: string | boolean | undefined): DrawResult {
 	const selectables = new Selectables(renderer.paper, selectTypes, tuneNumber);
 	const groupClasses: GroupOptions = {}
 	if (classes.shouldAddClasses)
@@ -69,6 +54,7 @@ function draw(renderer: DrawRenderer, classes: Classes, abcTune: DrawnTune, widt
 	if (!suppressMusic) {
 		for (const [line, abcLine] of abcTune.lines.entries()) {
 			classes.incrLine();
+			// The controller made a staff group for each music line.
 			if (abcLine.staff) {
 				// MAE 26 May 2025 - for incipits staff count limiting
 				nStaves++;
@@ -85,10 +71,10 @@ function draw(renderer: DrawRenderer, classes: Classes, abcTune: DrawnTune, widt
 				}
 				const lastStaffGroup = staffgroups[staffgroups.length - 1];
 				if (lastStaffGroup)
-					addStaffPadding(renderer, renderer.spacing.staffSeparation, lastStaffGroup, abcLine.staffGroup);
+					addStaffPadding(renderer, renderer.spacing.staffSeparation, lastStaffGroup, abcLine.staffGroup as StaffGroupElement);
 				else if (line > 0) // This happens if there is non-music stuff before the first staff line
 					renderer.moveY(renderer.spacing.staffSeparation)
-				const staffgroup = engraveStaffLine(renderer, abcLine.staffGroup, selectables, line);
+				const staffgroup = engraveStaffLine(renderer, abcLine.staffGroup as StaffGroupElement, selectables, line);
 				staffgroup.line = lineOffset + line; // If there are non-music lines then the staffgroup array won't line up with the line array, so this keeps track.
 				staffgroups.push(staffgroup);
 				renderer.paper.closeGroup()
@@ -118,14 +104,14 @@ function draw(renderer: DrawRenderer, classes: Classes, abcTune: DrawnTune, widt
 	return { staffgroups: staffgroups, selectables: selectables.getElements() };
 }
 
-function engraveStaffLine(renderer: DrawRenderer, staffGroup: StaffGroupElement, selectables: Selectables, lineNumber: number): StaffGroupElement {
+function engraveStaffLine(renderer: Renderer, staffGroup: StaffGroupElement, selectables: Selectables, lineNumber: number): StaffGroupElement {
 	drawStaffGroup(renderer, staffGroup, selectables, lineNumber);
 	const height = staffGroup.height * spacing.STEP;
 	renderer.moveY(height);
 	return staffGroup;
 }
 
-function addStaffPadding(renderer: DrawRenderer, staffSeparation: number, lastStaffGroup: StaffGroupElement, thisStaffGroup: StaffGroupElement): void {
+function addStaffPadding(renderer: Renderer, staffSeparation: number, lastStaffGroup: StaffGroupElement, thisStaffGroup: StaffGroupElement): void {
 	const lastStaff = lastStaffGroup.staffs[lastStaffGroup.staffs.length - 1] as StaffGroupStaff;
 	const lastBottomLine = -(lastStaff.bottom - 2); // The 2 is because the scale goes to 2 below the last line.
 	const nextTopLine = (thisStaffGroup.staffs[0] as StaffGroupStaff).top - 10; // Because 10 represents the top line.

@@ -6,10 +6,10 @@ import renderText from './text.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
 import type TripletElem from '../creation/elements/triplet-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawTriplet(renderer: DrawRenderer, params: TripletElem, selectables: Selectables): SVGGElement | null | undefined {
+function drawTriplet(renderer: Renderer, params: TripletElem, selectables: Selectables): SVGGElement | null | undefined {
 	renderer.paper.openGroup({ klass: renderer.controller.classes.generate('triplet ' + params.durationClass), "data-name": "triplet" });
 	// The layout sets these when it closes the triplet; the anchor and the end are only needed without a beam.
 	const anchor2 = params.anchor2 as NonNullable<TripletElem['anchor2']>;
@@ -27,7 +27,7 @@ function drawLine(l: number, t: number, r: number, b: number): string {
 	return sprintf("M %f %f L %f %f", roundNumber(l), roundNumber(t), roundNumber(r), roundNumber(b));
 }
 
-function drawBracket(renderer: DrawRenderer, x1: number, y1: number, x2: number, y2: number, up: boolean): void {
+function drawBracket(renderer: Renderer, x1: number, y1: number, x2: number, y2: number, up: boolean): void {
 	y1 = renderer.calcY(y1);
 	y2 = renderer.calcY(y2);
 	const bracketHeight = up ? 5 : -5;

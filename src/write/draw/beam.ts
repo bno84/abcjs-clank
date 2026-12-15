@@ -4,9 +4,9 @@
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
 import type BeamElem from '../creation/elements/beam-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function drawBeam(renderer: DrawRenderer, params: BeamElem): SVGPathElement[] | undefined {
+function drawBeam(renderer: Renderer, params: BeamElem): SVGPathElement[] | undefined {
 	if (params.beams.length === 0) return;
 
 	let pathString = "";
@@ -37,7 +37,7 @@ function drawBeam(renderer: DrawRenderer, params: BeamElem): SVGPathElement[] | 
 	return [el];
 }
 
-function draw(renderer: DrawRenderer, startX: number, startY: number, endX: number, endY: number, dy: number): string {
+function draw(renderer: Renderer, startX: number, startY: number, endX: number, endY: number, dy: number): string {
 	// the X coordinates are actual coordinates, but the Y coordinates are in pitches.
 	startY = roundNumber(renderer.calcY(startY));
 	endY = roundNumber(renderer.calcY(endY));
@@ -49,7 +49,7 @@ function draw(renderer: DrawRenderer, startX: number, startY: number, endX: numb
 		"L" + endX + " " + endY2 + " L" + startX + " " + startY2 + "z";
 }
 
-function getSlope(renderer: DrawRenderer, startX: number, startY: number, endX: number, endY: number): number {
+function getSlope(renderer: Renderer, startX: number, startY: number, endX: number, endY: number): number {
 	return (endY - startY) / (endX - startX);
 }
 

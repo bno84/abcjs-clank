@@ -1,5 +1,5 @@
 import type Svg from '../svg.ts';
-import type { DrawController } from './draw-renderer.ts';
+import type EngraverController from '../engraver-controller.ts';
 
 /**
  * Begin a group of glyphs that will always be moved, scaled and highlighted together
@@ -8,13 +8,13 @@ import type { DrawController } from './draw-renderer.ts';
 class Group {
 	declare ingroup: boolean;
 	declare paper?: Svg;
-	declare controller?: DrawController;
+	declare controller?: EngraverController;
 
 	constructor() {
 		this.ingroup = false;
 	}
 
-	beginGroup(paper: Svg, controller: DrawController): void {
+	beginGroup(paper: Svg, controller: EngraverController): void {
 		this.paper = paper;
 		this.controller = controller;
 		this.ingroup = true;

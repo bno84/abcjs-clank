@@ -18,10 +18,10 @@ import type { StaffGroupStaff } from '../creation/elements/staff-group-element.t
 import type VoiceElement from '../creation/elements/voice-element.ts';
 import type { TextBlockRow } from '../creation/add-text-if.ts';
 import type { FontAndAttr } from '../helpers/get-font-and-attr.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawStaffGroup(renderer: DrawRenderer, params: StaffGroupElement, selectables: Selectables, lineNumber: number): void {
+function drawStaffGroup(renderer: Renderer, params: StaffGroupElement, selectables: Selectables, lineNumber: number): void {
 	// We enter this method with renderer.y pointing to the topmost coordinate that we're allowed to draw.
 	// All of the children that will be drawn have a relative "pitch" set, where zero is the first ledger line below the staff.
 	// renderer.y will be offset at the beginning of each staff by the amount required to make the relative pitch work.
@@ -186,7 +186,7 @@ function drawStaffGroup(renderer: DrawRenderer, params: StaffGroupElement, selec
 	}
 }
 
-function printBrace(renderer: DrawRenderer, absoluteY: number | undefined, brace: BraceElem[] | undefined, index: number, selectables: Selectables): void {
+function printBrace(renderer: Renderer, absoluteY: number | undefined, brace: BraceElem[] | undefined, index: number, selectables: Selectables): void {
 	if (brace) {
 		for (const item of brace) {
 			if (item.isStartVoice(index)) {
@@ -202,7 +202,7 @@ function printBrace(renderer: DrawRenderer, absoluteY: number | undefined, brace
 // 	renderer.paper.pathToBack({path:"M 0 " + y + " L 0 0", stroke:"none", fill:"none", "stroke-opacity": 0, "fill-opacity": 0, 'class': renderer.controller.classes.generate(className), 'data-vertical': y });
 // }
 
-function boxAllElements(renderer: DrawRenderer, voices: VoiceElement[], which: number[]): void {
+function boxAllElements(renderer: Renderer, voices: VoiceElement[], which: number[]): void {
 	for (const voiceIndex of which) {
 		const children = (voices[voiceIndex] as VoiceElement).children;
 		for (const elem of children) {

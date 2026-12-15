@@ -5,10 +5,10 @@ import sprintf from './sprintf.ts';
 import printPath from './print-path.ts';
 import roundNumber from './round-number.ts';
 import type CrescendoElem from '../creation/elements/crescendo-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawCrescendo(renderer: DrawRenderer, params: CrescendoElem, selectables: Selectables): SVGPathElement[] {
+function drawCrescendo(renderer: Renderer, params: CrescendoElem, selectables: Selectables): SVGPathElement[] {
 	if (params.pitch === undefined)
 		window.console.error("Crescendo Element y-coordinate not set.");
 	// An unset pitch is logged above, and the wedge goes to NaN as before.
@@ -29,7 +29,7 @@ function drawCrescendo(renderer: DrawRenderer, params: CrescendoElem, selectable
 	return [el];
 }
 
-function drawLine(renderer: DrawRenderer, y1: number, y2: number, y3: number, y4: number, left: number, right: number): SVGPathElement {
+function drawLine(renderer: Renderer, y1: number, y2: number, y3: number, y4: number, left: number, right: number): SVGPathElement {
 	y1 = roundNumber(y1);
 	y2 = roundNumber(y2);
 	y3 = roundNumber(y3);

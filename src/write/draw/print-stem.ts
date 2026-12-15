@@ -1,9 +1,9 @@
 import elementGroup from './group-elements.ts';
 import roundNumber from './round-number.ts';
 import type { SvgAttributes } from '../svg.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function printStem(renderer: DrawRenderer, x: number, dx: number, y1: number, y2: number, klass?: string | null, name?: string | null): SVGLineElement | SVGPathElement {
+function printStem(renderer: Renderer, x: number, dx: number, y1: number, y2: number, klass?: string | null, name?: string | null): SVGLineElement | SVGPathElement {
 	if (dx < 0 || y1 < y2) { // correct path "handedness" for intersection with other elements
 		const tmp = roundNumber(y2);
 		y2 = roundNumber(y1);

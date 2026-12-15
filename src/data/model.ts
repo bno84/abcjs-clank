@@ -2,13 +2,15 @@
 // and `tune.formatting`, and what the renderer, the synth and consumers walk.
 //
 // Parts of it are filled in later than parsing: `abselem` and `staffGroup` by
-// the renderer, `midiPitches` by the synth. `staffGroup` is typed loosely here
-// until the renderer is TypeScript.
+// the renderer, `midiPitches` by the synth.
 //
 // Drawing also renames the `el_type` of key and meter items to "keySignature"
 // and "timeSignature", and gives the staff's own clef, key and meter an
 // `el_type`. `deline()` turns the staff's meter, key and clef objects into
 // voice items, which changes them in the original lines too.
+
+import type StaffGroupElement from '../write/creation/elements/staff-group-element.ts';
+import type { TextRows } from '../write/draw/draw.ts';
 
 import type AbsoluteElement from '../write/creation/elements/absolute-element.ts';
 
@@ -410,12 +412,6 @@ export interface Staff {
 	annotationfont?: Font;
 }
 
-/** The drawn system of a music line, added by the renderer; typed when the renderer is TypeScript. */
-export interface RenderedStaffGroup {
-	/** The width of the system. */
-	w: number;
-}
-
 // The kinds of line exclude each other's fields, so `if (line.staff)` narrows a TuneLine.
 interface LineKinds {
 	staff?: never;
@@ -427,13 +423,16 @@ interface LineKinds {
 }
 
 interface LineBase {
+	/** The drawn text of a line that is not music, added by the engraver controller. */
+	nonMusic?: TextRows;
 	/** Extra space above the line, from `%%vskip`. */
 	vskip?: number;
 }
 
 export interface MusicLine extends LineBase, Omit<LineKinds, 'staff' | 'staffGroup'> {
 	staff: Staff[];
-	staffGroup?: RenderedStaffGroup;
+	/** The drawn system, added by the engraver controller. */
+	staffGroup?: StaffGroupElement;
 }
 
 export interface SubtitleLine extends LineBase, Omit<LineKinds, 'subtitle'> {
@@ -672,4 +671,8 @@ export interface TuneData {
 	/** With the `chordGrid` option: the chords of the tune, for a chord chart. */
 	chordGrid?: ChordGridLine[];
 	warnings?: string[];
+	/** The drawn text above the music, added by the engraver controller. */
+	topText?: TextRows;
+	/** The drawn text below the music, added by the engraver controller. */
+	bottomText?: TextRows;
 }

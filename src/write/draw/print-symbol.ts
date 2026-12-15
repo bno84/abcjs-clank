@@ -1,7 +1,7 @@
 import renderText from './text.ts';
 import glyphs from '../creation/glyphs.ts';
 import elementGroup from './group-elements.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
 /** How to draw a symbol. */
 export interface PrintSymbolOptions {
@@ -18,7 +18,7 @@ export interface PrintSymbolOptions {
  * if symbol is a multichar string without a . (as in scripts.staccato) 1 symbol per char is assumed
  * not scaled if not in printgroup
  */
-function printSymbol(renderer: DrawRenderer, x: number, offset: number, symbol: string | null | undefined, options: PrintSymbolOptions): SVGPathElement | SVGGElement | null | undefined {
+function printSymbol(renderer: Renderer, x: number, offset: number, symbol: string | null | undefined, options: PrintSymbolOptions): SVGPathElement | SVGGElement | null | undefined {
 	// TODO-PER: what happened to scalex, and scaley? That might have been a bug introduced in refactoring
 	let el: SVGPathElement | null | undefined;
 	let ycorr: number;

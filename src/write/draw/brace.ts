@@ -5,13 +5,13 @@ import sprintf from './sprintf.ts';
 import spacing from '../helpers/spacing.ts';
 import renderText from './text.ts';
 import type BraceElem from '../creation/elements/brace-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
 /** Seven numbers: the offsets of the points of a curve. */
 type CurveOffsets = [number, number, number, number, number, number, number];
 
-function drawBrace(renderer: DrawRenderer, params: BraceElem, selectables: Selectables): SVGElement | null | undefined {
+function drawBrace(renderer: Renderer, params: BraceElem, selectables: Selectables): SVGElement | null | undefined {
 	// The absoluteY number is the spot where the note on the first ledger line is drawn (i.e. middle C if treble clef)
 	// The STEP offset here moves it to the top and bottom lines
 	const startY = (params.startVoice.staff.absoluteY as number) - spacing.STEP * 10;
@@ -27,7 +27,7 @@ function drawBrace(renderer: DrawRenderer, params: BraceElem, selectables: Selec
 	return draw(renderer, params.x as number, startY, params.endY, params.type, params.header, selectables);
 }
 
-function straightPath(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
+function straightPath(renderer: Renderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
 	xLeft += spacing.STEP;
 	const xLineWidth = spacing.STEP * 0.75;
 	const yOverlap = spacing.STEP * 0.75;
@@ -60,7 +60,7 @@ function straightPath(renderer: DrawRenderer, xLeft: number, yTop: number, yBott
 	return renderer.paper.path({ path: pathString, stroke: renderer.foregroundColor, fill: renderer.foregroundColor, 'class': renderer.controller.classes.generate(type), "data-name": type });
 }
 
-function curvyPath(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
+function curvyPath(renderer: Renderer, xLeft: number, yTop: number, yBottom: number, type: string): SVGPathElement {
 	const yHeight = yBottom - yTop;
 
 	let pathString = curve(xLeft,
@@ -87,7 +87,7 @@ function curve(xLeft: number, yTop: number, xCurve: CurveOffsets, yCurve: CurveO
 		xLeft + xCurve[6], yTop + yCurve[6]);
 }
 
-function draw(renderer: DrawRenderer, xLeft: number, yTop: number, yBottom: number, type: 'brace' | 'bracket', header: string | undefined, selectables: Selectables): SVGElement | null | undefined {//Tony
+function draw(renderer: Renderer, xLeft: number, yTop: number, yBottom: number, type: 'brace' | 'bracket', header: string | undefined, selectables: Selectables): SVGElement | null | undefined {//Tony
 	let ret: SVGElement | null | undefined;
 	if (header) {
 		renderer.paper.openGroup({ klass: renderer.controller.classes.generate("staff-extra voice-name"), "data-name": type });

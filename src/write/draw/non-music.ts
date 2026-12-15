@@ -6,7 +6,7 @@ import drawSeparator from './separator.ts';
 import renderText from './text.ts';
 import type { Font, FontName } from '../../data/model.ts';
 import type { TextBlockRow, TextPhrase } from '../creation/add-text-if.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
 /** The fields of the kinds of row, each of which a row may or may not have. */
@@ -29,7 +29,7 @@ interface RowFields {
 	endGroup?: string | undefined;
 }
 
-function nonMusic(renderer: DrawRenderer, obj: { rows: TextBlockRow[] }, selectables?: Selectables): void {
+function nonMusic(renderer: Renderer, obj: { rows: TextBlockRow[] }, selectables?: Selectables): void {
 	// Only a row with an absElemType needs the selectables, and the callers that pass none have no such rows.
 	const selectable = selectables as Selectables;
 	for (let i = 0; i < obj.rows.length; i++) {

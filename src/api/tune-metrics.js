@@ -1,5 +1,5 @@
 import tunebook from './abc_tunebook.js';
-import EngraverController from '../write/engraver-controller.js';
+import EngraverController from '../write/engraver-controller.ts';
 
 var tuneMetrics = function(abc, params) {
     function callback(div, tune, tuneNumber, abcString) {

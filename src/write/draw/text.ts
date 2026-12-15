@@ -20,7 +20,7 @@ import type { Font, FontName } from '../../data/model.ts';
 import type { TextPhrase } from '../creation/add-text-if.ts';
 import type { FontAndAttr } from '../helpers/get-font-and-attr.ts';
 import type { FontAttributes, RichTextPhrase } from '../svg.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
 /** What renderText draws, as described above. Either `text` or `phrases` is set. */
 export interface TextParams {
@@ -53,7 +53,7 @@ type PlacedAttributes = Omit<FontAttributes, 'class'> & {
 	'data-name'?: string;
 };
 
-function renderText(renderer: DrawRenderer, params: TextParams, alreadyInGroup?: boolean): SVGTextElement | SVGGElement | null | undefined {
+function renderText(renderer: Renderer, params: TextParams, alreadyInGroup?: boolean): SVGTextElement | SVGGElement | null | undefined {
 	let y = params.y;
 
 	// TODO-PER: Probably need to merge the regular text and rich text better. At the least, rich text loses the font box.

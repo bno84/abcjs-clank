@@ -5,7 +5,7 @@ import printSymbol from './print-symbol.ts';
 import type RelativeElement from '../creation/elements/relative-element.ts';
 import type { RelativeContent } from '../creation/elements/relative-element.ts';
 import type Svg from '../svg.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
 /** The text of an element that is drawn from a number or a string, such as a bar number. */
 function labelOf(c: RelativeContent): string {
@@ -34,7 +34,7 @@ function textOf(c: RelativeContent): string {
 //   ledger: a ledger line.
 // The pitch is in steps on the staff, and is turned into a y with renderer.calcY.
 // If the element has been scaled then the drawn element is scaled around its x and y.
-function drawRelativeElement(renderer: DrawRenderer, params: RelativeElement, bartop?: number): SVGElement | null | undefined {
+function drawRelativeElement(renderer: Renderer, params: RelativeElement, bartop?: number): SVGElement | null | undefined {
 	if (params.pitch === undefined)
 		window.console.error(params.type + " Relative Element y-coordinate not set.");
 	// An unset pitch is logged above, and the element goes to NaN as before.

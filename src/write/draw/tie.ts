@@ -2,10 +2,10 @@ import sprintf from './sprintf.ts';
 import roundNumber from './round-number.ts';
 import type { ClassCounters } from '../helpers/classes.ts';
 import type TieElem from '../creation/elements/tie-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawTie(renderer: DrawRenderer, params: TieElem, linestartx: number, lineendx: number, selectables: Selectables): SVGPathElement[] {
+function drawTie(renderer: Renderer, params: TieElem, linestartx: number, lineendx: number, selectables: Selectables): SVGPathElement[] {
 	layout(params, linestartx, lineendx);
 
 	let klass = '';
@@ -60,7 +60,7 @@ function layout(params: TieElem, lineStartX: number, lineEndX: number): void {
 	params.avoidCollisionAbove();
 }
 
-function drawArc(renderer: DrawRenderer, x1: number, x2: number, pitch1: number, pitch2: number, above: boolean, klass: string, isTie: boolean | undefined, dotted: boolean | undefined): SVGPathElement {
+function drawArc(renderer: Renderer, x1: number, x2: number, pitch1: number, pitch2: number, above: boolean, klass: string, isTie: boolean | undefined, dotted: boolean | undefined): SVGPathElement {
 	// If it is a tie vs. a slur, draw it shallower.
 	const spacing = isTie ? 1.2 : 1.5;
 

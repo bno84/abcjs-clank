@@ -1,5 +1,5 @@
-import highlight from '../interactive/highlight.js';
-import unhighlight from '../interactive/unhighlight.js';
+import highlight from '../interactive/highlight.ts';
+import unhighlight from '../interactive/unhighlight.ts';
 import type Svg from '../svg.ts';
 import type { SvgAttributes } from '../svg.ts';
 

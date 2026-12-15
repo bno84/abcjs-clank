@@ -1,9 +1,9 @@
 // drawSeparator: draws the `%%sep` line, a thin rule that is centered on the
 // page and has the given width, at the renderer's current y.
 
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function drawSeparator(renderer: DrawRenderer, width: number): void {
+function drawSeparator(renderer: Renderer, width: number): void {
 	const fill = "rgba(0,0,0,255)";
 	const stroke = "rgba(0,0,0,0)";
 	const y = Math.round(renderer.y);

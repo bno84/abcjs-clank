@@ -4,11 +4,11 @@ import spacing from '../helpers/spacing.ts';
 import setClass from '../helpers/set-class.ts';
 import elementGroup from './group-elements.ts';
 import type AbsoluteElement from '../creation/elements/absolute-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 import type { StaffPos } from './selectables.ts';
 
-function drawAbsolute(renderer: DrawRenderer, params: AbsoluteElement, bartop: number, selectables: Selectables, staffPos: StaffPos): void {
+function drawAbsolute(renderer: Renderer, params: AbsoluteElement, bartop: number, selectables: Selectables, staffPos: StaffPos): void {
 	if (params.invisible) return;
 	const isTempo = params.children.length > 0 && params.children[0]?.type === "TempoElement";
 	params.elemset = [];

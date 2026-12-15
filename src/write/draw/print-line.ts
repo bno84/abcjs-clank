@@ -1,9 +1,9 @@
 import sprintf from './sprintf.ts';
 import roundNumber from './round-number.ts';
 import type { SvgAttributes } from '../svg.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 
-function printLine(renderer: DrawRenderer, x1: number, x2: number, y: number, klass: string | null | undefined, name: string | null | undefined, dy: number): SVGLineElement | SVGPathElement {
+function printLine(renderer: Renderer, x1: number, x2: number, y: number, klass: string | null | undefined, name: string | null | undefined, dy: number): SVGLineElement | SVGPathElement {
 	const fill = renderer.foregroundColor;
 	x1 = roundNumber(x1);
 	x2 = roundNumber(x2);

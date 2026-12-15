@@ -12,10 +12,10 @@ import roundNumber from './round-number.ts';
 import type AbsoluteElement from '../creation/elements/absolute-element.ts';
 import type GlissandoElem from '../creation/elements/glissando-element.ts';
 import type RelativeElement from '../creation/elements/relative-element.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawGlissando(renderer: DrawRenderer, params: GlissandoElem, selectables: Selectables): SVGPathElement[] {
+function drawGlissando(renderer: Renderer, params: GlissandoElem, selectables: Selectables): SVGPathElement[] {
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream; heads is always an array
 	if (!params.anchor1 || !params.anchor2 || !params.anchor1.heads || !params.anchor2.heads || params.anchor1.heads.length === 0 || params.anchor2.heads.length === 0)
 		window.console.error("Glissando Element not set.");
@@ -77,7 +77,7 @@ function segment(arr: Offsets, slope: number): string {
 	return ret
 }
 
-function drawSquiggly(renderer: DrawRenderer, x: number, y: number, num: number, slope: number): SVGPathElement {
+function drawSquiggly(renderer: Renderer, x: number, y: number, num: number, slope: number): SVGPathElement {
 	let p = sprintf("M %f %f", x, y);
 	p += segment(leftStart, slope)
 	let i

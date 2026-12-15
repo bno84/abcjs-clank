@@ -6,21 +6,9 @@ import flatten from '../synth/abc_midi_flattener.js';
 import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
+import type EngraverController from '../write/engraver-controller.ts';
 import type AbsoluteElement from '../write/creation/elements/absolute-element.ts';
-import type StaffGroupElement from '../write/creation/elements/staff-group-element.ts';
 import type { ChordGridLine, Formatting, KeySignature, LineBreakSection, Meter, MetaText, MetaTextInfo, MidiGracePitch, MidiPitch, TempoProperties, TuneData, TuneLine, VoiceItem, VoiceItemTempo } from './model.ts';
-
-// ---- What the timing code reads from the engraver ----
-
-/**
- * The engraver of a drawn tune (`tune.engraver`): the engraver controller,
- * which is not TypeScript yet, so this is only what the timing code reads.
- */
-export interface TimingEngraver {
-	staffgroups: Array<StaffGroupElement | null | undefined>;
-	selectables?: unknown[];
-	findSelectableElement(target: Element): unknown;
-}
 
 // ---- Timing events ----
 
@@ -93,7 +81,7 @@ export type TuneMethodName = 'addElementToEvents' | 'addUsefulCallbackInfo' | 'g
  */
 export interface TuneObject extends TuneData, Pick<Tune, TuneMethodName> {
 	/** Set when the tune is drawn. */
-	engraver?: TimingEngraver;
+	engraver?: EngraverController;
 	/** Set by `setTiming`. */
 	noteTimings?: TimingEvent[];
 	totalTime?: number | undefined;
@@ -421,6 +409,7 @@ export class Tune {
 		// For a drawn tune only (setTiming checks); upstream throws a TypeError otherwise.
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- see above
 		for (const group of this.engraver!.staffgroups) {
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- selectables is unset until the tune is drawn
 			if (group && group.staffs.length > 0) {
 				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- staffs is not empty
 				const firstStaff = group.staffs[0]!;
@@ -636,12 +625,14 @@ export class Tune {
 	}
 
 	findSelectableElement(this: TuneObject, target: Element): unknown {
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- selectables is unset until the tune is drawn
 		if (this.engraver && this.engraver.selectables)
 			return this.engraver.findSelectableElement(target)
 		return null
 	}
 
 	getSelectableArray(this: TuneObject): unknown[] {
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- selectables is unset until the tune is drawn
 		if (this.engraver && this.engraver.selectables)
 			return this.engraver.selectables
 		return []

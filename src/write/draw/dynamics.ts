@@ -3,10 +3,10 @@
 
 import printSymbol from './print-symbol.ts';
 import type DynamicDecoration from '../creation/elements/dynamic-decoration.ts';
-import type { DrawRenderer } from './draw-renderer.ts';
+import type Renderer from '../renderer.ts';
 import type Selectables from './selectables.ts';
 
-function drawDynamics(renderer: DrawRenderer, params: DynamicDecoration, selectables: Selectables): Array<SVGElement | null | undefined> {
+function drawDynamics(renderer: Renderer, params: DynamicDecoration, selectables: Selectables): Array<SVGElement | null | undefined> {
 	if (params.pitch === undefined)
 		window.console.error("Dynamic Element y-coordinate not set.");
 	const scalex = 1;
