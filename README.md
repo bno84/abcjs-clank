@@ -58,6 +58,9 @@ import { renderAbc, synth } from '@bno84/abcjs-clank'; // or its members
 The stylesheet for the synth controls is `@bno84/abcjs-clank/abcjs-audio.css`.
 The sources are the types: `index.ts` exports the public API, the tune model (`TuneObject`, `VoiceItem` and the rest of `src/data/model.ts`), the render and parse options, and the synth classes with their option types.
 
+TypeScript projects that type check the package need `allowImportingTsExtensions` (the sources import `.ts` files) and `strict`.
+Settings stricter than the package's own `tsconfig.json`, such as `noPropertyAccessFromIndexSignature`, can report errors inside the package.
+
 ## Tests
 
 ```shell

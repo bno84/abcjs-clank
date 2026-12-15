@@ -29,7 +29,7 @@ Every change should serve one of these. If it serves none, question it.
 
 ## Main consumer
 
-[ComfyUI-ABCPreview](https://github.com/bno84/ComfyUI-ABCPreview) (local: `../ComfyUI-ABCPreview`) bundles this library from `index.ts` with esbuild into `web/vendor/abcjs.mjs`, and also ships `abcjs-audio.css` and `LICENSE.md`.
+[ComfyUI-ABCPreview](https://github.com/bno84/ComfyUI-ABCPreview) (local: `../ComfyUI-ABCPreview`) bundles npm abcjs 6.7.2 with esbuild into `web/vendor/abcjs.mjs` (moving it to this fork means bundling `index.ts`), and also ships `abcjs-audio.css` and `LICENSE.md`.
 It uses rendering, synth playback (`SynthController`, `CreateSynth`) and timing.
 It serves its own soundfonts from a backend route.
 Don't break what it uses without coordinating a change there.
@@ -50,8 +50,8 @@ Run `pnpm corpus` before and after refactors, and use `--b upstream/main` to rev
 
 ## Constraints
 
-- The library is native ESM (no CommonJS) with no build step: the package ships its source. It is being converted to TypeScript, one directory at a time.
-- TypeScript conventions: erasable syntax only (no enums, namespaces or parameter properties), `import type` for types, and import specifiers that name the real file, `.ts` included (also in `.js` files that import a converted module). Turn JSDoc types into TypeScript types, and export a data shape's `interface` or `type` from the module that owns the data.
+- The library is native ESM (no CommonJS) with no build step: the package ships its source.
+- TypeScript conventions: erasable syntax only (no enums, namespaces or parameter properties), `import type` for types, and import specifiers that name the real file, `.ts` included. Turn JSDoc types into TypeScript types, and export a data shape's `interface` or `type` from the module that owns the data.
   No `any`: use precise types, or `unknown` and narrowing. Typing must not change behaviour: prefer a cheap real check over a non-null assertion, but where satisfying the checker would change behaviour, keep the behaviour and use a narrow assertion with a comment.
 - Use pnpm, not npm. All commands are `package.json` scripts; the tooling is still being overhauled, so check the README for current ones.
 - Tests run Mocha in headless Chromium, served through Vite so the page can load the TypeScript sources. Some upstream tests already failed at the fork point and are tracked as a known-failure baseline.

@@ -6,11 +6,21 @@ abcjs-clank forked from abcjs 6.7.3 (commit `dfdc2234`, tag `clank-fork-point`).
 For changes before the fork, see upstream's
 [RELEASE.md at 6.7.3](https://github.com/paulrosen/abcjs/blob/v6.7.3/RELEASE.md).
 
-## Unreleased
+## 0.2.0 (2026-12-15)
+
+The library is now strict TypeScript, shipped as source.
 
 ### Fixed
 
+These bugs also exist upstream; see `UPSTREAM-BUGS.md`.
+
 - Multi-measure rests such as `Z4` now keep barlines and line breaks aligned across staves.
+- `sprintf` formats with a width, such as `%5d`, no longer throw (`str_repeat` was missing).
+- A key the key table does not know, such as `HP` or `Fb`, keeps its accidentals with a `perc` or `none` clef.
+- Transposing into Db, Eb or Ab locrian, or Db or Ab phrygian, spells the key with sharps instead of needing double flats.
+- Transposed notes with accidentals, such as `^^F`, get a `name` that matches their pitch.
+- `middle=` without a value in a `V:` line warns instead of throwing.
+- A `V:` line's `score=` with a missing close quote warns instead of throwing.
 
 ### Added
 
@@ -23,18 +33,17 @@ For changes before the fork, see upstream's
   The public types are stricter: upstream's `any` is replaced by precise types, and the tune model, render and parse options, tablature options, timing callbacks and synth classes are exported by name. Code that relied on the loose types can fail to type check.
   Consumers need a bundler or a TypeScript setup that reads `.ts` files: Node does not strip types from files inside `node_modules`.
   `getMidiFile` with ABC text returns an array with one file for each tune, as it always did at runtime; the old types said a single file.
-- **BREAKING:** the package is native ESM (`"type": "module"`): `index.js`, `version.js` and `src/` use `import`/`export`.
+- **BREAKING:** the package is native ESM (`"type": "module"`) and uses `import`/`export` throughout.
   `require('@bno84/abcjs-clank')` no longer works. Use `import abcjs from '@bno84/abcjs-clank'`; the default export is the same `abcjs` object as before.
   Its top-level members are also named exports, for example `import { renderAbc, synth } from '@bno84/abcjs-clank'`.
-- **BREAKING:** no `dist/` bundles. The package ships only its ESM source (`index.js` and `src/`) until a TypeScript step needs a build.
+- **BREAKING:** no `dist/` bundles. The package ships its TypeScript source (`index.ts`, `version.ts` and `src/`).
   Import it with a bundler or an ESM-aware runtime. The UMD global `ABCJS`, `abcjs-basic.mjs`, `abcjs-basic.js` and `abcjs-basic-min.js` are gone, and so is the `dist/*` export.
 - `package.json` has `exports` for the package root, `abcjs-audio.css` and `package.json`, and a `files` list instead of `.npmignore`.
-- The tests load `index.js` as a native module instead of through `@tarp/require`, and the oracle bundles each side with esbuild, so it compares ESM and CommonJS versions alike.
-- `types/index.d.ts`: `startTie` on a note's pitches is a `TieProperties`, as elsewhere, instead of `{}`. `TimingEvent` is a type alias of `NoteTimingEvent` instead of an empty interface extending it.
+- The tests load the sources through Vite instead of `@tarp/require`, and the oracle bundles each side with esbuild, so it compares ESM and CommonJS versions alike.
 
 ### Removed
 
-- The devDependencies `webpack`, `webpack-cli`, `babel-loader`, `@babel/core`, `@babel/preset-env`, `terser-webpack-plugin` and `@tarp/require`, with `webpack.config.js` and `.babelrc`, and `vite` with `vite.config.js` and the `build` and `prepack` scripts.
+- The devDependencies `webpack`, `webpack-cli`, `babel-loader`, `@babel/core`, `@babel/preset-env`, `terser-webpack-plugin` and `@tarp/require`, with `webpack.config.js` and `.babelrc`, and the `build` and `prepack` scripts. Vite stays, as the test server.
 
 ## 0.1.0 (2026-12-14)
 
