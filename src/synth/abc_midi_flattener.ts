@@ -4,66 +4,158 @@
 // of the grace notes, decorations, ties, triplets, rests, transpositions, keys, and accidentals into actual note durations.
 // It also extracts guitar chords to a separate voice and resolves their rhythm.
 
-import ChordTrack from './chord-track.js';
-import pitchesToPerc from './pitches-to-perc.js';
+import ChordTrack from './chord-track.ts';
+import pitchesToPerc from './pitches-to-perc.ts';
+import type { MidiGracePitch, MidiPitch, MidiDirectives, MidiParams, PercMapEntry, GraceNote, VoiceItemNote } from '../data/model.ts';
+import type { SequenceElement, SequenceVoice, SequencePitch, SequenceDrumParams, SequenceNote, SequenceKey, SequenceMeter } from './abc_midi_sequencer.ts';
+import type { NoteMapItem } from './create-note-map.ts';
 
-/**
- * Types for the TypeScript modules that call this one, until it is TypeScript itself.
- * @typedef {{pan?: number[]} & Record<string, unknown>} SynthOptions
- * @typedef {{cmd: 'program', channel: number, instrument: number}} AudioTrackProgram
- * @typedef {{cmd: 'text', type: string, text: string}} AudioTrackText
- * @typedef {{cmd: 'note', pitch: number, volume: number, start: number, duration: number, gap: number, instrument: number, cents?: number, style?: string, startChar?: number, endChar?: number}} AudioTrackNote
- * @typedef {AudioTrackProgram | AudioTrackText | AudioTrackNote} AudioTrackEvent
- * @typedef {{tempo: number, instrument: number, tracks: AudioTrackEvent[][], totalDuration: number}} AudioTracks
- */
+/** A note one of the audio tracks, for the MIDI file and for the synth. */
+export interface AudioTrackNote {
+	cmd: 'note';
+	pitch: number;
+	volume: number;
+	start: number;
+	duration: number;
+	gap: number;
+	instrument: number | undefined;
+	cents?: number;
+	style?: string;
+	startChar?: number | undefined;
+	endChar?: number | undefined;
+	endType?: string;
+}
 
-/** @type {(voices: unknown, options: SynthOptions, percmap?: Record<string, import('../data/model.ts').PercMapEntry>, midiOptions?: import('../data/model.ts').MidiDirectives) => AudioTracks} */
-var flatten;
+export interface AudioTrackProgram {
+	cmd: 'program';
+	channel: number;
+	instrument: number;
+}
+
+export interface AudioTrackText {
+	cmd: 'text';
+	type: string;
+	text: string;
+}
+
+export type AudioTrackEvent = AudioTrackProgram | AudioTrackText | AudioTrackNote;
+
+/** The events of one track, in order. */
+export type AudioTrack = AudioTrackEvent[];
+
+/** What the flattener produces: the tracks to play or to write as MIDI. */
+export interface AudioTracks {
+	tempo: number;
+	instrument: number | undefined;
+	tracks: AudioTrack[];
+	totalDuration: number;
+}
+
+/** The options of the synth, the MIDI file and `setUpAudio`. */
+export interface SynthOptions {
+	soundFontUrl?: string;
+	soundFontVolumeMultiplier?: number;
+	programOffsets?: Record<string, number>;
+	fadeLength?: number;
+	sequenceCallback?: (sequence: NoteMapTrack[], context: unknown) => NoteMapTrack[] | undefined;
+	callbackContext?: unknown;
+	onEnded?: (context: unknown) => void;
+	pan?: number[];
+	voicesOff?: boolean | number[];
+	drum?: string;
+	drumBars?: number;
+	drumIntro?: number;
+	drumOff?: boolean;
+	program?: number;
+	midiTranspose?: number;
+	channel?: number;
+	qpm?: number;
+	defaultQpm?: number;
+	chordsOff?: boolean;
+	detuneOctave?: number | string;
+	swing?: number;
+	bassprog?: number;
+	bassvol?: number;
+	chordprog?: number;
+	chordvol?: number;
+	gchord?: string;
+}
+
+type NoteMapTrack = NoteMapItem[];
+
+interface DrumPatternEvent {
+	len: number;
+	pitch: number | null;
+	velocity?: number;
+}
+
+interface DrumDefinition {
+	on?: boolean;
+	bars?: number | undefined;
+	pattern?: DrumPatternEvent[];
+}
+
+interface NoteModifications {
+	thisBreakBetweenNotes?: string;
+	velocity?: number;
+	noteModification?: string;
+}
+
+/** A grace note with its duration resolved. */
+interface GracePitch {
+	pitch: number;
+	duration: number;
+	cents?: number;
+}
+
+export interface Meter { num?: number | undefined; den?: number | string | undefined }
+
+let flatten: (voices: SequenceVoice[], options?: SynthOptions, percmap?: Record<string, PercMapEntry>, midiOptions?: MidiDirectives) => AudioTracks;
 
 (function() {
 	"use strict";
 
-	var barAccidentals;
-	var accidentals;
-	var transpose;
-	var tracks;
-	var startingTempo;
-	var startingMeter;
-	var tempoChangeFactor = 1;
-	var instrument;
-	var currentInstrument;
+	let barAccidentals: number[];
+	let accidentals: number[];
+	let transpose: number;
+	let tracks: AudioTrack[];
+	let startingTempo: number | undefined;
+	let startingMeter: SequenceMeter | undefined;
+	let tempoChangeFactor = 1;
+	let instrument: number | undefined;
+	let currentInstrument: number | undefined;
 	// var channel;
-	var currentTrack;
-	var currentTrackName;
-	var lastEventTime;
-	var chordTrack;
+	let currentTrack: AudioTrack;
+	let currentTrackName: AudioTrackText | undefined;
+	let lastEventTime: number;
+	let chordTrack: ChordTrack;
 
-	var meter = { num: 4, den: 4 };
-	var drumInstrument = 128;
-	var lastBarTime;
-	var doBeatAccents = true;
-	var stressBeat1 = 105;
-	var stressBeatDown = 95;
-	var stressBeatUp = 85;
-	var volumesPerNotePitch = [[stressBeat1, stressBeatDown, stressBeatUp]];
-	var beatFraction = 0.25;
-	var nextVolume;
-	var nextVolumeDelta;
-	var slurCount = 0;
+	let meter: Meter = { num: 4, den: 4 };
+	const drumInstrument = 128;
+	let lastBarTime: number;
+	let doBeatAccents = true;
+	let stressBeat1 = 105;
+	let stressBeatDown = 95;
+	let stressBeatUp = 85;
+	let volumesPerNotePitch: number[][] = [[stressBeat1, stressBeatDown, stressBeatUp]];
+	let beatFraction = 0.25;
+	let nextVolume: number | undefined;
+	let nextVolumeDelta: number | undefined;
+	let slurCount = 0;
 
-	var drumTrack;
-	var drumDefinition = {};
-	var drumBars;
+	let drumTrack: AudioTrack;
+	let drumDefinition: DrumDefinition = {};
+	let drumBars: number;
 
-	var pickupLength = 0;
-	var percmap;
+	let pickupLength = 0;
+	let percmap: Record<string, PercMapEntry> | undefined;
 
 	// The gaps per beat. The first two are in seconds, the third is in fraction of a duration.
-	var normalBreakBetweenNotes = 0; //0.000520833333325*1.5; // for articulation (matches muse score value)
-	var slurredBreakBetweenNotes = -0.001; // make the slurred notes actually overlap
-	var staccatoBreakBetweenNotes = 0.4; // some people say staccato is half duration, some say 3/4 so this splits it
+	const normalBreakBetweenNotes = 0; //0.000520833333325*1.5; // for articulation (matches muse score value)
+	const slurredBreakBetweenNotes = -0.001; // make the slurred notes actually overlap
+	const staccatoBreakBetweenNotes = 0.4; // some people say staccato is half duration, some say 3/4 so this splits it
 
-	flatten = function(voices, options, percmap_, midiOptions) {
+	flatten = function(voices, options, percmap_, midiOptions): AudioTracks {
 		if (!options) options = {};
 		if (!midiOptions) midiOptions = {};
 		barAccidentals = [];
@@ -75,7 +167,7 @@ var flatten;
 		instrument = undefined;
 		currentInstrument = undefined;
 		// channel = undefined;
-		currentTrack = undefined;
+		currentTrack = [];
 		currentTrackName = undefined;
 		lastEventTime = 0;
 		percmap = percmap_;
@@ -97,8 +189,9 @@ var flatten;
 		drumDefinition = {};
 		drumBars = 1;
 
-		if (voices.length > 0 && voices[0].length > 0)
-			pickupLength = voices[0][0].pickupLength;
+		const firstVoice = voices[0];
+		if (firstVoice && firstVoice.length > 0)
+			pickupLength = (firstVoice[0] as SequenceElement).pickupLength as number;
 
 		// For resolving chords.
 		if (options.bassprog !== undefined && !midiOptions.bassprog)
@@ -116,21 +209,22 @@ var flatten;
 		// First adjust the input to resolve ties, set the starting time for each note, etc. That will make the rest of the logic easier
 		preProcess(voices, options);
 
-		for (var i = 0; i < voices.length; i++) {
+		for (let i = 0; i < voices.length; i++) {
 			transpose = 0;
 			chordTrack.setTranspose(transpose)
-			var voice = voices[i];
-			currentTrack = [{ cmd: 'program', channel: i, instrument: instrument }];
+			const voice = voices[i] as SequenceVoice;
+			// The instrument is set below, once the voice has been read, if it is still unset.
+			currentTrack = [{ cmd: 'program', channel: i, instrument: instrument as number }];
 			currentTrackName = undefined;
 			lastBarTime = 0;
 			chordTrack.setLastBarTime(0)
-			var voiceOff = false;
+			let voiceOff = false;
 			if (options.voicesOff === true)
 				voiceOff = true;
-			else if (options.voicesOff && options.voicesOff.length && options.voicesOff.indexOf(i) >= 0)
+			else if (options.voicesOff && (options.voicesOff).length && (options.voicesOff).indexOf(i) >= 0)
 				voiceOff = true;
-			for (var j = 0; j < voice.length; j++) {
-				var element = voice[j];
+			for (let j = 0; j < voice.length; j++) {
+				const element = voice[j] as SequenceElement;
 				switch (element.el_type) {
 					case "name":
 						currentTrackName = {cmd: 'text', type: "name", text: element.trackName };
@@ -167,26 +261,28 @@ var flatten;
 						if (i === 0) // Only write the drum part on the first voice so that it is not duplicated.
 							writeDrum(voices.length+1);
 							chordTrack.setRhythmHead(false) // decide whether there are rhythm heads each measure.
-						lastBarTime = timeToRealTime(element.time);
+						lastBarTime = timeToRealTime(element.time as number);
 						chordTrack.setLastBarTime(lastBarTime)
 						break;
 					case "bagpipes":
 						// Nothing to do: the flattener plays bagpipe tunes like any other.
 						break;
-					case "instrument":
+					case "instrument": {
 						if (instrument === undefined)
 							instrument = element.program;
 						currentInstrument = element.program;
-						if (currentTrack.length > 0 && currentTrack[currentTrack.length-1].cmd === 'program')
-							currentTrack[currentTrack.length-1].instrument = element.program;
+						const lastEvent = currentTrack[currentTrack.length-1];
+						if (lastEvent && lastEvent.cmd === 'program')
+							lastEvent.instrument = element.program;
 						else {
-							var ii;
-							for (ii = currentTrack.length-1; ii >= 0 && currentTrack[ii].cmd !== 'program'; ii--)
+							let ii;
+							for (ii = currentTrack.length-1; ii >= 0 && (currentTrack[ii] as AudioTrackEvent).cmd !== 'program'; ii--)
 								;
-							if (ii < 0 || currentTrack[ii].instrument !== element.program)
+							if (ii < 0 || (currentTrack[ii] as AudioTrackProgram).instrument !== element.program)
 								currentTrack.push({cmd: 'program', channel: 0, instrument: element.program});
 						}
 						break;
+					}
 					case "channel":
 						setChannel(element.channel);
 						break;
@@ -198,9 +294,9 @@ var flatten;
 						chordTrack.gChordOn(element)
 						break;
 					case "beat":
-						stressBeat1 = element.beats[0];
-						stressBeatDown = element.beats[1];
-						stressBeatUp = element.beats[2];
+						stressBeat1 = element.beats[0] as number;
+						stressBeatDown = element.beats[1] as number;
+						stressBeatUp = element.beats[2] as number;
 						if (!element.volumesPerNotePitch)
 							volumesPerNotePitch = []
 						else
@@ -226,12 +322,14 @@ var flatten;
 						break
 					default:
 						// This should never happen
-						console.log("MIDI creation. Unknown el_type: " + element.el_type + "\n");
+						console.log("MIDI creation. Unknown el_type: " + (element as SequenceElement).el_type + "\n");
 						break;
 				}
 			}
-			if (currentTrack[0].instrument === undefined)
-				currentTrack[0].instrument = instrument ? instrument : 0;
+			const firstEvent = currentTrack[0] as AudioTrackProgram;
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see where the track is created
+			if (firstEvent.instrument === undefined)
+				firstEvent.instrument = instrument ? instrument : 0;
 			if (currentTrackName)
 				currentTrack.unshift(currentTrackName);
 			tracks.push(currentTrack);
@@ -239,41 +337,47 @@ var flatten;
 		}
 		// See if any notes are octaves played at the same time. If so, raise the pitch of the higher one.
 		if (options.detuneOctave)
-			findOctaves(tracks, parseInt(options.detuneOctave, 10));
+			findOctaves(tracks, parseInt(options.detuneOctave as string, 10));
 
 		chordTrack.addTrack(tracks)
 		if (drumTrack.length > 0)
 			tracks.push(drumTrack);
 
-		return { tempo: startingTempo, instrument: instrument, tracks: tracks, totalDuration: lastEventTime };
+		return { tempo: startingTempo as number, instrument: instrument, tracks: tracks, totalDuration: lastEventTime };
 	};
 
-	function setChannel(channel) {
-		for (var i = currentTrack.length-1; i>=0; i--) {
-			if (currentTrack[i].cmd === "program") {
-				currentTrack[i].channel = channel;
+	function setChannel(channel: number) {
+		for (let i = currentTrack.length-1; i>=0; i--) {
+			const event = currentTrack[i] as AudioTrackEvent;
+			if (event.cmd === "program") {
+				event.channel = channel;
 				return;
 			}
 		}
 	}
 
-	function timeToRealTime(time) {
+	function timeToRealTime(time: number): number {
 		return time/1000000;
 	}
 
-	function durationRounded(duration) {
+	function durationRounded(duration: number): number {
 		return Math.round(duration*tempoChangeFactor*1000000)/1000000;
 	}
 
-	function preProcess(voices, options) {
-		for (var i = 0; i < voices.length; i++) {
-			var voice = voices[i];
-			var ties = {};
-			var startingTempo = options.qpm;
-			var timeCounter = 0;
-			var tempoMultiplier = 1;
-			for (var j = 0; j < voice.length; j++) {
-				var element = voice[j];
+	function preProcess(voices: SequenceVoice[], options: SynthOptions) {
+		for (let i = 0; i < voices.length; i++) {
+			const voice = voices[i] as SequenceVoice;
+			// Where the pitch that starts a tie is: the element and the pitch in it.
+			const ties: Record<number, {el: number, pitch: number}> = {};
+			let startingTempo = options.qpm;
+			let timeCounter = 0;
+			let tempoMultiplier = 1;
+			// The pitch at a position found through the ties. It is there because the tie recorded it.
+			const tiedPitch = function(tie: {el: number, pitch: number}): SequencePitch {
+				return ((voice[tie.el] as SequenceNote).pitches as Array<SequencePitch | null>)[tie.pitch] as SequencePitch;
+			};
+			for (let j = 0; j < voice.length; j++) {
+				const element = voice[j] as SequenceElement;
 
 				if (element.el_type === 'tempo') {
 					if (!startingTempo)
@@ -285,33 +389,35 @@ var flatten;
 
 				// For convenience, put the current time in each event so that it doesn't have to be calculated in the complicated stuff that follows.
 				element.time = timeCounter;
-				var thisDuration = element.duration ? element.duration : 0;
+				const thisDuration = element.el_type === 'note' && element.duration ? element.duration : 0;
 				timeCounter += Math.round(thisDuration*tempoMultiplier*1000000); // To compensate for JS rounding problems, do all intermediate calcs on integers.
 
 				// If there are pitches then put the duration in the pitch object and if there are ties then change the duration of the first note in the tie.
-				if (element.pitches) {
-					for (var k = 0; k < element.pitches.length; k++) {
-						var pitch = element.pitches[k];
+				if (element.el_type === 'note' && element.pitches) {
+					for (let k = 0; k < element.pitches.length; k++) {
+						const pitch = element.pitches[k];
 						if (pitch) {
-							pitch.duration = element.duration;
+							pitch.duration = element.duration as number;
 							if (pitch.startTie) {
 								//console.log(element)
-								if (ties[pitch.pitch] === undefined) // We might have three notes tied together - if so just add this duration.
+								const started = ties[pitch.pitch];
+								if (started === undefined) // We might have three notes tied together - if so just add this duration.
 									ties[pitch.pitch] = {el: j, pitch: k};
 								else {
-									voice[ties[pitch.pitch].el].pitches[ties[pitch.pitch].pitch].duration += pitch.duration;
+									tiedPitch(started).duration = (tiedPitch(started).duration as number) + pitch.duration;
 									element.pitches[k] = null;
 								}
 								//console.log(">>> START", JSON.stringify(ties));
 							} else if (pitch.endTie) {
 								//console.log(element)
-								var tie = ties[pitch.pitch];
+								const tie = ties[pitch.pitch];
 								//console.log(">>> END", pitch.pitch, tie, JSON.stringify(ties));
 								if (tie) {
-									var dur = pitch.duration;
-									delete voice[tie.el].pitches[tie.pitch].startTie;
-									voice[tie.el].pitches[tie.pitch].duration += dur;
+									const dur = pitch.duration;
+									delete tiedPitch(tie).startTie;
+									tiedPitch(tie).duration = (tiedPitch(tie).duration as number) + dur;
 									element.pitches[k] = null;
+									// eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- ties is keyed by pitch
 									delete ties[pitch.pitch];
 								} else {
 									delete pitch.endTie;
@@ -322,10 +428,10 @@ var flatten;
 					delete element.duration;
 				}
 			}
-			for (var key in ties) {
+			for (const key in ties) {
 				if (Object.hasOwn(ties, key)) {
-					var item = ties[key];
-					delete voice[item.el].pitches[item.pitch].startTie;
+					const item = ties[key] as {el: number, pitch: number};
+					delete tiedPitch(item).startTie;
 				}
 			}
 			// voices[0].forEach(v => delete v.elem)
@@ -334,12 +440,12 @@ var flatten;
 		}
 	}
 
-	function getBeatFraction(meter) {
-		switch (parseInt(meter.den,10)) {
+	function getBeatFraction(meter: Meter): number {
+		switch (parseInt(meter.den as string,10)) {
 			case 2: return 0.5;
 			case 4: return 0.25;
 			case 8:
-				if (meter.num % 3 === 0)
+				if ((meter.num as number) % 3 === 0)
 					return 0.375;
 				else
 					return 0.125;
@@ -348,23 +454,24 @@ var flatten;
 		return 0.25;
 	}
 
-	function calcBeat(measureStart, beatLength, currTime) {
-		var distanceFromStart = currTime - measureStart;
+	function calcBeat(measureStart: number, beatLength: number, currTime: number): number {
+		const distanceFromStart = currTime - measureStart;
 		return distanceFromStart / beatLength;
 	}
 
-	function processVolume(beat, voiceOff, pitchIndexOfNote) {
+	function processVolume(beat: number, voiceOff: boolean, pitchIndexOfNote?: number): number {
 		if (voiceOff)
 			return 0;
 		let pitchStressBeat1 = stressBeat1;
 		let pitchStressBeatDown = stressBeatDown;
 		let pitchStressBeatUp = stressBeatUp;
 		if(pitchIndexOfNote !== undefined && volumesPerNotePitch.length >= pitchIndexOfNote+1){
-			pitchStressBeat1 = volumesPerNotePitch[pitchIndexOfNote][0];
-			pitchStressBeatDown = volumesPerNotePitch[pitchIndexOfNote][1];
-			pitchStressBeatUp = volumesPerNotePitch[pitchIndexOfNote][2];
+			const perPitch = volumesPerNotePitch[pitchIndexOfNote] as number[];
+			pitchStressBeat1 = perPitch[0] as number;
+			pitchStressBeatDown = perPitch[1] as number;
+			pitchStressBeatUp = perPitch[2] as number;
 		}
-		var volume;
+		let volume: number;
     	// MAE 21 Jun 2024 - This previously wasn't allowing zero volume to be applied
 		if (nextVolume !== undefined) {
 			volume = nextVolume;
@@ -375,10 +482,10 @@ var flatten;
 			volume = pitchStressBeatUp;
 		} else {
 			//var barLength = meter.num / meter.den;
-			var barBeat = calcBeat(lastBarTime, getBeatFraction(meter), beat);
+			const barBeat = calcBeat(lastBarTime, getBeatFraction(meter), beat);
 			if (barBeat === 0)
 				volume = pitchStressBeat1;
-			else if (parseInt(barBeat,10) === barBeat)
+			else if (parseInt(barBeat as unknown as string,10) === barBeat)
 				volume = pitchStressBeatDown;
 			else
 				volume = pitchStressBeatUp;
@@ -391,14 +498,15 @@ var flatten;
 			volume = 0;
 		if (volume > 127)
 			volume = 127;
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream; voiceOff has returned above
 		return voiceOff ? 0 : volume;
 	}
 
 
-	function findNoteModifications(elem, velocity) {
-		var ret = { };
+	function findNoteModifications(elem: SequenceNote, velocity: number): NoteModifications {
+		const ret: NoteModifications = { };
 		if (elem.decoration) {
-			for (var d = 0; d < elem.decoration.length; d++) {
+			for (let d = 0; d < elem.decoration.length; d++) {
 				if (elem.decoration[d] === 'staccato')
 					ret.thisBreakBetweenNotes = 'staccato';
 				else if (elem.decoration[d] === 'tenuto')
@@ -426,14 +534,15 @@ var flatten;
 		return ret;
 	}
 
-	function doModifiedNotes(noteModification, p) {
-		var start = p.start;
-		var runningDuration = p.duration;
-		var shortestNote = durationRounded(1.0 / 32);
+	function doModifiedNotes(noteModification: string, p: AudioTrackNote) {
+		let start = p.start;
+		let note: number;
+		let runningDuration = p.duration;
+		let shortestNote = durationRounded(1.0 / 32);
 
 		switch (noteModification) {
 			case "trill":
-				var note = 2;
+				note = 2;
 				while (runningDuration > 0) {
 					currentTrack.push({ cmd: 'note', pitch: p.pitch+note, volume: p.volume, start: start, duration: shortestNote, gap: 0, instrument: currentInstrument, style: 'decoration' });
 					note = (note === 2) ? 0 : 2;
@@ -495,7 +604,7 @@ var flatten;
 		}
 	}
 
-	function writeNote(elem, voiceOff) {
+	function writeNote(elem: SequenceNote, voiceOff: boolean) {
 		//
 		// Create a series of note events to append to the current track.
 		// The output event is one of: { pitchStart: pitch_in_abc_units, volume: from_1_to_64 }
@@ -506,18 +615,18 @@ var flatten;
 
 		//var trackStartingIndex = currentTrack.length;
 
-		var velocity = processVolume(timeToRealTime(elem.time), voiceOff);
+		let velocity = processVolume(timeToRealTime(elem.time as number), voiceOff);
 		chordTrack.processChord(elem)
 
 		// if there are grace notes, then also play them.
 		// I'm not sure there is an exact rule for the length of the notes. My rule, unless I find
 		// a better one is: the grace notes cannot take more than 1/2 of the main note's value.
 		// A grace note (of 1/8 note duration) takes 1/8 of the main note's value.
-		var graces;
+		let graces: GracePitch[];
 		if (elem.gracenotes && elem.pitches && elem.pitches.length > 0 && elem.pitches[0]) {
-			graces = processGraceNotes(elem.gracenotes, elem.pitches[0].duration);
+			graces = processGraceNotes(elem.gracenotes, elem.pitches[0].duration as number);
 			if (elem.elem)
-				elem.elem.midiGraceNotePitches = writeGraceNotes(graces, timeToRealTime(elem.time), velocity*2/3, currentInstrument); // make the graces a little quieter.
+				elem.elem.midiGraceNotePitches = writeGraceNotes(graces, timeToRealTime(elem.time as number), velocity*2/3, currentInstrument); // make the graces a little quieter.
 		}
 
 		// The beat fraction is the note that gets a beat (.25 is a quarter note)
@@ -526,75 +635,80 @@ var flatten;
 		// then just store that as a number. If there are more than one value, then change that to
 		// an array and return all of them.
 		if (elem.elem) {
-			var rt = timeToRealTime(elem.time);
-			var ms = rt / beatFraction / startingTempo * 60 * 1000;
-			if (elem.elem.currentTrackMilliseconds === undefined) {
-				elem.elem.currentTrackMilliseconds = ms;
-				elem.elem.currentTrackWholeNotes = rt;
+			const rt = timeToRealTime(elem.time as number);
+			const ms = rt / beatFraction / (startingTempo as number) * 60 * 1000;
+			const noteElem = elem.elem;
+			if (noteElem.currentTrackMilliseconds === undefined) {
+				noteElem.currentTrackMilliseconds = ms;
+				noteElem.currentTrackWholeNotes = rt;
 			} else {
-				if (elem.elem.currentTrackMilliseconds.length === undefined) {
-					if (elem.elem.currentTrackMilliseconds !== ms) {
-						elem.elem.currentTrackMilliseconds = [elem.elem.currentTrackMilliseconds, ms];
-						elem.elem.currentTrackWholeNotes = [elem.elem.currentTrackWholeNotes, rt];
+				// An array when the note is played more than once.
+				if (typeof noteElem.currentTrackMilliseconds === 'number') {
+					if (noteElem.currentTrackMilliseconds !== ms) {
+						noteElem.currentTrackMilliseconds = [noteElem.currentTrackMilliseconds, ms];
+						noteElem.currentTrackWholeNotes = [noteElem.currentTrackWholeNotes as number, rt];
 					}
 				} else {
 					// There can be duplicates if there are multiple voices
-					var found = false;
-					for (var j = 0; j < elem.elem.currentTrackMilliseconds.length; j++) {
-						if (elem.elem.currentTrackMilliseconds[j] === ms)
+					let found = false;
+					for (let j = 0; j < noteElem.currentTrackMilliseconds.length; j++) {
+						if (noteElem.currentTrackMilliseconds[j] === ms)
 							found = true;
 					}
 					if (!found) {
-						elem.elem.currentTrackMilliseconds.push(ms);
-						elem.elem.currentTrackWholeNotes.push(rt);
+						noteElem.currentTrackMilliseconds.push(ms);
+						(noteElem.currentTrackWholeNotes as number[]).push(rt);
 					}
 				}
 			}
 		}
 		//var tieAdjustment = 0;
 		if (elem.pitches) {
-			var thisBreakBetweenNotes = '';
-			var ret = findNoteModifications(elem, velocity);
+			let thisBreakBetweenNotes = '';
+			const ret = findNoteModifications(elem, velocity);
 			if (ret.thisBreakBetweenNotes)
 				thisBreakBetweenNotes = ret.thisBreakBetweenNotes;
 			if (ret.velocity)
 				velocity = ret.velocity;
 
 			// TODO-PER: Can also make a different sound on style=x and style=harmonic
-			var ePitches = elem.pitches;
+			let ePitches: Array<SequencePitch | null> = elem.pitches;
 			if (elem.style === "rhythm") {
 				ePitches = chordTrack.setRhythmHead(true, elem)
 			}
 
 			if (elem.elem)
 				elem.elem.midiPitches = [];
-			for (var i=0; i<ePitches.length; i++) {
+			const midiPitches = elem.elem ? elem.elem.midiPitches : undefined;
+			for (let i=0; i<ePitches.length; i++) {
 				//here we can set the volume for each note in a chord, if specified
 				let pitchVelocity = velocity;
 				if(!ret.velocity && Array.isArray(elem.decoration) && elem.decoration.length > i){
-					pitchVelocity = processVolume(timeToRealTime(elem.time), voiceOff, i)
+					pitchVelocity = processVolume(timeToRealTime(elem.time as number), voiceOff, i)
 				}
-				var note = ePitches[i];
+				const note = ePitches[i];
 				if (!note)
 					continue;
 				if (note.startSlur)
 					slurCount += note.startSlur.length;
 				if (note.endSlur)
 					slurCount -= note.endSlur.length;
-				var actualPitch = note.actualPitch ? note.actualPitch : adjustPitch(note);
+				let actualPitch = note.actualPitch ? note.actualPitch : adjustPitch(note);
 				if (currentInstrument === drumInstrument && percmap) {
-					var name = pitchesToPerc(note)
+					const name = pitchesToPerc(note)
 					if (name && percmap[name])
-						actualPitch = percmap[name].sound;
+						actualPitch = (percmap[name]).sound;
 				}
-				var p = { cmd: 'note', pitch: actualPitch, volume: pitchVelocity, start: timeToRealTime(elem.time), duration: durationRounded(note.duration), instrument: currentInstrument, startChar: elem.elem.startChar, endChar: elem.elem.endChar};
+				// The gap is set below, before the note is added to the track.
+				let p = { cmd: 'note', pitch: actualPitch, volume: pitchVelocity, start: timeToRealTime(elem.time as number), duration: durationRounded(note.duration as number), instrument: currentInstrument, startChar: (elem.elem as VoiceItemNote).startChar, endChar: (elem.elem as VoiceItemNote).endChar} as AudioTrackNote;
 				p = adjustForMicroTone(p);
 				if (elem.gracenotes) {
 					p.duration = p.duration / 2;
 					p.start = p.start + p.duration;
 				}
-				if (elem.elem)
-					elem.elem.midiPitches.push(p);
+				// The same object goes in the track and in the note. The note's `instrument` is a number there, so the type is narrowed.
+				if (midiPitches)
+					midiPitches.push(p as MidiPitch);
 				if (ret.noteModification) {
 					doModifiedNotes(ret.noteModification, p);
 				} else {
@@ -607,10 +721,11 @@ var flatten;
 						case "tenuto":
 							p.gap = slurredBreakBetweenNotes;
 							break;
-						case "staccato":
-							var d = p.duration * staccatoBreakBetweenNotes;
-							p.gap = startingTempo / 60 * d;
+						case "staccato": {
+							const d = p.duration * staccatoBreakBetweenNotes;
+							p.gap = (startingTempo as number) / 60 * d;
 							break;
+						}
 						default:
 							p.gap = normalBreakBetweenNotes;
 							break;
@@ -619,22 +734,22 @@ var flatten;
 				}
 			}
 		}
-		var realDur = getRealDuration(elem);
-		lastEventTime = Math.max(lastEventTime, timeToRealTime(elem.time)+durationRounded(realDur));
+		const realDur = getRealDuration(elem);
+		lastEventTime = Math.max(lastEventTime, timeToRealTime(elem.time as number)+durationRounded(realDur));
 	}
-	function getRealDuration(elem) {
+	function getRealDuration(elem: SequenceNote): number {
 		if (elem.pitches && elem.pitches.length > 0 && elem.pitches[0])
-			return elem.pitches[0].duration;
+			return elem.pitches[0].duration as number;
 		if (elem.elem)
 			return elem.elem.duration;
-		return elem.duration;
+		return elem.duration as number;
 	}
 
-	var scale = [0,2,4,5,7,9,11];
-	function adjustPitch(note) {
+	const scale = [0,2,4,5,7,9,11];
+	function adjustPitch(note: SequencePitch | GraceNote): number {
 		if (note.midipitch !== undefined)
 			return note.midipitch; // The pitch might already be known, for instance if there is a drummap.
-		var pitch = note.pitch;
+		const pitch = note.pitch;
 		if (note.accidental) {
 			switch(note.accidental) { // change that pitch (not other octaves) for the rest of the bar
 				case "sharp":
@@ -654,24 +769,24 @@ var flatten;
 			}
 		}
 
-		var actualPitch = extractOctave(pitch) *12 + scale[extractNote(pitch)] + 60;
+		let actualPitch = extractOctave(pitch) *12 + (scale[extractNote(pitch)] as number) + 60;
 
 		if ( barAccidentals[pitch]!==undefined) {
 			// An accidental is always taken at face value and supersedes the key signature.
 			actualPitch += barAccidentals[pitch];
 		} else { // use normal accidentals
-			actualPitch +=  accidentals[extractNote(pitch)];
+			actualPitch +=  accidentals[extractNote(pitch)] as number;
 		}
 		actualPitch += transpose;
 		return actualPitch;
 	}
 
-	function setKeySignature(elem) {
-		var accidentals = [0,0,0,0,0,0,0];
+	function setKeySignature(elem: SequenceKey): number[] {
+		const accidentals = [0,0,0,0,0,0,0];
 		if (!elem.accidentals) return accidentals;
-		for (var i = 0; i < elem.accidentals.length; i++) {
-			var acc = elem.accidentals[i];
-			var d;
+		for (let i = 0; i < elem.accidentals.length; i++) {
+			const acc = elem.accidentals[i] as NonNullable<SequenceKey['accidentals']>[number];
+			let d: number;
 			switch (acc.acc) {
 				case "flat": d = -1; break;
 				case "quarterflat": d = -0.25; break;
@@ -680,59 +795,60 @@ var flatten;
 				default: d = 0; break;
 			}
 
-			var lowercase = acc.note.toLowerCase();
-			var note = extractNote(lowercase.charCodeAt(0)-'c'.charCodeAt(0));
-			accidentals[note]+=d;
+			const lowercase = acc.note.toLowerCase();
+			const note = extractNote(lowercase.charCodeAt(0)-'c'.charCodeAt(0));
+			accidentals[note] = (accidentals[note] as number) + d;
 		}
 		return accidentals;
 	}
 
-	function processGraceNotes(graces, companionDuration) {
+	function processGraceNotes(graces: GraceNote[], companionDuration: number): GracePitch[] {
 		// Grace notes take up half of the note value. So if there are many of them they are all real short.
-		var graceDuration = 0;
-		var ret = [];
-		var grace;
-		for (var g = 0; g < graces.length; g++) {
-			grace = graces[g];
+		let graceDuration = 0;
+		const ret: GracePitch[] = [];
+		let grace: GraceNote;
+		for (let g = 0; g < graces.length; g++) {
+			grace = graces[g] as GraceNote;
 			graceDuration += grace.duration;
 		}
-		var multiplier = companionDuration/2 / graceDuration;
+		const multiplier = companionDuration/2 / graceDuration;
 
-		for (g = 0; g < graces.length; g++) {
-			grace = graces[g];
-			var actualPitch = adjustPitch(grace);
+		for (let g = 0; g < graces.length; g++) {
+			grace = graces[g] as GraceNote;
+			let actualPitch = adjustPitch(grace);
 			if (currentInstrument === drumInstrument && percmap) {
-				var name = pitchesToPerc(grace)
+				const name = pitchesToPerc(grace)
 				if (name && percmap[name])
-					actualPitch = percmap[name].sound;
+					actualPitch = (percmap[name]).sound;
 			}
-			var pitch = { pitch: actualPitch, duration: grace.duration*multiplier };
+			let pitch: GracePitch = { pitch: actualPitch, duration: grace.duration*multiplier };
 			pitch = adjustForMicroTone(pitch);
 			ret.push(pitch);
 		}
 		return ret;
 	}
 
-	function writeGraceNotes(graces, start, velocity, currentInstrument) {
-		var midiGrace = [];
+	function writeGraceNotes(graces: GracePitch[], start: number, velocity: number, currentInstrument: number | undefined): MidiGracePitch[] {
+		const midiGrace: MidiGracePitch[] = [];
 		velocity = Math.round(velocity)
-		for (var g = 0; g < graces.length; g++) {
-			var gp = graces[g];
+		for (let g = 0; g < graces.length; g++) {
+			const gp = graces[g] as GracePitch;
 			currentTrack.push({cmd: 'note', pitch: gp.pitch, volume: velocity, start: start, duration: gp.duration, gap: 0, instrument:currentInstrument, style: 'grace'});
 			midiGrace.push({
 				pitch: gp.pitch,
 				durationInMeasures: gp.duration,
 				volume: velocity,
-				instrument: currentInstrument
+				// The grace notes are written to the audio tracks with the same instrument, which can be unset in a tune without one.
+				instrument: currentInstrument as number
 			});
 			start += gp.duration;
 		}
 		return midiGrace;
 	}
 
-	function adjustForMicroTone(description) {
+	function adjustForMicroTone<T extends {pitch: number, cents?: number}>(description: T): T {
 		// if the pitch is not a whole number then make it a whole number and add a tuning factor
-		var pitch = ''+description.pitch;
+		const pitch = ''+description.pitch;
 		if (pitch.indexOf(".75") >= 0) {
 			description.pitch = Math.round(description.pitch);
 			description.cents = -50;
@@ -744,35 +860,36 @@ var flatten;
 		return description;
 	}
 
-	function extractOctave(pitch) {
+	function extractOctave(pitch: number): number {
 		return Math.floor(pitch/7);
 	}
 
-	function extractNote(pitch) {
+	function extractNote(pitch: number): number {
 		pitch = pitch%7;
 		if (pitch<0) pitch+=7;
 		return pitch;
 	}
 
 
-	function normalizeDrumDefinition(params) {
+	function normalizeDrumDefinition(params: SequenceDrumParams): DrumDefinition {
 		// Be very strict with the drum definition. If anything is not perfect,
 		// just turn the drums off.
 		// Perhaps all of this logic belongs in the parser instead.
 		if (params.pattern.length === 0 || params.on === false)
 			return { on: false };
 
-		var str = params.pattern[0];
-		var events = [];
-		var event = "";
-		var totalPlay = 0;
-		for (var i = 0; i < str.length; i++) {
+		const pattern = params.pattern as MidiParams;
+		const str = pattern[0] as string;
+		const events: string[] = [];
+		let event = "";
+		let totalPlay = 0;
+		for (let i = 0; i < str.length; i++) {
 			if (str[i] === 'd')
 				totalPlay++;
 			if (str[i] === 'd' || str[i] === 'z') {
 				if (event.length !== 0) {
 					events.push(event);
-					event = str[i];
+					event = str[i] as string;
 				} else
 					event = event + str[i];
 			} else {
@@ -789,18 +906,18 @@ var flatten;
 
 		// Now the events array should have one item per event.
 		// There should be two more params for each event: the volume and the pitch.
-		if (params.pattern.length !== totalPlay*2 + 1)
+		if (pattern.length !== totalPlay*2 + 1)
 			return { on: false };
 
-		var ret = { on: true, bars: params.bars, pattern: []};
-		var beatLength = getBeatFraction(meter);
-		var playCount = 0;
-		for (var j = 0; j < events.length; j++) {
-			event = events[j];
-			var len = 1;
-			var div = false;
-			var num = 0;
-			for (var k = 1; k < event.length; k++) {
+		const ret: DrumDefinition & {pattern: DrumPatternEvent[]} = { on: true, bars: params.bars, pattern: []};
+		const beatLength = getBeatFraction(meter);
+		let playCount = 0;
+		for (let j = 0; j < events.length; j++) {
+			event = events[j] as string;
+			let len = 1;
+			let div = false;
+			let num = 0;
+			for (let k = 1; k < event.length; k++) {
 				switch(event[k]) {
 					case "/":
 						if (num !== 0)
@@ -817,7 +934,8 @@ var flatten;
 					case "7":
 					case "8":
 					case "9":
-						num = num*10 +event[k];
+						// Upstream adds the digit as a string: see UPSTREAM-BUGS.md.
+						num = (num*10 + (event[k] as string)) as unknown as number;
 						break;
 					default:
 						return { on: false };
@@ -829,7 +947,7 @@ var flatten;
 			} else if (num)
 				len *= num;
 			if (event[0] === 'd') {
-				ret.pattern.push({ len: len * beatLength, pitch: params.pattern[1 + playCount], velocity: params.pattern[1 + playCount + totalPlay]});
+				ret.pattern.push({ len: len * beatLength, pitch: pattern[1 + playCount] as number, velocity: pattern[1 + playCount + totalPlay] as number});
 				playCount++;
 			} else
 				ret.pattern.push({ len: len * beatLength, pitch: null});
@@ -839,26 +957,27 @@ var flatten;
 	}
 
 	function alignDrumToMeter() {
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream
 		if (!drumDefinition ||!drumDefinition.pattern) {
 			return;
 		}
-		var ret = drumDefinition;
+		const ret = drumDefinition as DrumDefinition & {pattern: DrumPatternEvent[]};
 		// Now normalize the pattern to cover the correct number of measures. The note lengths passed are relative to each other and need to be scaled to fit a measure.
-		var totalTime = 0;
-		var measuresPerBeat = meter.num/meter.den;
-		for (var ii = 0; ii < ret.pattern.length; ii++)
-			totalTime += ret.pattern[ii].len;
-		var factor = totalTime /  drumBars / measuresPerBeat;
-		for (ii = 0; ii < ret.pattern.length; ii++)
-			ret.pattern[ii].len = ret.pattern[ii].len / factor;
+		let totalTime = 0;
+		const measuresPerBeat = (meter.num as number)/(meter.den as number);
+		for (let ii = 0; ii < ret.pattern.length; ii++)
+			totalTime += (ret.pattern[ii] as DrumPatternEvent).len;
+		const factor = totalTime /  drumBars / measuresPerBeat;
+		for (let ii = 0; ii < ret.pattern.length; ii++)
+			(ret.pattern[ii] as DrumPatternEvent).len = (ret.pattern[ii] as DrumPatternEvent).len / factor;
 		drumDefinition = ret;
 	}
 
-	function writeDrum(channel) {
+	function writeDrum(channel: number) {
 		if (drumTrack.length === 0 && !drumDefinition.on)
 			return;
 
-		var measureLen = meter.num/meter.den;
+		const measureLen = (meter.num as number)/(meter.den as number);
 		if (drumTrack.length === 0) {
 			if (lastEventTime < measureLen)
 				return; // This is true if there are pickup notes. The drum doesn't start until the first full measure.
@@ -869,14 +988,17 @@ var flatten;
 			// this is the case where there has been a drum track, but it was specifically turned off.
 			return;
 		}
-		var start = lastBarTime;
-		for (var i = 0; i < drumDefinition.pattern.length; i++) {
-			var len = durationRounded(drumDefinition.pattern[i].len);
-			if (drumDefinition.pattern[i].pitch) {
+		let start = lastBarTime;
+		// A drum definition that is on has a pattern.
+		const drumPattern = drumDefinition.pattern as DrumPatternEvent[];
+		for (let i = 0; i < drumPattern.length; i++) {
+			const drumEvent = drumPattern[i] as DrumPatternEvent;
+			const len = durationRounded(drumEvent.len);
+			if (drumEvent.pitch) {
 				drumTrack.push({
 					cmd: 'note',
-					pitch: drumDefinition.pattern[i].pitch,
-					volume: drumDefinition.pattern[i].velocity,
+					pitch: drumEvent.pitch,
+					volume: drumEvent.velocity as number,
 					start: start,
 					duration: len,
 					gap: 0,
@@ -886,34 +1008,38 @@ var flatten;
 		}
 	}
 
-	function findOctaves(tracks, detuneCents) {
-		var timing = {};
-		for (var i = 0; i < tracks.length; i++) {
-			for (var j = 0; j < tracks[i].length; j++) {
-				var note = tracks[i][j];
+	function findOctaves(tracks: AudioTrack[], detuneCents: number) {
+		const timing: Record<number, Array<{track: number, event: number, pitch: number}>> = {};
+		for (let i = 0; i < tracks.length; i++) {
+			const track = tracks[i] as AudioTrack;
+			for (let j = 0; j < track.length; j++) {
+				const note = track[j] as AudioTrackEvent;
 				if (note.cmd === "note") {
-					if (timing[note.start] === undefined)
-						timing[note.start] = [];
-					timing[note.start].push({track: i, event: j, pitch: note.pitch});
+					let atStart = timing[note.start];
+					if (atStart === undefined) {
+						atStart = [];
+						timing[note.start] = atStart;
+					}
+					atStart.push({track: i, event: j, pitch: note.pitch});
 				}
 			}
 		}
-		var keys = Object.keys(timing);
-		for (i = 0; i < keys.length; i++) {
-			var arr = timing[keys[i]];
+		const keys = Object.keys(timing);
+		for (let i = 0; i < keys.length; i++) {
+			let arr = timing[keys[i] as unknown as number] as Array<{track: number, event: number, pitch: number}>;
 			if (arr.length > 1) {
 				arr = arr.sort(function(a,b) {
 					return a.pitch - b.pitch;
 				});
-				var topEvent = arr[arr.length-1];
-				var topNote = topEvent.pitch % 12;
-				var found = false;
-				for (j = 0; !found && j < arr.length-1; j++) {
-					if (arr[j].pitch % 12 === topNote)
+				const topEvent = arr[arr.length-1] as {track: number, event: number, pitch: number};
+				const topNote = topEvent.pitch % 12;
+				let found = false;
+				for (let j = 0; !found && j < arr.length-1; j++) {
+					if ((arr[j] as {pitch: number}).pitch % 12 === topNote)
 						found = true;
 				}
 				if (found) {
-					var event = tracks[topEvent.track][topEvent.event];
+					const event = (tracks[topEvent.track] as AudioTrack)[topEvent.event] as AudioTrackNote;
 					if (!event.cents)
 						event.cents = 0;
 					event.cents += detuneCents;

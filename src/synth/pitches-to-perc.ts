@@ -1,4 +1,6 @@
-var pitchMap = {
+import type { NotePitch } from '../data/model.ts';
+
+const pitchMap: Record<string, string> = {
 	f0: "_C",
 	n0: "=C",
 	s0: "^C",
@@ -69,8 +71,8 @@ var pitchMap = {
 	x16: "e'",
 }
 
-function pitchesToPerc(pitchObj) {
-	var pitch = (pitchObj.accidental ? pitchObj.accidental[0] : 'x') + pitchObj.verticalPos;
+function pitchesToPerc(pitchObj: Pick<NotePitch, 'accidental' | 'verticalPos'>): string | undefined {
+	const pitch = (pitchObj.accidental ? pitchObj.accidental[0] as string : 'x') + pitchObj.verticalPos;
 	return pitchMap[pitch];
 }
 export default pitchesToPerc;

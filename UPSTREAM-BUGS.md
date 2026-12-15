@@ -357,3 +357,19 @@ A line of text with font changes is drawn by `renderText` through `richTextLine`
 - Reproduce: render with `dragging: true`, focus a note and press Enter. The click listener gets `drag.index` as `"3"`, not `3`.
 
 `keyboardSelection` takes the index from `ev.target.dataset.index`, which is a string, and stores it in `dragIndex` without parsing. Mouse selection stores a number.
+
+## SynthController never sets `init`, so `afterResume` is always undefined
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `load` in `src/synth/synth-controller.ts`
+- Reproduce: call `new abcjs.synth.SynthController().load("#audio", null, {displayPlay: true})` and click play. `CreateSynthControl` is created with `afterResume: self.init`, and `self.init` is undefined.
+
+`load` passes `self.init` as `afterResume`, so the control is meant to run an init step after the audio context resumes. `SynthController` has no `init`, so the option is undefined and the step never runs. Loading happens in `go` instead. The fork keeps this and declares `init` as `undefined`.
+
+## A multi-digit drum note length is read wrong
+
+- Status: open
+- Affects: upstream 6.7.3 (`clank-fork-point`) and the fork alike, `normalizeDrumDefinition` in `src/synth/abc_midi_flattener.ts`
+- Reproduce: a tune with `%%MIDI drum d12 76 80` and `%%MIDI drumon` gives the first drum event a length of `102`, not `12`, in `setUpAudio`.
+
+The digits of a length such as `d12` are added with `num = num*10 + event[k]`. `event[k]` is a string, so `+` concatenates: `0*10 + "1"` is `"01"`, then `"01"*10 + "2"` is `"102"`. A single digit (`d2`) works, because `0*10 + "2"` is `"02"`, which multiplies as 2. The fork keeps this with a cast.

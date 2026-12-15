@@ -1,18 +1,44 @@
 import parseCommon from '../parse/abc_common.ts';
+import type { VoiceItemBar } from '../data/model.ts';
+import type { SequenceElement, SequenceInstrument, SequenceKey, SequenceMeter, SequencePitch, SequenceTempo, SequenceVoice } from './abc_midi_sequencer.ts';
 
-function Repeats(voice) {
+/** A marker of a bar that matters for the repeats. */
+type Section =
+	{ type: 'startRepeat', index: number, end?: number } |
+	{ type: 'endRepeat', index: number } |
+	{ type: 'startEnding', index: number, endings: number[] };
+
+/** A span of the voice, by index. `end` is unset until the span is closed. */
+interface Span {
+	start: number;
+	end?: number;
+}
+
+/** The common part of a repeat and its endings, by ending number. A plain repeat has an empty `endings`. */
+interface RepeatInstruction {
+	common: Span;
+	endings?: Array<Span | undefined>;
+}
+
+/** Collects the repeat bars of a voice while the sequencer builds it, and writes the repeats out. */
+class Repeats {
+	declare sections: Section[];
+	declare addBar: (elem: VoiceItemBar, voiceNumber?: number) => void;
+	declare resolveRepeats: () => SequenceVoice;
+
+constructor(voice: SequenceVoice) {
 	this.sections = [{type: 'startRepeat', index: -1}]
 
-	this.addBar = function(elem) {
+	this.addBar = (elem) => {
 		// Record the "interesting" parts for analysis at the end.
-		var thisIndex = voice.length - 1
-		var isStartRepeat = elem.type === "bar_left_repeat" || elem.type === "bar_dbl_repeat"
-		var isEndRepeat = elem.type === "bar_right_repeat" || elem.type === "bar_dbl_repeat"
-		var startEnding = elem.startEnding ? startEndingNumbers(elem.startEnding) : undefined
+		const thisIndex = voice.length - 1
+		const isStartRepeat = elem.type === "bar_left_repeat" || elem.type === "bar_dbl_repeat"
+		const isEndRepeat = elem.type === "bar_right_repeat" || elem.type === "bar_dbl_repeat"
+		const startEnding = elem.startEnding ? startEndingNumbers(elem.startEnding) : undefined
 		if (isEndRepeat) {
 			// If there are two endRepeats in a row, that is a notation error, but we'll recover by pretending there was a startRepeat right before it.
-			if (this.sections.length > 0 && this.sections[this.sections.length-1].type === 'endRepeat')
-				this.sections.push({type: "startRepeat", index: this.sections[this.sections.length-1].index})
+			if (this.sections.length > 0 && (this.sections[this.sections.length-1] as Section).type === 'endRepeat')
+				this.sections.push({type: "startRepeat", index: (this.sections[this.sections.length-1] as Section).index})
 			this.sections.push({type: "endRepeat", index: thisIndex})
 		}
 		if (startEnding)
@@ -21,13 +47,13 @@ function Repeats(voice) {
 			this.sections.push({type:"startRepeat", index: thisIndex})
 	}
 
-	this.resolveRepeats = function() {
+	this.resolveRepeats = () => {
 		// this.sections contain all the interesting bars - start and end repeats.
-		var e
+		let e: number
 
 		// There may be one last set of events after the last interesting bar, so capture that now.
-		var lastSection = this.sections[this.sections.length-1]
-		var lastElement = voice.length-1
+		const lastSection = this.sections[this.sections.length-1] as Section
+		const lastElement = voice.length-1
 		if (lastSection.type === 'startRepeat')
 			lastSection.end = lastElement
 		else if (lastSection.index+1 < lastElement)
@@ -47,10 +73,10 @@ function Repeats(voice) {
 		// endings so the common section is copied twice. If "endings" contains items, then copy the
 		// common section followed by each ending in turn. If the last item in "endings" is -1, then
 		// the common section should be copied one more time but there isn't a corresponding ending for it.
-		var repeatInstructions = [] // { common: { start: number, end: number }, endings: Array<{start:number, end:number> }
-		var currentRepeat = null
-		for (var i = 0; i < this.sections.length; i++) {
-			var section = this.sections[i]
+		const repeatInstructions: RepeatInstruction[] = [] // { common: { start: number, end: number }, endings: Array<{start:number, end:number> }
+		let currentRepeat: RepeatInstruction | null = null
+		for (let i = 0; i < this.sections.length; i++) {
+			const section = this.sections[i] as Section
 			//var end = i < this.sections.length-1 ? this.sections[i+1].index : lastElement
 			switch (section.type) {
 				case "startRepeat":
@@ -59,12 +85,13 @@ function Repeats(voice) {
 							currentRepeat.common.end = section.index
 						if (currentRepeat.endings) {
 							for (e = 0; e < currentRepeat.endings.length; e++) {
-								if (currentRepeat.endings[e] && !currentRepeat.endings[e].end && currentRepeat.endings[e].start !== section.index)
-									currentRepeat.endings[e].end = section.index
+								const openEnding = currentRepeat.endings[e]
+								if (openEnding && !openEnding.end && openEnding.start !== section.index)
+									openEnding.end = section.index
 							}
 						}
 						// If the last event was an end repeat, then there is one more repeat of just the common area. (Only when there are ending markers - otherwise it is already taken care of.)
-						if (this.sections[i-1].type === 'endRepeat' && currentRepeat.endings && currentRepeat.endings.length)
+						if ((this.sections[i-1] as Section).type === 'endRepeat' && currentRepeat.endings && currentRepeat.endings.length)
 							currentRepeat.endings[currentRepeat.endings.length] = { start: -1, end: -1}
 
 						repeatInstructions.push(currentRepeat)
@@ -73,11 +100,13 @@ function Repeats(voice) {
 					// if there is a gap between the last event and this start, then
 					// insert those items.
 					if (currentRepeat) {
-						var lastUsed = currentRepeat.common.end
+						// The common part is closed by now.
+						let lastUsed = currentRepeat.common.end as number
 						if (currentRepeat.endings) {
 							for (e = 0; e < currentRepeat.endings.length; e++) {
-								if (currentRepeat.endings[e])
-									lastUsed = Math.max(lastUsed, currentRepeat.endings[e].end)
+								const usedEnding = currentRepeat.endings[e]
+								if (usedEnding)
+									lastUsed = Math.max(lastUsed, usedEnding.end as number)
 							}
 						}
 
@@ -95,7 +124,7 @@ function Repeats(voice) {
 						if (!currentRepeat.endings)
 							currentRepeat.endings = []
 						for (e = 0; e < section.endings.length; e++)
-							currentRepeat.endings[section.endings[e]] = {start: section.index+1}
+							currentRepeat.endings[section.endings[e] as number] = {start: section.index+1}
 					}
 					break;
 				}
@@ -105,8 +134,9 @@ function Repeats(voice) {
 							currentRepeat.endings = []
 						if (currentRepeat.endings.length > 0) {
 							for (e = 0; e < currentRepeat.endings.length; e++) {
-								if (currentRepeat.endings[e] && !currentRepeat.endings[e].end)
-									currentRepeat.endings[e].end = section.index
+								const unclosedEnding = currentRepeat.endings[e]
+								if (unclosedEnding && !unclosedEnding.end)
+									unclosedEnding.end = section.index
 							}
 						}
 						if (!currentRepeat.common.end)
@@ -121,8 +151,9 @@ function Repeats(voice) {
 				currentRepeat.common.end = lastElement
 			if (currentRepeat.endings) {
 				for (e = 0; e < currentRepeat.endings.length; e++) {
-					if (currentRepeat.endings[e] && !currentRepeat.endings[e].end)
-						currentRepeat.endings[e].end = lastElement
+					const lastEnding = currentRepeat.endings[e]
+					if (lastEnding && !lastEnding.end)
+						lastEnding.end = lastElement
 				}
 			}
 			repeatInstructions.push(currentRepeat)
@@ -131,25 +162,25 @@ function Repeats(voice) {
 		// 	console.log(JSON.stringify(repeatInstructions[x]))
 		// }
 
-		var output = []
-		var lastEnd = -1
-		for (var r = 0; r < repeatInstructions.length; r++) {
-			var instructions = repeatInstructions[r]
+		const output: SequenceVoice = []
+		let lastEnd = -1
+		for (let r = 0; r < repeatInstructions.length; r++) {
+			const instructions = repeatInstructions[r] as RepeatInstruction
 			if (!instructions.endings) {
-				duplicateSpan(voice, output, instructions.common.start, instructions.common.end)
+				duplicateSpan(voice, output, instructions.common.start, instructions.common.end as number)
 			} else if (instructions.endings.length === 0) {
 				// this is when there is no endings specified - it is just a repeat
-				duplicateSpan(voice, output, instructions.common.start, instructions.common.end)
-				duplicateSpan(voice, output, instructions.common.start, instructions.common.end)
+				duplicateSpan(voice, output, instructions.common.start, instructions.common.end as number)
+				duplicateSpan(voice, output, instructions.common.start, instructions.common.end as number)
 			} else {
 				for (e = 0; e < instructions.endings.length; e++) {
-					var ending = instructions.endings[e]
+					const ending = instructions.endings[e]
 					if (ending) { // this is a sparse array so skip the empty ones
-						duplicateSpan(voice, output, instructions.common.start, instructions.common.end)
+						duplicateSpan(voice, output, instructions.common.start, instructions.common.end as number)
 						if (ending.start > 0) {
-							duplicateSpan(voice, output, ending.start, ending.end)
+							duplicateSpan(voice, output, ending.start, ending.end as number)
 						}
-						lastEnd = Math.max(lastEnd, ending.end)
+						lastEnd = Math.max(lastEnd, ending.end as number)
 					}
 				}
 			}
@@ -157,70 +188,74 @@ function Repeats(voice) {
 		return output
 	}
 }
+}
 
-function duplicateSpan(input, output, start, end) {
+function duplicateSpan(input: SequenceVoice, output: SequenceVoice, start: number, end: number) {
 	//console.log("dup", {start, end})
 	if (start < 0) start = 0
 	// If there is a bar at the end of a line and a bar to start the next line, it would be duplicated.
-	if (output.length > 0 && input[start].el_type === 'bar' && output[output.length-1].el_type === 'bar')
+	if (output.length > 0 && (input[start] as SequenceElement).el_type === 'bar' && (output[output.length-1] as SequenceElement).el_type === 'bar')
 		start++
 
-	for (var i = start; i <= end; i++) {
+	for (let i = start; i <= end; i++) {
 		// If there is a beginning element, it might be duplicated.
-		var index;
-		var skip = false
-		if (input[i].el_type === 'key' || input[i].el_type === 'meter' || input[i].el_type === 'tempo' || input[i].el_type === 'instrument') {
+		let index;
+		let skip = false
+		const item = input[i] as SequenceElement
+		if (item.el_type === 'key' || item.el_type === 'meter' || item.el_type === 'tempo' || item.el_type === 'instrument') {
 			index = output.length-1
-			while (index >= 0 && output[index].el_type !== input[i].el_type)
+			while (index >= 0 && (output[index] as SequenceElement).el_type !== item.el_type)
 				index--
 			if (index >= 0) {
-				if (input[i].el_type === 'key' && areKeysEqual(input[i], output[index])) {
+				// The loop above found one of the same type.
+				const earlier = output[index] as SequenceElement
+				if (item.el_type === 'key' && areKeysEqual(item, earlier as SequenceKey)) {
 					skip = true
-				} else if (input[i].el_type === 'meter' && input[i].num === output[index].num && input[i].den === output[index].den) {
+				} else if (item.el_type === 'meter' && item.num === (earlier as SequenceMeter).num && item.den === (earlier as SequenceMeter).den) {
 					skip = true
-				} else if (input[i].el_type === 'instrument' && input[i].program === output[index].program) {
+				} else if (item.el_type === 'instrument' && item.program === (earlier as SequenceInstrument).program) {
 					skip = true
-				} else if (input[i].el_type === 'tempo' && input[i].qpm === output[index].qpm) {
+				} else if (item.el_type === 'tempo' && item.qpm === (earlier as SequenceTempo).qpm) {
 					skip = true
 				}
 			}
 		}
 		if (!skip)
-			output.push(duplicateItem(input[i]))
+			output.push(duplicateItem(item))
 	}
 }
 
-function duplicateItem(src) {
-	var item = Object.assign({},src);
-	if (item.pitches)
-		item.pitches = parseCommon.cloneArray(item.pitches);
+function duplicateItem(src: SequenceElement): SequenceElement {
+	const item = Object.assign({},src);
+	if (item.el_type === 'note' && item.pitches)
+		item.pitches = parseCommon.cloneArray(item.pitches as SequencePitch[]);
 	return item
 }
 
-function areKeysEqual(el1, el2) {
+function areKeysEqual(el1: SequenceKey, el2: SequenceKey): boolean {
 	if (!el1.accidentals || !el2.accidentals)
 		return false // this shouldn't happen, but if so, we don't want to skip the element
 
 	return JSON.stringify(el1.accidentals) === JSON.stringify(el2.accidentals)
 }
 
-function startEndingNumbers(startEnding) {
+function startEndingNumbers(startEnding: string): number[] {
 	// The ending can be in four different types: "random-string", "number", "number-number", "number,number"
 	// If we don't get a number out of it then we will just skip the ending - we don't know what to do with it.
-	var nums = []
-	var ending, endings, i;
+	const nums: number[] = []
+	let ending: number, endings: string[], i: number;
 	if (startEnding.indexOf(',') > 0) {
 		endings = startEnding.split(',')
 		for (i = 0; i < endings.length; i++) {
-			ending = parseInt(endings[i],10)
+			ending = parseInt(endings[i] as string,10)
 			if (ending > 0) {
 				nums.push(ending)
 			}
 		}
 	} else if (startEnding.indexOf('-') > 0) {
 		endings = startEnding.split('-')
-		var se = parseInt(endings[0],10)
-		var ee = parseInt(endings[1],10)
+		const se = parseInt(endings[0] as string,10)
+		const ee = parseInt(endings[1] as string,10)
 		for (i = se; i <= ee; i++) {
 			nums.push(i)
 		}

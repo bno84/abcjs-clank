@@ -1,4 +1,4 @@
-var pitchToNoteName = {
+const pitchToNoteName: Record<number, string> = {
 	21: 'A0',
 	22: 'Bb0',
 	23: 'B0',

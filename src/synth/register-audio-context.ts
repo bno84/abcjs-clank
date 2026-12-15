@@ -2,21 +2,34 @@
 // If you call it with no parameters, then an AudioContext is created and stored.
 // If you call it with a parameter, that is used as an already created AudioContext.
 
-function registerAudioContext(ac) {
+declare global {
+	interface Window {
+		abcjsAudioContext?: AudioContext;
+		webkitAudioContext?: typeof AudioContext;
+	}
+	interface Navigator {
+		mozAudioContext?: unknown;
+		msAudioContext?: unknown;
+	}
+}
+
+function registerAudioContext(ac?: AudioContext): boolean {
 	// If one is passed in, that is the one to use even if there was already one created.
 	if (ac)
 		window.abcjsAudioContext = ac;
 	else {
 		// no audio context passed in, so create it unless there is already one from before.
 		if (!window.abcjsAudioContext) {
-			var AudioContext = window.AudioContext || window.webkitAudioContext;
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Safari had only the prefixed one
+			const AudioContext = window.AudioContext || window.webkitAudioContext;
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Safari had only the prefixed one
 			if (AudioContext)
 				window.abcjsAudioContext = new AudioContext();
 			else
 				return false;
 		}
 	}
-	return window.abcjsAudioContext.state !== "suspended";
+	return (window.abcjsAudioContext).state !== "suspended";
 }
 
 export default registerAudioContext;

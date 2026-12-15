@@ -1,28 +1,47 @@
 // Convert the input structure to a more useful structure where each item has a length of its own.
 
-import instrumentIndexToName from './instrument-index-to-name.js';
+import instrumentIndexToName from './instrument-index-to-name.ts';
+import type { AudioTrackEvent } from './abc_midi_flattener.ts';
 
-var createNoteMap = function(sequence) {
-	var map = [];
-	for (var i = 0; i < sequence.tracks.length; i++)
+/** A note with its own start and end, in whole notes. */
+export interface NoteMapItem {
+	pitch: number;
+	instrument: string | undefined;
+	start: number;
+	end: number;
+	volume: number;
+	startChar?: number;
+	endChar?: number;
+	style?: string;
+	cents?: number;
+}
+
+/** The tracks a synth plays. */
+export interface NoteMapSequence {
+	tracks: AudioTrackEvent[][];
+}
+
+const createNoteMap = function(sequence: NoteMapSequence): NoteMapItem[][] {
+	const map: NoteMapItem[][] = [];
+	for (let i = 0; i < sequence.tracks.length; i++)
 		map.push([]);
 
 	// TODO-PER: handle more than one note in a track
-	var currentInstrument = instrumentIndexToName[0];
+	let currentInstrument = instrumentIndexToName[0];
 	// ev.start and ev.duration are in whole notes. Need to turn them into
-	sequence.tracks.forEach(function(track, i) {
+	sequence.tracks.forEach(function(track: AudioTrackEvent[], i: number) {
 		track.forEach(function(ev) {
 			switch (ev.cmd) {
-				case "note":
+				case "note": {
 					// ev contains:
 					// {"cmd":"note","pitch":72,"volume":95,"start":0.125,"duration":0.25,"instrument":0,"gap":0}
 					// where start and duration are in whole notes, gap is in 1/1920 of a second (i.e. MIDI ticks)
-					var inst = ev.instrument !== undefined ? instrumentIndexToName[ev.instrument] : currentInstrument
+					const inst = ev.instrument !== undefined ? instrumentIndexToName[ev.instrument] : currentInstrument
 					if (ev.duration > 0) {
-						var gap = ev.gap ? ev.gap : 0;
-						var len = ev.duration;
+						let gap = ev.gap ? ev.gap : 0;
+						const len = ev.duration;
 						gap = Math.min(gap, len * 2 / 3);
-						var obj = {
+						const obj: NoteMapItem = {
 							pitch: ev.pitch,
 							instrument: inst,
 							start: Math.round((ev.start) * 1000000)/1000000,
@@ -37,9 +56,10 @@ var createNoteMap = function(sequence) {
 							obj.style = ev.style;
 						if (ev.cents)
 							obj.cents = ev.cents;
-						map[i].push(obj);
+						(map[i] as NoteMapItem[]).push(obj);
 					}
 					break;
+				}
 				case "program":
 					currentInstrument = instrumentIndexToName[ev.instrument];
 					break;

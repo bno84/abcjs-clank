@@ -1,8 +1,8 @@
 //    abc_midi_create.ts: Turn a linear series of events into a midi file.
 
-import rendererFactory from '../synth/abc_midi_renderer.js';
-import type { MidiRenderer } from '../synth/abc_midi_renderer.js';
-import type { SynthOptions } from '../synth/abc_midi_flattener.js';
+import rendererFactory from '../synth/abc_midi_renderer.ts';
+import type { MidiRenderer } from '../synth/abc_midi_renderer.ts';
+import type { SynthOptions } from '../synth/abc_midi_flattener.ts';
 import type { TuneObject } from '../data/abc_tune.ts';
 
 /** A note starting (volume above 0) or ending (volume 0) at one time. */

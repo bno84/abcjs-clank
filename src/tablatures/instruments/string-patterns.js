@@ -1,4 +1,4 @@
-import { noteToMidi } from '../../synth/note-to-midi.js';
+import { noteToMidi } from '../../synth/note-to-midi.ts';
 import TabNote from './tab-note.js';
 import tabNotes from './tab-notes.js';
 

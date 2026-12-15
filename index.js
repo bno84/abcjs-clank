@@ -1,23 +1,23 @@
 import version from './version.js';
 import tuneBook from './src/api/abc_tunebook.js';
-import sequence from './src/synth/abc_midi_sequencer.js';
+import sequence from './src/synth/abc_midi_sequencer.ts';
 import strTranspose from './src/str/output.ts';
 import renderAbc from './src/api/abc_tunebook_svg.js';
 import tuneMetrics from './src/api/tune-metrics.js';
 import TimingCallbacks from './src/api/abc_timing_callbacks.js';
 import glyphs from './src/write/creation/glyphs.ts';
-import CreateSynth from './src/synth/create-synth.js';
-import instrumentIndexToName from './src/synth/instrument-index-to-name.js';
-import pitchToNoteName from './src/synth/pitch-to-note-name.js';
-import SynthSequence from './src/synth/synth-sequence.js';
-import CreateSynthControl from './src/synth/create-synth-control.js';
-import registerAudioContext from './src/synth/register-audio-context.js';
-import activeAudioContext from './src/synth/active-audio-context.js';
-import supportsAudio from './src/synth/supports-audio.js';
-import playEvent from './src/synth/play-event.js';
-import SynthController from './src/synth/synth-controller.js';
-import getMidiFile from './src/synth/get-midi-file.js';
-import midiRenderer from './src/synth/abc_midi_renderer.js';
+import CreateSynth from './src/synth/create-synth.ts';
+import instrumentIndexToName from './src/synth/instrument-index-to-name.ts';
+import pitchToNoteName from './src/synth/pitch-to-note-name.ts';
+import SynthSequence from './src/synth/synth-sequence.ts';
+import CreateSynthControl from './src/synth/create-synth-control.ts';
+import registerAudioContext from './src/synth/register-audio-context.ts';
+import activeAudioContext from './src/synth/active-audio-context.ts';
+import supportsAudio from './src/synth/supports-audio.ts';
+import playEvent from './src/synth/play-event.ts';
+import SynthController from './src/synth/synth-controller.ts';
+import getMidiFile from './src/synth/get-midi-file.ts';
+import midiRenderer from './src/synth/abc_midi_renderer.ts';
 
 export var signature = "abcjs-clank v" + version;
 

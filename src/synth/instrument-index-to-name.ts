@@ -1,4 +1,4 @@
-var instrumentIndexToName = [
+const instrumentIndexToName: string[] = [
 	"acoustic_grand_piano",
 	"bright_acoustic_piano",
 	"electric_grand_piano",

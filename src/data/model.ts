@@ -277,6 +277,10 @@ export interface VoiceItemNote extends CharRange, RenderedItem {
 	extraClass?: string;
 	midiPitches?: MidiPitch[];
 	midiGraceNotePitches?: MidiGracePitch[];
+	/** Set by `setUpAudio`: the start time in ms, or the times of each repeat. */
+	currentTrackMilliseconds?: number | number[];
+	/** Set by `setUpAudio`: the start in whole notes, or the starts of each repeat. */
+	currentTrackWholeNotes?: number | number[];
 	// Set by the engraver: the mean, lowest and highest of the staff positions of the pitches.
 	averagepitch?: number;
 	minpitch?: number;

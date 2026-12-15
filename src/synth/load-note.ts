@@ -2,16 +2,17 @@
 // url = the base url for the soundfont
 // instrument = the instrument name (e.g. "acoustic_grand_piano")
 // name = the pitch name (e.g. "A3")
-import soundsCache from './sounds-cache.js';
+import soundsCache from './sounds-cache.ts';
+import type { LoadedNote } from './sounds-cache.ts';
 
-var getNote = function (url, instrument, name, audioContext) {
+const getNote = function (url: string, instrument: string, name: string, audioContext: BaseAudioContext): Promise<LoadedNote> {
 	if (!soundsCache[instrument]) soundsCache[instrument] = {};
-	var instrumentCache = soundsCache[instrument];
+	const instrumentCache = soundsCache[instrument];
 
 	if (!instrumentCache[name])
-		instrumentCache[name] = new Promise(function (resolve, reject) {
-			var xhr = new XMLHttpRequest();
-			let noteUrl = url + instrument + "-mp3/" + name + ".mp3";
+		instrumentCache[name] = new Promise<LoadedNote>(function (resolve, reject) {
+			const xhr = new XMLHttpRequest();
+			const noteUrl = url + instrument + "-mp3/" + name + ".mp3";
 			xhr.open("GET", noteUrl, true);
 			xhr.responseType = "arraybuffer";
 			xhr.onload = function () {
@@ -19,13 +20,14 @@ var getNote = function (url, instrument, name, audioContext) {
 					reject(Error("Can't load sound at " + noteUrl + ' status=' + xhr.status));
 					return
 				}
-				var noteDecoded = function(audioBuffer) {
+				const noteDecoded = function(audioBuffer: AudioBuffer) {
 					resolve({instrument: instrument, name: name, status: "loaded", audioBuffer: audioBuffer})
 				}
-				var maybePromise = audioContext.decodeAudioData(xhr.response, noteDecoded, function () {
+				const maybePromise = audioContext.decodeAudioData(xhr.response as ArrayBuffer, noteDecoded, function () {
 					reject(Error("Can't decode sound at " + noteUrl));
 				});
 				// In older browsers `BaseAudioContext.decodeAudio()` did not return a promise
+				// eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/no-unnecessary-condition -- older browsers return nothing
 				if (maybePromise && typeof maybePromise.catch === "function") maybePromise.catch(reject);
 			};
 			xhr.onerror = function () {
@@ -33,8 +35,8 @@ var getNote = function (url, instrument, name, audioContext) {
 			};
 			xhr.send();
 		})
-			.catch(err => {
-				console.error("Didn't load note", instrument, name, ":", err.message);
+			.catch((err: unknown) => {
+				console.error("Didn't load note", instrument, name, ":", (err as Error).message);
 				throw err;
 			});
 

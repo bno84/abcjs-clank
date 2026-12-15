@@ -1,9 +1,9 @@
 //    abc_tune.ts: a computer usable internal structure representing one tune.
 
 import spacing from '../write/helpers/spacing.ts';
-import sequence from '../synth/abc_midi_sequencer.js';
-import flatten from '../synth/abc_midi_flattener.js';
-import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.js';
+import sequence from '../synth/abc_midi_sequencer.ts';
+import flatten from '../synth/abc_midi_flattener.ts';
+import type { AudioTracks, SynthOptions } from '../synth/abc_midi_flattener.ts';
 import delineTune from './deline-tune.ts';
 import type { DelineOptions } from './deline-tune.ts';
 import type EngraverController from '../write/engraver-controller.ts';

@@ -1,24 +1,116 @@
-import getNote from './load-note.js';
-import createNoteMap from './create-note-map.js';
-import registerAudioContext from './register-audio-context.js';
-import activeAudioContext from './active-audio-context.js';
-import supportsAudio from './supports-audio.js';
-import pitchToNoteName from './pitch-to-note-name.js';
-import instrumentIndexToName from './instrument-index-to-name.js';
-import downloadBuffer from './download-buffer.js';
-import placeNote from './place-note.js';
-import soundsCache from './sounds-cache.js';
+import getNote from './load-note.ts';
+import createNoteMap from './create-note-map.ts';
+import registerAudioContext from './register-audio-context.ts';
+import activeAudioContext from './active-audio-context.ts';
+import supportsAudio from './supports-audio.ts';
+import pitchToNoteName from './pitch-to-note-name.ts';
+import instrumentIndexToName from './instrument-index-to-name.ts';
+import downloadBuffer from './download-buffer.ts';
+import placeNote from './place-note.ts';
+import soundsCache from './sounds-cache.ts';
+import type { LoadedNote } from './sounds-cache.ts';
+import type { AudioTrack, SynthOptions } from './abc_midi_flattener.ts';
+import type { NoteMapItem } from './create-note-map.ts';
+import type { TuneObject } from './../data/abc_tune.ts';
 
 // TODO-PER: remove the midi tests from here: I don't think the object can be constructed unless it passes.
-var notSupportedMessage = "MIDI is not supported in this browser.";
+const notSupportedMessage = "MIDI is not supported in this browser.";
 
-var originalSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/abcjs/";
+const originalSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/abcjs/";
 // These are the original soundfonts supplied. They will need a volume boost:
-var defaultSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/";
-var alternateSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/MusyngKite/";
+const defaultSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/";
+const alternateSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/MusyngKite/";
 
-function CreateSynth() {
-	var self = this;
+/** What `init` takes. Either `visualObj` or `sequence` is needed. */
+export interface SynthInitOptions {
+	audioContext?: AudioContext;
+	visualObj?: TuneObject;
+	sequence?: FlattenedSequence;
+	millisecondsPerMeasure?: number;
+	debugCallback?: DebugCallback | undefined;
+	options?: SynthOptions;
+}
+
+/** The tracks to play: what `setUpAudio` produces or a `SynthSequence`. */
+export interface FlattenedSequence {
+	tracks: AudioTrack[];
+	totalDuration: number;
+	tempo?: number;
+}
+
+export type DebugCallback = (message: string, detail?: unknown) => void;
+
+/** What `init` resolves to: the notes that were already loaded, the ones that failed and the ones it loaded. */
+export interface SynthLoadResult {
+	cached: string[];
+	error: string[];
+	loaded: string[];
+}
+
+export interface SynthPrimeResult {
+	status: string;
+	seconds?: number;
+	duration?: number;
+}
+
+/** The settings of `init` that are not in the options of the tune. */
+interface SynthSoundOptions extends SynthOptions {
+	noteEnd?: number;
+}
+
+interface NoteToLoad {
+	instrument: string;
+	note: string;
+}
+
+interface MeterFraction {
+	num?: number;
+	den?: number;
+}
+
+/** The audio of one tune: loads the notes, renders them into an audio buffer and plays it. */
+class CreateSynth {
+	declare audioBufferPossible: boolean | undefined;
+	declare directSource: AudioBufferSourceNode[];
+	declare startTimeSec: number | undefined;
+	declare pausedTimeSec: number | undefined;
+	declare audioBuffers: AudioBuffer[];
+	declare duration: number | undefined;
+	declare isRunning: boolean;
+	declare options: SynthSoundOptions;
+	declare pickupLength: number;
+	declare debugCallback: DebugCallback | undefined;
+	declare soundFontUrl: string;
+	declare soundFontVolumeMultiplier: number;
+	declare programOffsets: Record<string, number>;
+	declare fadeLength: number;
+	declare noteEnd: number;
+	declare pan: number[] | undefined;
+	declare meterSize: number;
+	declare flattened: FlattenedSequence;
+	declare millisecondsPerMeasure: number;
+	declare beatsPerMeasure: number;
+	declare sequenceCallback: SynthOptions['sequenceCallback'];
+	declare callbackContext: unknown;
+	declare onEnded: SynthOptions['onEnded'];
+	declare meterFraction: MeterFraction;
+	declare init: (options?: SynthInitOptions) => Promise<SynthLoadResult>;
+	declare _loadBatch: (batch: NoteToLoad[], soundFontUrl: string, startTime: number, delay?: number) => Promise<Partial<SynthLoadResult> | undefined>;
+	declare prime: () => Promise<SynthPrimeResult>;
+	declare start: () => void;
+	declare pause: () => number;
+	declare resume: () => void;
+	declare seek: (position: number, units?: string) => void;
+	declare stop: () => number;
+	declare finished: () => void;
+	declare download: () => string;
+	declare getAudioBuffer: () => AudioBuffer | undefined;
+	declare getIsRunning: () => boolean;
+	declare _deviceCapable: () => boolean;
+	declare _kickOffSound: (seconds: number) => void;
+
+constructor() {
+	const self = this;
 	self.audioBufferPossible = undefined;
 	self.directSource = []; // type: AudioBufferSourceNode
 	self.startTimeSec = undefined; // the time (in seconds) that the audio started: used for pause to get the pausedTimeSec.
@@ -30,20 +122,21 @@ function CreateSynth() {
 	self.pickupLength = 0
 
 	// Load and cache all needed sounds
-	self.init = function(options) {
+	self.init = function(options?: SynthInitOptions) {
 		if (!options)
 			options = {};
 		if (options.options)
 			self.options = options.options
 		registerAudioContext(options.audioContext); // This works no matter what - if there is already an ac it is a nop; if the context is not passed in, then it creates one.
-		var startTime = activeAudioContext().currentTime;
+		let startTime = activeAudioContext().currentTime;
 		self.debugCallback = options.debugCallback;
 		if (self.debugCallback)
 			self.debugCallback("init called");
 		self.audioBufferPossible = self._deviceCapable();
 		if (!self.audioBufferPossible)
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- callers read the status and message
 			return Promise.reject({ status: "NotSupported", message: notSupportedMessage});
-		var params = options.options ? options.options : {};
+		const params: SynthSoundOptions = options.options ? options.options : {};
 		self.soundFontUrl = params.soundFontUrl ? params.soundFontUrl : defaultSoundFontUrl;
 		if (self.soundFontUrl[self.soundFontUrl.length-1] !== '/')
 			self.soundFontUrl += '/';
@@ -105,16 +198,16 @@ function CreateSynth() {
 			};
 		else
 			self.programOffsets = {};
-		var p = params.fadeLength !== undefined ? parseInt(params.fadeLength,10) : NaN;
+		let p = params.fadeLength !== undefined ? parseInt(String(params.fadeLength),10) : NaN;
 		self.fadeLength = isNaN(p) ? 200 : p;
-		p = params.noteEnd !== undefined ? parseInt(params.noteEnd,10) : NaN;
+		p = params.noteEnd !== undefined ? parseInt(String(params.noteEnd),10) : NaN;
 		self.noteEnd = isNaN(p) ? 0 : p;
 
 		self.pan = params.pan;
 		self.meterSize = 1;
 		if (options.visualObj) {
 			self.flattened = options.visualObj.setUpAudio(params);
-			var meter = options.visualObj.getMeterFraction();
+			const meter = options.visualObj.getMeterFraction();
 			if (meter.den)
 				self.meterSize = meter.num / meter.den;
 			self.pickupLength = options.visualObj.getPickupLength()
@@ -129,30 +222,30 @@ function CreateSynth() {
 		self.onEnded = params.onEnded;
 		self.meterFraction = options.visualObj ? options.visualObj.getMeterFraction() : {den: 1} // If we are given a sequence instead of a regular visual obj, then don't do the swing
 
-		var allNotes = {};
-		var cached = [];
-		var errorNotes = [];
-		var currentInstrument = instrumentIndexToName[0];
+		const allNotes: Record<string, Record<string, boolean>> = {};
+		const cached: string[] = [];
+		const errorNotes: string[] = [];
+		let currentInstrument = instrumentIndexToName[0];
 		self.flattened.tracks.forEach(function(track) {
 			track.forEach(function(event) {
 				if (event.cmd === "program" && instrumentIndexToName[event.instrument])
 					currentInstrument = instrumentIndexToName[event.instrument];
-				if (event.pitch !== undefined) {
-					var pitchNumber = event.pitch;
-					var noteName = pitchToNoteName[pitchNumber];
-					var inst = event.instrument !== undefined ? instrumentIndexToName[event.instrument] : currentInstrument
+				if ('pitch' in event) {
+					const pitchNumber = event.pitch;
+					const noteName = pitchToNoteName[pitchNumber];
+					const inst = (event.instrument !== undefined ? instrumentIndexToName[event.instrument] : currentInstrument) as string;
 					if (noteName) {
-						if (!allNotes[inst])
-							allNotes[inst] = {};
-						if (!soundsCache[inst] || !soundsCache[inst][noteName])
-							allNotes[inst][noteName] = true;
+						const instNotes = allNotes[inst] ?? (allNotes[inst] = {});
+						const cachedInst = soundsCache[inst];
+						if (!cachedInst || !cachedInst[noteName])
+							instNotes[noteName] = true;
 						else {
-							var label2 = inst+":"+noteName
+							const label2 = inst+":"+noteName
 							if (cached.indexOf(label2) < 0)
 								cached.push(label2);
 						}
 					} else {
-						var label = inst+":"+noteName
+						const label = inst+":"+noteName
 						console.log("Can't find note: ", pitchNumber, label);
 						if (errorNotes.indexOf(label) < 0)
 							errorNotes.push(label)
@@ -164,9 +257,9 @@ function CreateSynth() {
 			self.debugCallback("note gathering time = " + Math.floor((activeAudioContext().currentTime - startTime)*1000)+"ms");
 		startTime = activeAudioContext().currentTime;
 
-		var notes = [];
+		const notes: NoteToLoad[] = [];
 		Object.keys(allNotes).forEach(function(instrument) {
-			Object.keys(allNotes[instrument]).forEach(function(note) {
+			Object.keys(allNotes[instrument] as Record<string, boolean>).forEach(function(note) {
 				notes.push({ instrument: instrument, note: note });
 			});
 		});
@@ -174,26 +267,26 @@ function CreateSynth() {
 			self.debugCallback("notes "+JSON.stringify(notes));
 
 		// If there are lots of notes, load them in batches
-		var batches = [];
-		var CHUNK = 256;
-		for (var i=0; i < notes.length; i += CHUNK) {
+		const batches: NoteToLoad[][] = [];
+		const CHUNK = 256;
+		for (let i=0; i < notes.length; i += CHUNK) {
 			batches.push(notes.slice(i, i + CHUNK));
 		}
 
 		return new Promise(function(resolve, reject) {
-			var results = {
+			const results: SynthLoadResult = {
 				cached: cached,
 				error: errorNotes,
 				loaded: []
 			};
 
-			var index = 0;
-			var next = function() {
+			let index = 0;
+			const next = function() {
 				if (self.debugCallback)
 					self.debugCallback("loadBatch idx="+index+ " len="+batches.length);
 	
 				if (index < batches.length) {
-					self._loadBatch(batches[index], self.soundFontUrl, startTime).then(function(data) {
+					self._loadBatch(batches[index] as NoteToLoad[], self.soundFontUrl, startTime).then(function(data) {
 						if (self.debugCallback)
 							self.debugCallback("loadBatch then");
 						startTime = activeAudioContext().currentTime;
@@ -217,9 +310,9 @@ function CreateSynth() {
 		});
 	};
 
-	self._loadBatch = (function(batch, soundFontUrl, startTime, delay) {
+	self._loadBatch = (function(batch: NoteToLoad[], soundFontUrl: string, startTime: number, delay?: number) {
 		// This is called recursively to see if the sounds have loaded. The "delay" parameter is how long it has been since the original call.
-		var promises = [];
+		const promises: Array<Promise<LoadedNote>> = [];
 		batch.forEach(function(item) {
 			if (self.debugCallback)
 				self.debugCallback("getNote " + item.instrument+':'+item.note);
@@ -228,13 +321,13 @@ function CreateSynth() {
 		return Promise.all(promises).then(function(response) {
 			if (self.debugCallback)
 				self.debugCallback("mp3 load time = " + Math.floor((activeAudioContext().currentTime - startTime)*1000)+"ms");
-			var loaded = [];
-			var cached = [];
-			var pending = [];
-			var error = [];
-			for (var i = 0; i < response.length; i++) {
-				var oneResponse = response[i];
-				var which = oneResponse.instrument + ":" + oneResponse.name;
+			const loaded: string[] = [];
+			const cached: string[] = [];
+			const pending: string[] = [];
+			const error: string[] = [];
+			for (let i = 0; i < response.length; i++) {
+				const oneResponse = response[i] as LoadedNote;
+				const which: string | string[] = oneResponse.instrument + ":" + oneResponse.name;
 				if (oneResponse.status === "loaded")
 					loaded.push(which);
 				else if (oneResponse.status === "pending")
@@ -254,26 +347,27 @@ function CreateSynth() {
 				else
 					delay = delay * 2;
 				if (delay < 90000) {
-					return new Promise(function (resolve, reject) {
+					return new Promise<Partial<SynthLoadResult> | undefined>(function (resolve, reject) {
 						setTimeout(function () {
-							var newBatch = [];
-							for (i = 0; i < pending.length; i++) {
-								which = pending[i].split(":");
-								newBatch.push({instrument: which[0], note: which[1]});
+							const newBatch: NoteToLoad[] = [];
+							for (let i = 0; i < pending.length; i++) {
+								const which = (pending[i] as string).split(":");
+								newBatch.push({instrument: which[0] as string, note: which[1] as string});
 							}
 							if (self.debugCallback)
 								self.debugCallback("retry " + JSON.stringify(newBatch));
 									self._loadBatch(newBatch, soundFontUrl, startTime, delay).then(function (response) {
 								resolve(response);
-							}).catch(function (error) {
+							}).catch(function (error: unknown) {
+								// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on whatever the retry rejected with
 								reject(error);
 							});
 						}, delay);
 					});
 				} else {
-					var list = [];
-					for (var j = 0; j < batch.length; j++)
-						list.push(batch[j].instrument+'/'+batch[j].note)
+					const list: string[] = [];
+					for (let j = 0; j < batch.length; j++)
+						list.push((batch[j] as NoteToLoad).instrument+'/'+(batch[j] as NoteToLoad).note)
 						if (self.debugCallback)
 							self.debugCallback("loadBatch timeout")
 						return Promise.reject(new Error("timeout attempting to load: " + list.join(", ")));
@@ -283,9 +377,10 @@ function CreateSynth() {
 					self.debugCallback("loadBatch resolve")
 				return Promise.resolve({loaded: loaded, cached: cached, error: error});
 			}
-		}).catch(function (error) {
+		}).catch(function (error: unknown) {
 			if (self.debugCallback)
-				self.debugCallback("loadBatch catch "+error.message)
+				self.debugCallback("loadBatch catch "+(error as Error).message)
+			return undefined;
 		});
 	});
 
@@ -293,7 +388,7 @@ function CreateSynth() {
 		// At this point all of the notes are loaded. This function writes them into the output buffer.
 		// Most music has a lot of repeating notes. If a note is the same pitch, volume, length, etc. as another one,
 		// It saves a lot of time to just create it once and place it repeatedly where ever it needs to be.
-		var fadeTimeSec = self.fadeLength/1000;
+		const fadeTimeSec = self.fadeLength/1000;
 		self.isRunning = false;
 		if (!self.audioBufferPossible)
 			return Promise.reject(new Error(notSupportedMessage));
@@ -302,59 +397,58 @@ function CreateSynth() {
 
 		return new Promise(function(resolve, reject) {
 			try {
-				var startTime = activeAudioContext().currentTime;
-				var tempoMultiplier = self.millisecondsPerMeasure / 1000 / self.meterSize;
+				const startTime = activeAudioContext().currentTime;
+				const tempoMultiplier = self.millisecondsPerMeasure / 1000 / self.meterSize;
 				self.duration = self.flattened.totalDuration * tempoMultiplier;
 				if (self.duration <= 0) {
 					self.audioBuffers = [];
-					return resolve({status: "empty", seconds: 0});
+					resolve({status: "empty", seconds: 0}); return;
 				}
 				self.duration += fadeTimeSec;
-				var totalSamples = Math.floor(activeAudioContext().sampleRate * self.duration);
+				const totalSamples = Math.floor(activeAudioContext().sampleRate * self.duration);
 
 				// There might be a previous run that needs to be turned off.
 				self.stop();
 
-				var noteMapTracks = createNoteMap(self.flattened);
+				const noteMapTracks = createNoteMap(self.flattened);
 
 				if (self.options.swing) {
 					// If we have a drum intro, then the pickup is already incorporated into the beat.
 					// That is, without a drum intro, the first note starts at 0 whether it
 					// is a pickup or not. With a drum intro, the first note will be in its
 					// proper place.
-					var pickupLength = self.options.drumIntro ? 0 : self.pickupLength
+					const pickupLength = self.options.drumIntro ? 0 : self.pickupLength
 					addSwing(noteMapTracks, self.options.swing, self.meterFraction, pickupLength)
 				}
 
 				if (self.sequenceCallback)
 					self.sequenceCallback(noteMapTracks, self.callbackContext);
 
-				var panDistances = setPan(noteMapTracks.length, self.pan);
+				const panDistances = setPan(noteMapTracks.length, self.pan);
 
 				// Create a simple list of all the unique sounds in this music and where they should be placed.
 				// There appears to be a limit on how many audio buffers can be created at once so this technique limits the number needed.
-				var uniqueSounds = {};
+				const uniqueSounds: Record<string, number[]> = {};
 				noteMapTracks.forEach(function (noteMap, trackNumber) {
-					var panDistance = panDistances && panDistances.length > trackNumber ? panDistances[trackNumber] : 0;
+					const panDistance = panDistances && panDistances.length > trackNumber ? panDistances[trackNumber] as number : 0;
 					noteMap.forEach(function (note) {
-						var key = note.instrument + ':' + note.pitch + ':' + note.volume + ':' + Math.round((note.end - note.start) * 1000) / 1000 + ':' + panDistance + ':' + tempoMultiplier + ':' + (note.cents ? note.cents : 0);
+						const key = note.instrument + ':' + note.pitch + ':' + note.volume + ':' + Math.round((note.end - note.start) * 1000) / 1000 + ':' + panDistance + ':' + tempoMultiplier + ':' + (note.cents ? note.cents : 0);
 						if (self.debugCallback)
 							self.debugCallback("noteMapTrack " + key)
-						if (!uniqueSounds[key])
-							uniqueSounds[key] = [];
-						uniqueSounds[key].push(note.start);
+						const starts = uniqueSounds[key] ?? (uniqueSounds[key] = []);
+						starts.push(note.start);
 					});
 				});
 
 				// Now that we know what we are trying to create, construct the audio buffer by creating each sound and placing it.
-				var allPromises = [];
-				var audioBuffer = activeAudioContext().createBuffer(2, totalSamples, activeAudioContext().sampleRate);
-				for (var key2 = 0; key2 < Object.keys(uniqueSounds).length; key2++) {
-					var k = Object.keys(uniqueSounds)[key2];
-					var parts = k.split(":");
-					var cents = parts[6] !== undefined ? parseFloat(parts[6]) : 0;
-					parts = {instrument: parts[0], pitch: parseInt(parts[1], 10), volume: parseInt(parts[2], 10), len: parseFloat(parts[3]), pan: parseFloat(parts[4]), tempoMultiplier: parseFloat(parts[5]), cents: cents};
-					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, self.debugCallback));
+				const allPromises: Array<Promise<void>> = [];
+				const audioBuffer = activeAudioContext().createBuffer(2, totalSamples, activeAudioContext().sampleRate);
+				for (let key2 = 0; key2 < Object.keys(uniqueSounds).length; key2++) {
+					const k = Object.keys(uniqueSounds)[key2] as string;
+					const fields = k.split(":") as [string, string, string, string, string, string, string?];
+					const cents = fields[6] !== undefined ? parseFloat(fields[6]) : 0;
+					const parts = {instrument: fields[0], pitch: parseInt(fields[1], 10), volume: parseInt(fields[2], 10), len: parseFloat(fields[3]), pan: parseFloat(fields[4]), tempoMultiplier: parseFloat(fields[5]), cents: cents};
+					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k] as number[], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, self.debugCallback));
 				}
 				self.audioBuffers = [audioBuffer];
 
@@ -364,50 +458,53 @@ function CreateSynth() {
 					self.debugCallback("creationTime = " + Math.floor((activeAudioContext().currentTime - startTime) * 1000) + "ms");
 				}
 
-				function resolveData(me) {
-					var duration = me && me.audioBuffers && me.audioBuffers.length > 0 ? me.audioBuffers[0].duration : 0;
+				function resolveData(me: CreateSynth) {
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- kept from upstream, which guards against a missing synth
+					const duration = me && me.audioBuffers && me.audioBuffers.length > 0 ? (me.audioBuffers[0] as AudioBuffer).duration : 0;
 					return {status: activeAudioContext().state, duration: duration}
 				}
 
 				Promise.all(allPromises).then(function () {
 					// Safari iOS can mess with the audioContext state, so resume if needed.
 					if (activeAudioContext().state === "suspended") {
-						activeAudioContext().resume().then(function () {
+						void activeAudioContext().resume().then(function () {
 							resolve(resolveData(self));
 						})
 					} else if (activeAudioContext().state === "interrupted") {
-						activeAudioContext().suspend().then(function () {
-							activeAudioContext().resume().then(function () {
+						void activeAudioContext().suspend().then(function () {
+							void activeAudioContext().resume().then(function () {
 								resolve(resolveData(self));
 							})
 						})
 					} else {
 						resolve(resolveData(self));
 					}
-				}).catch(function (error) {
+				}).catch(function (error: unknown) {
+					// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on whatever the render rejected with
 					reject(error)
 				});
 			} catch (error) {
+				// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on whatever was thrown
 				reject(error)
 			}
 		});
 	};
 
-	function setPan(numTracks, panParam) {
+	function setPan(numTracks: number, panParam: number[] | undefined | null): number[] | null {
 		// panParam, if it is set, can be either a number representing the separation between each track,
 		// or an array, which is the absolute pan position for each track.
 		if (panParam === null || panParam === undefined)
 			return null;
 
-		var panDistances = [];
+		const panDistances: number[] = [];
 		if (panParam.length) {
 			// We received an array. If there are the same number of items in the pan array as the number of tracks,
 			// it all lines up perfectly. If there are more items in the pan array than the tracks then the excess items are ignored.
 			// If there are more tracks than items in the pan array then the remaining tracks are placed in the middle.
 			// If any of the pan numbers are out of range then they are adjusted.
-			for (var pp = 0; pp < numTracks; pp++) {
+			for (let pp = 0; pp < numTracks; pp++) {
 				if (pp < panParam.length) {
-					var x = parseFloat(panParam[pp]);
+					let x = parseFloat(panParam[pp] as unknown as string);
 					if (x < -1)
 						x = -1;
 					else if (x > 1)
@@ -418,17 +515,17 @@ function CreateSynth() {
 			}
 			return panDistances;
 		} else {
-			var panNumber = parseFloat(panParam);
+			const panNumber = parseFloat(panParam as unknown as string);
 			// the separation needs to be no further than 2 (i.e. -1 to 1) so test to see if there are too many tracks for the passed in distance
 			if (panNumber*(numTracks-1) > 2)
 				return null;
 
 			// If there are an even number of tracks, then offset so that the first two are centered around the middle
-			var even = numTracks % 2 === 0;
-			var currLow = even ? 0 - panNumber/2 : 0;
-			var currHigh = currLow+panNumber;
+			let even = numTracks % 2 === 0;
+			let currLow = even ? 0 - panNumber/2 : 0;
+			let currHigh = currLow+panNumber;
 			// Now add the tracks to either side
-			for (var p = 0; p < numTracks; p++) {
+			for (let p = 0; p < numTracks; p++) {
 				even = p % 2 === 0;
 				if (even) {
 					panDistances.push(currLow);
@@ -449,7 +546,7 @@ function CreateSynth() {
 		if (self.debugCallback)
 			self.debugCallback("start called");
 
-		var resumePosition = self.pausedTimeSec ? self.pausedTimeSec : 0;
+		const resumePosition = self.pausedTimeSec ? self.pausedTimeSec : 0;
 		self._kickOffSound(resumePosition);
 		self.startTimeSec = activeAudioContext().currentTime - resumePosition;
 		self.pausedTimeSec = undefined;
@@ -473,7 +570,7 @@ function CreateSynth() {
 	};
 
 	self.seek = function(position, units) {
-		var offset;
+		let offset;
 		switch (units) {
 			case "seconds":
 				offset = position;
@@ -483,7 +580,7 @@ function CreateSynth() {
 				break;
 			default:
 				// this is "percent" or any illegal value
-				offset = (self.duration-self.fadeLength/1000) * position;
+				offset = ((self.duration as number)-self.fadeLength/1000) * position;
 				break;
 		}
 
@@ -514,7 +611,7 @@ function CreateSynth() {
 			}
 		});
 		self.directSource = [];
-		var elapsed = activeAudioContext().currentTime - self.startTimeSec;
+		const elapsed = activeAudioContext().currentTime - (self.startTimeSec as number);
 		return elapsed;
 	};
 	self.finished = function() {
@@ -559,19 +656,19 @@ function CreateSynth() {
 			source.start(0, seconds);
 		});
 		if (self.onEnded) {
-			self.directSource[0].onended = function () {
-				self.onEnded(self.callbackContext);
+			(self.directSource[0] as AudioBufferSourceNode).onended = function () {
+				(self.onEnded as NonNullable<typeof self.onEnded>)(self.callbackContext);
 			};
 		}
 	};
 
-	function addSwing(noteMapTracks, swing, meterFraction, pickupLength) {
+	function addSwing(noteMapTracks: NoteMapItem[][], swingParam: number | string, meterFraction: MeterFraction, pickupLength: number) {
 
 		// we can only swing in X/4 and X/8 meters.
 		if (meterFraction.den !== 4 && meterFraction.den !== 8)
 			return;
 
-		swing = parseFloat(swing);
+		let swing = parseFloat(swingParam as string);
 
 		// 50 (or less) is no swing, 
 		if (isNaN(swing) || swing <= 50)
@@ -588,40 +685,42 @@ function CreateSynth() {
 
 		// The volume of the swung notes is increased by this factor
 		// could be also in the settings. Try out values such 0.1, 0.2
-		var volumeIncrease = 0.0;
+		const volumeIncrease = 0.0;
 
 		// the beatLength in X/4 meters
-		var beatLength = 0.25; 
+		let beatLength = 0.25; 
 
 		// in X/8 meters the 16s swing so the beatLength is halved
 		if (meterFraction.den === 8) 
 			beatLength = beatLength/2; 
 
 		// duration of a half beat
-		var halfbeatLength = beatLength/2;
+		const halfbeatLength = beatLength/2;
 
 		// the extra duration of the first swung notes and the delay of the second notes
-		var swingDuration = halfbeatLength * swing;
+		const swingDuration = halfbeatLength * swing;
 
-		for (var t = 0; t < noteMapTracks.length; t++) {
-			var track = noteMapTracks[t];
-			for (var i = 0; i < track.length; i++) {
-				var event = track[i];
+		for (let t = 0; t < noteMapTracks.length; t++) {
+			const track = noteMapTracks[t] as NoteMapItem[];
+			for (let i = 0; i < track.length; i++) {
+				const event = track[i] as NoteMapItem;
+				const before = track[i-1] as NoteMapItem;
+				const after = track[i+1] as NoteMapItem;
 				if (
 					// is halfbeat
 					(event.start-pickupLength) % halfbeatLength === 0 && (event.start-pickupLength) % beatLength !== 0
 					&& (
 						// the previous note is on the beat or before OR there is no previous note 
 						i === 0
-						|| track[i-1].start <= track[i].start - halfbeatLength
+						|| before.start <= event.start - halfbeatLength
 					)
 					&& (
 						// the next note is on the beat or after OR there is no next note
 						i === track.length - 1
-						|| track[i+1].start >= track[i].start + halfbeatLength
+						|| after.start >= event.start + halfbeatLength
 					)
 				) {
-					var oldEventStart = event.start;
+					const oldEventStart = event.start;
 
 					event.start += swingDuration;
 
@@ -630,15 +729,16 @@ function CreateSynth() {
 
 					// if there is a previous note ending at the start of this note, extend its end
 					// and decrease its volume
-					if (i > 0 && track[i-1].end === oldEventStart) {
-						track[i-1].end = event.start;
-						track[i-1].volume *= 1 - volumeIncrease;
+					if (i > 0 && before.end === oldEventStart) {
+						before.end = event.start;
+						before.volume *= 1 - volumeIncrease;
 					}
 				}
 			}
 		}
 	}
 	
+}
 }
 
 export default CreateSynth;

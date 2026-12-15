@@ -1,4 +1,4 @@
-import { noteToMidi, midiToNote } from '../../synth/note-to-midi.js';
+import { noteToMidi, midiToNote } from '../../synth/note-to-midi.ts';
 
 /**
  * 

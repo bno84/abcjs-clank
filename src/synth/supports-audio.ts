@@ -1,4 +1,4 @@
-import activeAudioContext from './active-audio-context.js';
+import activeAudioContext from './active-audio-context.ts';
 
 //
 // Support for audio depends on three things: support for Promise, support for AudioContext, and support for AudioContext.resume.
@@ -10,19 +10,24 @@ import activeAudioContext from './active-audio-context.js';
 // The best use of this routine is to call it before doing any audio related stuff to decide whether to bother.
 // But then, call it again after a user interaction to test for resume.
 
-function supportsAudio() {
+function supportsAudio(): boolean | undefined {
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- feature test for old browsers
 	if (!window.Promise)
 		return false;
 
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- feature test for old browsers
 	if (!window.AudioContext &&
 		!window.webkitAudioContext &&
 		!navigator.mozAudioContext &&
 		!navigator.msAudioContext)
 		return false;
 
-	var aac = activeAudioContext();
+	const aac = activeAudioContext();
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- activeAudioContext is typed as always present
 	if (aac)
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- feature test for old browsers
 		return aac.resume !== undefined;
+	return undefined;
 }
 
 export default supportsAudio;
