@@ -17,6 +17,10 @@ For changes before the fork, see upstream's
   - The abcjs font: `soundFontVolumeMultiplier: 0.4` and `programOffsets: synth.abcjsSoundFontProgramOffsets` (new).
 - The DOM is built with DOM APIs instead of `innerHTML` (no markup is parsed any more). The resulting elements are the same.
 
+### Fixed
+
+- Changing `soundFontUrl` loads that soundfont's notes instead of playing the previous font's cached ones (upstream [#906](https://github.com/paulrosen/abcjs/issues/906)).
+
 ### Added
 
 - `synth.abcjsSoundFontProgramOffsets`: the instrument offsets of upstream's "abcjs" soundfont.

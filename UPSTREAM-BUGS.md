@@ -397,3 +397,11 @@ An empty `instrument` leaves a `null` placeholder in the tablature list. From th
 - Reproduce: render with `tablature: [{instrument: 'violin', hideTabSymbol: true}]`. Not run; found by reading.
 
 With `hideTabSymbol`, `buildTabAbsolute` creates nothing and returns `undefined`, which the caller adds to the tablature voice's children. Separately, `StringTablature.setRelative` copies `this.height` to the bar's relative element, but `StringTablature` has no `height`, so the bar height becomes `undefined`. A rest with grace notes also adds them to the element of the previous note, through a function-scoped variable (`abs`), or throws without a previous note. The fork keeps all three.
+
+## Synth: changing `soundFontUrl` keeps playing the old soundfont
+
+- Status: fixed in the fork, [`1c91d425`](https://github.com/bno84/abcjs-clank/commit/1c91d425). Reported upstream as [#906](https://github.com/paulrosen/abcjs/issues/906).
+- Affects: upstream 6.7.3 (`clank-fork-point`), `src/synth/sounds-cache.js`
+- Reproduce: `pnpm test --grep "changed soundFontUrl"` on the commit before the fix.
+
+Decoded notes are cached in one module-global object keyed by instrument and note name only. Once a note is cached, `init` with another `soundFontUrl` finds it and never loads the new font's version. The fork keeps one cache per soundfont URL.
