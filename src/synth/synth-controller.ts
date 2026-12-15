@@ -5,6 +5,8 @@ import activeAudioContext from './active-audio-context.ts';
 import type { TuneObject } from '../data/abc_tune.ts';
 import type { SynthOptions } from './abc_midi_flattener.ts';
 import type { SynthLoadResult } from './create-synth.ts';
+import type { NoteTimingEvent } from '../data/abc_tune.ts';
+import type { BeatPosition, LineEndTiming } from '../api/abc_timing_callbacks.ts';
 
 /** The callbacks of the page that shows the cursor while the tune plays, and the settings for the timing. */
 export interface CursorControl {
@@ -14,9 +16,9 @@ export interface CursorControl {
 	onReady?: (controller: SynthController) => void;
 	onStart?: () => void;
 	onFinished?: () => void;
-	onBeat?: (beatNumber: number, totalBeats: number, totalTime: number, position: unknown) => void;
-	onEvent?: (event: unknown) => void;
-	onLineEnd?: (lineEvent: unknown, leftEvent: unknown) => void;
+	onBeat?: (beatNumber: number, totalBeats: number, totalTime: number, position: BeatPosition) => void;
+	onEvent?: (event: NoteTimingEvent) => void;
+	onLineEnd?: (lineEvent: LineEndTiming | undefined, leftEvent: NoteTimingEvent | undefined) => void;
 }
 
 /** Which of the controls are shown. */
@@ -69,9 +71,9 @@ class SynthController {
 	declare onWarp: (ev: Event) => Promise<void>;
 	declare setProgress: (percent: number, totalTime: number) => void;
 	declare finished: () => string | undefined;
-	declare beatCallback: (beatNumber: number, totalBeats: number, totalTime: number, position: unknown) => void;
-	declare eventCallback: (event: unknown) => string | undefined;
-	declare lineEndCallback: (lineEvent: unknown, leftEvent: unknown) => void;
+	declare beatCallback: (beatNumber: number, totalBeats: number, totalTime: number, position: BeatPosition) => void;
+	declare eventCallback: (event: NoteTimingEvent | null) => string | undefined;
+	declare lineEndCallback: (lineEvent: LineEndTiming | undefined, leftEvent: NoteTimingEvent | undefined) => void;
 	declare getUrl: () => string;
 	declare download: (fileName?: string) => void;
 	/** Never assigned: `load` passes it as `afterResume`, so that is always undefined (see UPSTREAM-BUGS.md). */
