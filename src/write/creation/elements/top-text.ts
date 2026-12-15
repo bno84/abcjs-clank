@@ -16,7 +16,7 @@ export interface TopTextSpacing {
 class TopText {
 	declare rows: TextBlockRow[];
 
-	constructor(metaText: MetaText, metaTextInfo: MetaTextInfo, formatting: Formatting, lines: TuneLine[], width: number, isPrint: boolean, paddingLeft: number, spacing: TopTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize) {
+	constructor(metaText: MetaText, metaTextInfo: MetaTextInfo, formatting: Formatting, lines: TuneLine[], width: number, isPrint: boolean, paddingLeft: number, spacing: TopTextSpacing, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize) {
 		this.rows = [];
 		let klass: string;
 

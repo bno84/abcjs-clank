@@ -8,7 +8,7 @@ export interface ClassCounters {
 }
 
 export interface ClassesOptions {
-	shouldAddClasses: boolean;
+	shouldAddClasses: boolean | undefined;
 }
 
 /**
@@ -16,7 +16,7 @@ export interface ClassesOptions {
  * The counters are null while not in a line, voice, measure or note.
  */
 class Classes {
-	shouldAddClasses: boolean;
+	shouldAddClasses: boolean | undefined;
 	lineNumber: number | null = null;
 	voiceNumber: number | null = null;
 	measureNumber: number | null = null;

@@ -1,10 +1,20 @@
 // layoutInGrid: the x-axis layout of a line when the music is placed on a grid by time, as the time-based layout option does. Returns the width.
 
-import getLeftEdgeOfStaff from './get-left-edge-of-staff.js';
+import getLeftEdgeOfStaff from './get-left-edge-of-staff.ts';
+import type Renderer from '../renderer.ts';
+import type StaffGroupElement from '../creation/elements/staff-group-element.ts';
 
-function layoutInGrid(renderer, staffGroup, timeBasedLayout) {
+/** The `timeBasedLayout` option: lay the music out on a grid by time. */
+export interface TimeBasedLayout {
+	minPadding?: number;
+	minWidth?: number;
+	align?: string;
+}
+
+function layoutInGrid(renderer: Renderer, staffGroup: StaffGroupElement, timeBasedLayout: TimeBasedLayout): number {
 	const leftEdge = getLeftEdgeOfStaff(renderer, staffGroup.getTextSize, staffGroup.voices, staffGroup.brace, staffGroup.bracket);
-	const ret = getTotalDuration(staffGroup, timeBasedLayout.minPadding)
+	// With no minPadding the widths below are NaN, as upstream has always done; keep that.
+	const ret = getTotalDuration(staffGroup, timeBasedLayout.minPadding as number)
 	const totalDuration = ret.totalDuration
 	const minSpacing = ret.minSpacing
 	let totalWidth = minSpacing * totalDuration
@@ -14,16 +24,14 @@ function layoutInGrid(renderer, staffGroup, timeBasedLayout) {
 
 	staffGroup.startx = leftEdge
 	staffGroup.w = totalWidth + leftEdge
-	for (let i = 0; i < staffGroup.voices.length; i++) {
-		const voice = staffGroup.voices[i]
+	for (const voice of staffGroup.voices) {
 		voice.startx = leftEdge
 		voice.w = totalWidth + leftEdge
 
 		let x = leftEdge
 		let afterFixedLeft = false
 		let durationUnit = 0
-		for (let j = 0; j < voice.children.length; j++) {
-			const child = voice.children[j]
+		for (const child of voice.children) {
 			if (!afterFixedLeft) {
 				if (child.duration !== 0) {
 					// We got to the first music element on the line
@@ -51,10 +59,9 @@ function layoutInGrid(renderer, staffGroup, timeBasedLayout) {
 				}
 				x += child.duration * durationUnit
 			}
-			for (let k = 0; k < child.children.length; k++) {
-				const grandchild = child.children[k]
+			for (const grandchild of child.children) {
 				// some elements don't have a dx - Tempo, for instance
-				const dx = grandchild.dx ? grandchild.dx : 0
+				const dx = 'dx' in grandchild && grandchild.dx ? grandchild.dx : 0
 				grandchild.x = child.x + dx
 			}
 		}
@@ -63,14 +70,12 @@ function layoutInGrid(renderer, staffGroup, timeBasedLayout) {
 	return totalWidth
 }
 
-function getTotalDuration(staffGroup, timeBasedLayout) {
+function getTotalDuration(staffGroup: StaffGroupElement, timeBasedLayout: number): { totalDuration: number; minSpacing: number } {
 	let maxSpacing = 0
 	let maxCount = 0
-	for (let i = 0; i < staffGroup.voices.length; i++) {
+	for (const voice of staffGroup.voices) {
 		let count = 0
-		const voice = staffGroup.voices[i]
-		for (let j = 0; j < voice.children.length; j++) {
-			const element = voice.children[j]
+		for (const element of voice.children) {
 			count += element.duration
 			if (element.duration) {
 				const width = (element.w+timeBasedLayout) / element.duration

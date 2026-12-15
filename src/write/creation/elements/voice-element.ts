@@ -77,6 +77,18 @@ class VoiceElement {
 	declare tabNameInfos?: { textSize: TextSize; name: string };
 	// Set by the layout.
 	declare startx?: number;
+
+	// The layout of the line keeps track of where it is in the voice.
+	/** The index of the next child to lay out. */
+	declare i: number;
+	/** The time of the next child, in whole notes. */
+	declare durationindex: number;
+	/** The furthest left that elements that are placed to the left of their position may go. */
+	declare minx: number;
+	/** Where the next child goes, without other voices or fixed widths. */
+	declare nextx: number;
+	/** The duration left to lay out in this pass. */
+	declare spacingduration: number;
 	/** The y of the top line of the staff that the bar lines of a tablature staff go up to; set when drawn. */
 	declare topLine?: number | undefined;
 

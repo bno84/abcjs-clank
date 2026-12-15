@@ -68,9 +68,14 @@ class StaffGroupElement {
 	// Set by the layout, before anything reads them.
 	declare height: number;
 	declare w: number;
+	/** The smallest space between two notes; for the debug log of the layout. */
+	declare minspace?: number;
 	declare startx: number;
 	/** The index of the line in the tune; set when drawn. */
 	declare line?: number;
+	/** With the time-based layout: where the music starts and ends on the grid, in pixels. */
+	declare gridStart?: number;
+	declare gridEnd?: number;
 
 	constructor(getTextSize: GetTextSize) {
 		this.getTextSize = getTextSize;

@@ -106,6 +106,8 @@ class RelativeElement {
 	declare centerVertically: boolean;
 	/** A grace note, for a tablature number. */
 	declare isGrace?: boolean;
+	/** The offset with the note head that it shares with the first voice; set by the layout. */
+	declare adjustedWidth?: number;
 	declare chordHeightAbove?: number;
 	declare chordHeightBelow?: number;
 	declare lyricHeightAbove?: number;

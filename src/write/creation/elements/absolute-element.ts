@@ -2,8 +2,8 @@
 
 import type { MidiGracePitch, MidiPitch, NotePitch, NoteRest } from '../../../data/model.ts';
 import type { ClassCounters } from '../../helpers/classes.ts';
-import highlight from '../../interactive/highlight.js';
-import unhighlight from '../../interactive/unhighlight.js';
+import highlight from '../../interactive/highlight.ts';
+import unhighlight from '../../interactive/unhighlight.ts';
 import type BeamElem from './beam-element.ts';
 import type RelativeElement from './relative-element.ts';
 import type TempoElement from './tempo-element.ts';
@@ -40,6 +40,10 @@ export interface EngravedItem {
 	/** A bar's, clef's or rest's type, or "tempo". */
 	type?: string;
 	rest?: NoteRest;
+	/** A note's duration (a number), or a tempo's beat durations; a grace note in a beam may lack it. */
+	duration?: number | number[] | undefined;
+	/** Break the secondary beams after this note. */
+	beambr?: number | undefined;
 	pitches?: NotePitch[];
 	/** A bar's ending. */
 	startEnding?: string;
@@ -116,6 +120,8 @@ class AbsoluteElement {
 	declare fixed: { w: number; t: number | undefined; b: number | undefined };
 	declare specialY: SpecialY;
 	declare hint?: boolean;
+	/** The width with the note head that it shares with the first voice; set by the layout. */
+	declare adjustedWidth?: number;
 
 	// Set by others.
 	/** A clef; the engraver tells it apart when it places the bar number and the staff-extra elements. */

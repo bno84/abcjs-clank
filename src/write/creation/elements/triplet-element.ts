@@ -18,8 +18,10 @@ class TripletElem {
 	declare number: number;
 	/** The class for the duration of the first note, as in "d0-125". */
 	declare durationClass: string;
-	declare middleElems: RelativeElement[];
-	declare flatBeams: boolean | undefined;
+	/** The notes in between; the layout uses them and then deletes them. */
+	declare middleElems?: RelativeElement[];
+	/** Whether the beams are flat; the layout uses it and then deletes it. */
+	declare flatBeams?: boolean | undefined;
 	declare endingHeightAbove?: number;
 	// Set by the layout.
 	declare hasBeam?: boolean;
@@ -45,7 +47,7 @@ class TripletElem {
 	}
 
 	middleNote(elem: RelativeElement): void {
-		this.middleElems.push(elem);
+		this.middleElems?.push(elem);
 	}
 
 	setCloseAnchor(anchor2: PlacedRelativeElement): void {

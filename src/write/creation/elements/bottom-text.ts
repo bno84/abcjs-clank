@@ -14,7 +14,7 @@ export interface BottomTextSpacing {
 class BottomText {
 	declare rows: TextBlockRow[];
 
-	constructor(metaText: MetaText, width: number, isPrint: boolean, paddingLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize) {
+	constructor(metaText: MetaText, width: number, isPrint: boolean, paddingLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize) {
 		this.rows = [];
 		if (metaText.unalignedWords && metaText.unalignedWords.length > 0)
 			this.unalignedWords(metaText.unalignedWords, paddingLeft, spacing, shouldAddClasses, getTextSize);
@@ -23,7 +23,7 @@ class BottomText {
 			this.footer(metaText.footer, width, paddingLeft, getTextSize);
 	}
 
-	unalignedWords(unalignedWords: NonNullable<MetaText['unalignedWords']>, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
+	unalignedWords(unalignedWords: NonNullable<MetaText['unalignedWords']>, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize): void {
 		const klass = shouldAddClasses ? 'abcjs-unaligned-words' : ''
 		const defFont = 'wordsfont';
 		const space = getTextSize.calc("i", defFont, klass);
@@ -34,7 +34,7 @@ class BottomText {
 		this.rows.push({ move: space.height });
 	}
 
-	extraText(metaText: MetaText, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
+	extraText(metaText: MetaText, marginLeft: number, spacing: BottomTextSpacing, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize): void {
 		addSingleLine(this.rows, "Book: ", metaText.book, marginLeft, 'abcjs-book', shouldAddClasses, getTextSize)
 		addSingleLine(this.rows, "Source: ", metaText.source, marginLeft, 'abcjs-source', shouldAddClasses, getTextSize)
 		addSingleLine(this.rows, "Discography: ", metaText.discography, marginLeft, 'abcjs-discography', shouldAddClasses, getTextSize)
@@ -62,7 +62,7 @@ class BottomText {
 	}
 }
 
-function addSingleLine(rows: TextBlockRow[], preface: string, text: MetaTextValue | undefined, marginLeft: number, klass: string, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
+function addSingleLine(rows: TextBlockRow[], preface: string, text: MetaTextValue | undefined, marginLeft: number, klass: string, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize): void {
 	if (text) {
 		if (preface) {
 			if (typeof text === 'string')
@@ -78,7 +78,7 @@ function addSingleLine(rows: TextBlockRow[], preface: string, text: MetaTextValu
 
 }
 
-function addMultiLine(rows: TextBlockRow[], preface: string, content: MetaTextValue | undefined, marginLeft: number, defFont: FontName, absElemType: string, groupName: string, klass: string, name: string, spacing: BottomTextSpacing, shouldAddClasses: boolean, getTextSize: GetTextSize): void {
+function addMultiLine(rows: TextBlockRow[], preface: string, content: MetaTextValue | undefined, marginLeft: number, defFont: FontName, absElemType: string, groupName: string, klass: string, name: string, spacing: BottomTextSpacing, shouldAddClasses: boolean | undefined, getTextSize: GetTextSize): void {
 	if (content) {
 		klass = shouldAddClasses ? 'abcjs-extra-text '+klass : ''
 		const size = getTextSize.calc("A", defFont, klass);
