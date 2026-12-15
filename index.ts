@@ -8,6 +8,7 @@ import TimingCallbacks from './src/api/abc_timing_callbacks.ts';
 import glyphs from './src/write/creation/glyphs.ts';
 import type { Glyph } from './src/write/creation/glyphs.ts';
 import CreateSynth, { abcjsSoundFontProgramOffsets } from './src/synth/create-synth.ts';
+import { urlNoteSource, clearSoundFontCache } from './src/synth/note-source.ts';
 import instrumentIndexToName from './src/synth/instrument-index-to-name.ts';
 import pitchToNoteName from './src/synth/pitch-to-note-name.ts';
 import SynthSequence from './src/synth/synth-sequence.ts';
@@ -32,6 +33,7 @@ export { renderAbc, tuneMetrics, TimingCallbacks, strTranspose, TuneBook };
 
 // The synth classes, for `instanceof` and for their types.
 export { CreateSynth, SynthController, SynthSequence };
+export { urlNoteSource, clearSoundFontCache };
 
 // The tune model: what the parser produces and the renderer and the synth read.
 export type * from './src/data/model.ts';
@@ -54,6 +56,7 @@ export type { Glyph, GlyphName, GlyphPath, PathCommand } from './src/write/creat
 export type { TimingCallbacksOptions, BeatCallback, EventCallback, LineEndCallback, LineEndTiming, LineEndInfo, BeatPosition, BeatDebugInfo, ProgressUnits } from './src/api/abc_timing_callbacks.ts';
 
 // Synth.
+export type { NoteSource } from './src/synth/note-source.ts';
 export type { SynthOptions } from './src/synth/abc_midi_flattener.ts';
 export type { SynthInitOptions, SynthLoadResult, SynthPrimeResult, FlattenedSequence, DebugCallback } from './src/synth/create-synth.ts';
 export type { SynthControlOptions } from './src/synth/create-synth-control.ts';
@@ -66,6 +69,8 @@ export type * from './src/synth/abc_midi_sequencer.ts';
 export const synth = {
 	CreateSynth: CreateSynth,
 	abcjsSoundFontProgramOffsets: abcjsSoundFontProgramOffsets,
+	urlNoteSource: urlNoteSource,
+	clearSoundFontCache: clearSoundFontCache,
 	instrumentIndexToName: instrumentIndexToName,
 	pitchToNoteName: pitchToNoteName,
 	SynthController: SynthController,

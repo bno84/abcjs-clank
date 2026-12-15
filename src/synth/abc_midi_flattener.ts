@@ -8,6 +8,7 @@ import ChordTrack from './chord-track.ts';
 import pitchesToPerc from './pitches-to-perc.ts';
 import type { MidiGracePitch, MidiPitch, MidiDirectives, MidiParams, PercMapEntry, GraceNote, VoiceItemNote } from '../data/model.ts';
 import type { SequenceElement, SequenceVoice, SequencePitch, SequenceDrumParams, SequenceNote, SequenceKey, SequenceMeter } from './abc_midi_sequencer.ts';
+import type { NoteSource } from './note-source.ts';
 import type { NoteMapItem } from './create-note-map.ts';
 
 /** A note one of the audio tracks, for the MIDI file and for the synth. */
@@ -53,7 +54,10 @@ export interface AudioTracks {
 
 /** The options of the synth, the MIDI file and `setUpAudio`. */
 export interface SynthOptions {
+	/** Where to load the mp3 files of the notes from: `<soundFontUrl><instrument>-mp3/<note>.mp3`. */
 	soundFontUrl?: string;
+	/** Gives the sound of each note instead of `soundFontUrl`. */
+	noteSource?: NoteSource;
 	soundFontVolumeMultiplier?: number;
 	programOffsets?: Record<string, number>;
 	fadeLength?: number;

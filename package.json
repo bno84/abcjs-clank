@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "description": "Renderer for abc music notation. A fork of abcjs.",
   "type": "module",
+  "sideEffects": false,
   "main": "index.ts",
   "module": "index.ts",
   "types": "index.ts",

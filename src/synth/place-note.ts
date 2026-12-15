@@ -1,7 +1,7 @@
 import pitchToNoteName from './pitch-to-note-name.ts';
 import centsToFactor from './cents-to-factor.ts';
 import type { DebugCallback } from './create-synth.ts';
-import type { LoadedNote, SoundsCache } from './sounds-cache.ts';
+import type { NoteSource } from './note-source.ts';
 
 /** One kind of sound to place: the same note, volume and length wherever it is repeated. */
 export interface SoundToPlace {
@@ -24,7 +24,7 @@ declare global {
 /** The old name of `stop` on a source node. */
 type LegacySource = AudioBufferSourceNode & { noteOff?: (when: number) => void };
 
-function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: SoundToPlace, startArray: number[], volumeMultiplier: number, ofsMs: number | undefined, fadeTimeSec: number, noteEndSec: number, soundsCache: SoundsCache, debugCallback?: DebugCallback): Promise<void> {
+function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: SoundToPlace, startArray: number[], volumeMultiplier: number, ofsMs: number | undefined, fadeTimeSec: number, noteEndSec: number, noteSource: NoteSource, debugCallback?: DebugCallback): Promise<void> {
 	// sound contains { instrument, pitch, volume, len, pan, tempoMultiplier
 	// len is in whole notes. Multiply by tempoMultiplier to get seconds.
 	// ofsMs is an offset to subtract from the note to line up programs that have different length onsets.
@@ -40,13 +40,7 @@ function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: So
 		len = 0.005; // Have some small audible length no matter how short the note is.
 	const offlineCtx = new OfflineAC(2,Math.floor((len+fadeTimeSec)*sampleRate),sampleRate);
 	const noteName = pitchToNoteName[sound.pitch];
-	if (!soundsCache[sound.instrument]) {
-		// It shouldn't happen that the entire instrument cache wasn't created, but this has been seen in practice, so guard against it.
-		if (debugCallback)
-			debugCallback('placeNote skipped (instrument empty): '+sound.instrument+':'+noteName)
-		return Promise.resolve();
-	}
-	const noteBufferPromise = (soundsCache[sound.instrument] as Record<string, Promise<LoadedNote> | undefined>)[noteName as string];
+	const noteBufferPromise = noteSource.peek(sound.instrument, noteName as string);
 
 	if (!noteBufferPromise) {
 		// if the note isn't present then just skip it - it will leave a blank spot in the audio.
@@ -56,10 +50,10 @@ function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: So
 	}
 
 	return noteBufferPromise
-		.then(function (response: LoadedNote) {
+		.then(function (audioBuffer: AudioBuffer) {
 			// create audio buffer
 			const source: LegacySource = offlineCtx.createBufferSource();
-			source.buffer = response.audioBuffer;
+			source.buffer = audioBuffer;
 
 			// add gain
 			// volume can be between 1 to 127. This translation to gain is just trial and error.

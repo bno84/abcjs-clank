@@ -56,6 +56,9 @@ import { renderAbc, synth } from '@bno84/abcjs-clank'; // or its members
 ```
 
 Playback needs a soundfont: pass `options.soundFontUrl` to `CreateSynth.init` (or `SynthController.load`). There is no default, so `init` rejects with `{ status: "NoSoundFont" }` without one.
+The URL is the base of `<instrument>-mp3/<note>.mp3` files. Notes are fetched once per soundfont URL and kept, so setting the same URL again reuses them and a different URL loads its own. `synth.clearSoundFontCache(url?)` drops them.
+To get notes from elsewhere, pass `options.noteSource` instead: an object with `getNote(instrument, noteName, ctx)` (resolves to an `AudioBuffer`), `peek(instrument, noteName)` (the promise of a note asked for before, or `undefined`) and `clear()`. `synth.urlNoteSource(baseUrl)` is the built-in one; wrap or replace it, for example by a source that reads a SoundFont file. `noteSource` wins over `soundFontUrl`.
+For a smaller bundle, import by name (`import { renderAbc } from ...`): the package is marked side-effect free, so the synth is left out unless used. The default export holds everything.
 For the soundfonts from [midi-js-soundfonts](https://github.com/paulrosen/midi-js-soundfonts), also pass `soundFontVolumeMultiplier` (3.0 for FluidR3_GM and MusyngKite, 0.4 for abcjs plus `programOffsets: synth.abcjsSoundFontProgramOffsets`).
 
 The stylesheet for the synth controls is `@bno84/abcjs-clank/abcjs-audio.css`.

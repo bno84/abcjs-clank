@@ -15,6 +15,7 @@ For changes before the fork, see upstream's
   To get upstream's behaviour back, pass the URL of the font and:
   - FluidR3_GM or MusyngKite: `soundFontVolumeMultiplier: 3.0`.
   - The abcjs font: `soundFontVolumeMultiplier: 0.4` and `programOffsets: synth.abcjsSoundFontProgramOffsets` (new).
+- Notes are loaded with `fetch` instead of `XMLHttpRequest`, and a note that failed to load is tried again on the next request instead of staying failed.
 - The DOM is built with DOM APIs instead of `innerHTML` (no markup is parsed any more). The resulting elements are the same.
 
 ### Fixed
@@ -22,6 +23,9 @@ For changes before the fork, see upstream's
 - Changing `soundFontUrl` loads that soundfont's notes instead of playing the previous font's cached ones (upstream [#906](https://github.com/paulrosen/abcjs/issues/906)).
 
 ### Added
+
+- `NoteSource` and `options.noteSource`: where the synth gets each note's sound from, as an alternative to `soundFontUrl`. `synth.urlNoteSource(baseUrl)` (also a named export) is the built-in one for the mp3 layout, and `soundFontUrl` uses it, one source per URL. `clearSoundFontCache(url?)` drops the loaded notes.
+- `"sideEffects": false` in `package.json`, so bundlers can drop unused parts such as the synth.
 
 - `synth.abcjsSoundFontProgramOffsets`: the instrument offsets of upstream's "abcjs" soundfont.
 

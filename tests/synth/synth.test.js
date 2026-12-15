@@ -1,7 +1,6 @@
 describe("Synth", function() {
 
 	// The tests never reach the network: requests under /no-soundfonts/ get a short silent WAV instead of a note.
-	const RealXHR = window.XMLHttpRequest;
 	function silentWav() {
 		const samples = 4410;
 		const buf = new ArrayBuffer(44 + samples * 2);
@@ -13,40 +12,69 @@ describe("Synth", function() {
 		str(36, "data"); v.setUint32(40, samples * 2, true);
 		return buf;
 	}
-	function FakeXHR() {
-		const real = new RealXHR();
-		let fake = false;
-		const xhr = {};
-		xhr.open = function (method, url) { fake = String(url).indexOf("/no-soundfonts/") >= 0; return real.open.apply(real, arguments); };
-		xhr.send = function () {
-			if (!fake) return real.send.apply(real, arguments);
-			Object.defineProperty(xhr, "status", { value: 200 });
-			Object.defineProperty(xhr, "response", { value: silentWav() });
-			setTimeout(function () { xhr.onload(); }, 0);
-		};
-		Object.defineProperty(xhr, "responseType", { set: function (t) { real.responseType = t; }, get: function () { return real.responseType; } });
-		return xhr;
+	// Requests under /no-soundfonts/ are answered with the silent WAV and counted per URL.
+	const RealFetch = window.fetch;
+	const fetched = [];
+	function fakeFetch(input, init) {
+		const url = String(input);
+		if (url.indexOf("/no-soundfonts/") < 0)
+			return Promise.reject(new Error("The tests must not reach the network: " + url));
+		fetched.push(url);
+		return Promise.resolve(new Response(silentWav(), { status: 200 }));
 	}
-	before(function () { window.XMLHttpRequest = FakeXHR; });
-	after(function () { window.XMLHttpRequest = RealXHR; });
+	before(function () { window.fetch = fakeFetch; });
+	after(function () { window.fetch = RealFetch; });
 
-	it("loads the notes of a changed soundFontUrl instead of reusing the old font's", function() {
-		// abcjs #906: the decoded notes were cached by instrument and note only.
+	it("reuses the notes of a soundFontUrl, with or without the trailing slash, until the cache is cleared", function() {
 		const init = function (url) {
 			const tune = abcjs.renderAbc("paper", "CDE|", {});
-			const synth = new abcjs.synth.CreateSynth();
-			return synth.init({ visualObj: tune[0], options: { soundFontUrl: url } });
+			return new abcjs.synth.CreateSynth().init({ visualObj: tune[0], options: { soundFontUrl: url } });
 		};
-		return init("/no-soundfonts/font-a/").then(function (first) {
-			chai.assert.isAbove(first.loaded.length, 0);
-			return init("/no-soundfonts/font-a/").then(function (again) {
-				chai.assert.equal(again.loaded.length, 0);
-				chai.assert.equal(again.cached.length, first.loaded.length);
-				return init("/no-soundfonts/font-b/");
+		abcjs.synth.clearSoundFontCache();
+		fetched.length = 0;
+		return init("/no-soundfonts/font-c").then(function (first) {
+			const count = fetched.length;
+			chai.assert.equal(count, first.loaded.length);
+			return init("/no-soundfonts/font-c/").then(function (again) {
+				chai.assert.equal(fetched.length, count);
+				chai.assert.equal(again.cached.length, count);
+				abcjs.synth.clearSoundFontCache("/no-soundfonts/font-c");
+				return init("/no-soundfonts/font-c/");
+			}).then(function (afterClear) {
+				chai.assert.equal(fetched.length, count * 2);
+				chai.assert.equal(afterClear.loaded.length, count);
 			});
-		}).then(function (other) {
-			chai.assert.equal(other.cached.length, 0);
-			chai.assert.isAbove(other.loaded.length, 0);
+		});
+	});
+
+	it("takes the sounds from a noteSource instead of a soundFontUrl", function() {
+		const requested = [];
+		const buffers = {};
+		const source = {
+			getNote: function (instrument, noteName, ctx) {
+				requested.push(instrument + ":" + noteName);
+				if (!buffers[noteName])
+					buffers[noteName] = Promise.resolve(ctx.createBuffer(1, 4410, 44100));
+				return buffers[noteName];
+			},
+			peek: function (instrument, noteName) { return buffers[noteName]; },
+			clear: function () {},
+		};
+		fetched.length = 0;
+		const tune = abcjs.renderAbc("paper", "CD|", {});
+		return new abcjs.synth.CreateSynth().init({ visualObj: tune[0], options: { noteSource: source } }).then(function (result) {
+			chai.assert.isAbove(requested.length, 0);
+			chai.assert.equal(result.loaded.length, requested.length);
+			chai.assert.equal(fetched.length, 0);
+		});
+	});
+
+	it("rejects with NoSoundFont without a soundFontUrl or a noteSource", function() {
+		const tune = abcjs.renderAbc("paper", "CD|", {});
+		return new abcjs.synth.CreateSynth().init({ visualObj: tune[0], options: {} }).then(function () {
+			chai.assert.fail("init should reject");
+		}, function (err) {
+			chai.assert.equal(err.status, "NoSoundFont");
 		});
 	});
 

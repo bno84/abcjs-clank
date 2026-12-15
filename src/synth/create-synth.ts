@@ -1,4 +1,3 @@
-import getNote from './load-note.ts';
 import createNoteMap from './create-note-map.ts';
 import registerAudioContext from './register-audio-context.ts';
 import activeAudioContext from './active-audio-context.ts';
@@ -7,8 +6,8 @@ import pitchToNoteName from './pitch-to-note-name.ts';
 import instrumentIndexToName from './instrument-index-to-name.ts';
 import downloadBuffer from './download-buffer.ts';
 import placeNote from './place-note.ts';
-import { getSoundsCache } from './sounds-cache.ts';
-import type { LoadedNote } from './sounds-cache.ts';
+import { soundFontNoteSource } from './note-source.ts';
+import type { NoteSource } from './note-source.ts';
 import type { AudioTrack, SynthOptions } from './abc_midi_flattener.ts';
 import type { NoteMapItem } from './create-note-map.ts';
 import type { TuneObject } from './../data/abc_tune.ts';
@@ -16,7 +15,7 @@ import type { TuneObject } from './../data/abc_tune.ts';
 // TODO-PER: remove the midi tests from here: I don't think the object can be constructed unless it passes.
 const notSupportedMessage = "MIDI is not supported in this browser.";
 
-const noSoundFontMessage = "No soundFontUrl was given. Pass options.soundFontUrl to init: the library has no default soundfont.";
+const noSoundFontMessage = "No soundfont was given. Pass options.soundFontUrl or options.noteSource to init: the library has no default soundfont.";
 
 /**
  * The per-instrument volume offsets that suit the original "abcjs" soundfont from midi-js-soundfonts.
@@ -127,7 +126,7 @@ class CreateSynth {
 	declare options: SynthSoundOptions;
 	declare pickupLength: number;
 	declare debugCallback: DebugCallback | undefined;
-	declare soundFontUrl: string;
+	declare noteSource: NoteSource;
 	declare soundFontVolumeMultiplier: number;
 	declare programOffsets: Record<string, number>;
 	declare fadeLength: number;
@@ -142,7 +141,7 @@ class CreateSynth {
 	declare onEnded: SynthOptions['onEnded'];
 	declare meterFraction: MeterFraction;
 	declare init: (options?: SynthInitOptions) => Promise<SynthLoadResult>;
-	declare _loadBatch: (batch: NoteToLoad[], soundFontUrl: string, startTime: number, delay?: number) => Promise<Partial<SynthLoadResult> | undefined>;
+	declare _loadBatch: (batch: NoteToLoad[], startTime: number) => Promise<Partial<SynthLoadResult> | undefined>;
 	declare prime: () => Promise<SynthPrimeResult>;
 	declare start: () => void;
 	declare pause: () => number;
@@ -184,12 +183,13 @@ constructor() {
 			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- callers read the status and message
 			return Promise.reject({ status: "NotSupported", message: notSupportedMessage});
 		const params: SynthSoundOptions = options.options ? options.options : {};
-		if (!params.soundFontUrl)
+		if (params.noteSource)
+			self.noteSource = params.noteSource;
+		else if (params.soundFontUrl)
+			self.noteSource = soundFontNoteSource(params.soundFontUrl);
+		else
 			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- callers read the status and message
 			return Promise.reject({ status: "NoSoundFont", message: noSoundFontMessage});
-		self.soundFontUrl = params.soundFontUrl;
-		if (self.soundFontUrl[self.soundFontUrl.length-1] !== '/')
-			self.soundFontUrl += '/';
 		self.soundFontVolumeMultiplier = params.soundFontVolumeMultiplier || params.soundFontVolumeMultiplier === 0 ? params.soundFontVolumeMultiplier : 1.0;
 		self.programOffsets = params.programOffsets ? params.programOffsets : {};
 		let p = params.fadeLength !== undefined ? parseInt(String(params.fadeLength),10) : NaN;
@@ -216,7 +216,6 @@ constructor() {
 		self.onEnded = params.onEnded;
 		self.meterFraction = options.visualObj ? options.visualObj.getMeterFraction() : {den: 1} // If we are given a sequence instead of a regular visual obj, then don't do the swing
 
-		const soundsCache = getSoundsCache(self.soundFontUrl);
 		const allNotes: Record<string, Record<string, boolean>> = {};
 		const cached: string[] = [];
 		const errorNotes: string[] = [];
@@ -231,8 +230,7 @@ constructor() {
 					const inst = (event.instrument !== undefined ? instrumentIndexToName[event.instrument] : currentInstrument) as string;
 					if (noteName) {
 						const instNotes = allNotes[inst] ?? (allNotes[inst] = {});
-						const cachedInst = soundsCache[inst];
-						if (!cachedInst || !cachedInst[noteName])
+						if (!self.noteSource.peek(inst, noteName))
 							instNotes[noteName] = true;
 						else {
 							const label2 = inst+":"+noteName
@@ -281,7 +279,7 @@ constructor() {
 					self.debugCallback("loadBatch idx="+index+ " len="+batches.length);
 	
 				if (index < batches.length) {
-					self._loadBatch(batches[index] as NoteToLoad[], self.soundFontUrl, startTime).then(function(data) {
+					self._loadBatch(batches[index] as NoteToLoad[], startTime).then(function(data) {
 						if (self.debugCallback)
 							self.debugCallback("loadBatch then");
 						startTime = activeAudioContext().currentTime;
@@ -305,73 +303,20 @@ constructor() {
 		});
 	};
 
-	self._loadBatch = (function(batch: NoteToLoad[], soundFontUrl: string, startTime: number, delay?: number) {
-		// This is called recursively to see if the sounds have loaded. The "delay" parameter is how long it has been since the original call.
-		const promises: Array<Promise<LoadedNote>> = [];
+	self._loadBatch = (function(batch: NoteToLoad[], startTime: number) {
+		const promises: Array<Promise<AudioBuffer>> = [];
 		batch.forEach(function(item) {
 			if (self.debugCallback)
 				self.debugCallback("getNote " + item.instrument+':'+item.note);
-			promises.push(getNote(soundFontUrl, item.instrument, item.note, activeAudioContext()));
+			promises.push(self.noteSource.getNote(item.instrument, item.note, activeAudioContext()));
 		});
-		return Promise.all(promises).then(function(response) {
+		return Promise.all(promises).then(function() {
 			if (self.debugCallback)
 				self.debugCallback("mp3 load time = " + Math.floor((activeAudioContext().currentTime - startTime)*1000)+"ms");
-			const loaded: string[] = [];
-			const cached: string[] = [];
-			const pending: string[] = [];
-			const error: string[] = [];
-			for (let i = 0; i < response.length; i++) {
-				const oneResponse = response[i] as LoadedNote;
-				const which: string | string[] = oneResponse.instrument + ":" + oneResponse.name;
-				if (oneResponse.status === "loaded")
-					loaded.push(which);
-				else if (oneResponse.status === "pending")
-					pending.push(which);
-				else if (oneResponse.status === "cached")
-					cached.push(which);
-				else
-					error.push(which + ' ' + oneResponse.message);
-			}
-			if (pending.length > 0) {
-				if (self.debugCallback)
-					self.debugCallback("pending " + JSON.stringify(pending));
-				// There was probably a second call for notes before the first one finished, so just retry a few times to see if they stop being pending.
-				// Retry quickly at first so that there isn't an unnecessary delay, but increase the delay each time.
-				if (!delay)
-					delay = 50;
-				else
-					delay = delay * 2;
-				if (delay < 90000) {
-					return new Promise<Partial<SynthLoadResult> | undefined>(function (resolve, reject) {
-						setTimeout(function () {
-							const newBatch: NoteToLoad[] = [];
-							for (let i = 0; i < pending.length; i++) {
-								const which = (pending[i] as string).split(":");
-								newBatch.push({instrument: which[0] as string, note: which[1] as string});
-							}
-							if (self.debugCallback)
-								self.debugCallback("retry " + JSON.stringify(newBatch));
-									self._loadBatch(newBatch, soundFontUrl, startTime, delay).then(function (response) {
-								resolve(response);
-							}).catch(function (error: unknown) {
-								// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on whatever the retry rejected with
-								reject(error);
-							});
-						}, delay);
-					});
-				} else {
-					const list: string[] = [];
-					for (let j = 0; j < batch.length; j++)
-						list.push((batch[j] as NoteToLoad).instrument+'/'+(batch[j] as NoteToLoad).note)
-						if (self.debugCallback)
-							self.debugCallback("loadBatch timeout")
-						return Promise.reject(new Error("timeout attempting to load: " + list.join(", ")));
-				}
-			} else {
-				if (self.debugCallback)
-					self.debugCallback("loadBatch resolve")
-				return Promise.resolve({loaded: loaded, cached: cached, error: error});
-			}
+			const loaded = batch.map(function(item) { return item.instrument + ":" + item.note; });
+			if (self.debugCallback)
+				self.debugCallback("loadBatch resolve")
+			return {loaded: loaded, cached: [], error: []};
 		}).catch(function (error: unknown) {
 			if (self.debugCallback)
 				self.debugCallback("loadBatch catch "+(error as Error).message)
@@ -443,7 +388,7 @@ constructor() {
 					const fields = k.split(":") as [string, string, string, string, string, string, string?];
 					const cents = fields[6] !== undefined ? parseFloat(fields[6]) : 0;
 					const parts = {instrument: fields[0], pitch: parseInt(fields[1], 10), volume: parseInt(fields[2], 10), len: parseFloat(fields[3]), pan: parseFloat(fields[4]), tempoMultiplier: parseFloat(fields[5]), cents: cents};
-					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k] as number[], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, getSoundsCache(self.soundFontUrl), self.debugCallback));
+					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k] as number[], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, self.noteSource, self.debugCallback));
 				}
 				self.audioBuffers = [audioBuffer];
 
