@@ -59,7 +59,9 @@ try {
 function renderOne(div: HTMLElement, tune: TuneObject, params: RenderOptions, tuneNumber: number, lineOffset: number): void {
     if (params.viewportHorizontal) {
         // Create an inner div that holds the music, so that the passed in div will be the viewport.
-        div.innerHTML = '<div class="abcjs-inner"></div>';
+        const inner = document.createElement("div");
+        inner.className = "abcjs-inner";
+        div.replaceChildren(inner);
         if (params.scrollHorizontal) {
             div.style.overflowX = "auto";
             div.style.overflowY = "hidden";
@@ -70,13 +72,15 @@ function renderOne(div: HTMLElement, tune: TuneObject, params: RenderOptions, tu
     }
     else if (params.viewportVertical) {
         // Create an inner div that holds the music, so that the passed in div will be the viewport.
-        div.innerHTML = '<div class="abcjs-inner scroll-amount"></div>';
+        const inner = document.createElement("div");
+        inner.className = "abcjs-inner scroll-amount";
+        div.replaceChildren(inner);
         div.style.overflowX = "hidden";
         div.style.overflowY = "auto";
         div = div.children[0] as HTMLElement; // The music should be rendered in the inner div.
     }
     else
-	    div.innerHTML = "";
+	    div.replaceChildren();
     const engraver_controller = new EngraverController(div, params);
     engraver_controller.engraveABC(tune, tuneNumber, lineOffset);
     tune.engraver = engraver_controller;

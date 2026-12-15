@@ -1,9 +1,11 @@
-const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" class="abcjs-play-svg">
-    <g>
-    <polygon points="4 0 23 12.5 4 25"/>
-    </g>
-</svg>
-`
+import { svgElement } from './svg-element.ts';
 
-export default svg;
+function createImage(): SVGElement {
+	return svgElement("svg", { viewBox: "0 0 25 25", class: "abcjs-play-svg" }, [
+		svgElement("g", {}, [
+			svgElement("polygon", { points: "4 0 23 12.5 4 25" }),
+		]),
+	]);
+}
+
+export default createImage;

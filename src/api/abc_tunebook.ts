@@ -149,8 +149,8 @@ function renderEngine<T = never>(callback: RenderEngineCallback<T>, output: Rend
 				const override = callback(div, tune, i, bookTune.abc);
 				ret.push(override ? override : tune);
 			} else {
-				if ((div as HTMLElement)['innerHTML'])
-					(div as HTMLElement).innerHTML = "";
+				if ((div as HTMLElement).firstChild)
+					(div as HTMLElement).replaceChildren();
 			}
 		}
 		currentTune++;

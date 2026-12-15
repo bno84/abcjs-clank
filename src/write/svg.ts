@@ -147,7 +147,7 @@ class Svg {
 		this.currentGroup = [];
 		if (wrapper) {
 			// TODO-PER: If the wrapper is not present, then the underlying div was pulled out from under this instance. It's possible that is still useful (for creating the music off page?)
-			wrapper.innerHTML = "";
+			wrapper.replaceChildren();
 			wrapper.appendChild(this.svg);
 		}
 	}
@@ -335,7 +335,7 @@ class Svg {
 			} else if (isFreeText && lineText.trim() === "") {
 				// MAE 9 May 2025 - For improved block text
 				// Fixes issue where blank lines in text blocks didn't take up any vertical
-				line.innerHTML = "&nbsp;";
+				line.textContent = "\u00a0";
 			} else {
 				line.textContent = lineText;
 			}

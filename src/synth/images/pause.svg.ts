@@ -1,10 +1,12 @@
-const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" class="abcjs-pause-svg">
-  <g>
-    <rect width="8.23" height="25"/>
-    <rect width="8.23" height="25" x="17"/>
-  </g>
-</svg>
-`
+import { svgElement } from './svg-element.ts';
 
-export default svg;
+function createImage(): SVGElement {
+	return svgElement("svg", { viewBox: "0 0 25 25", class: "abcjs-pause-svg" }, [
+		svgElement("g", {}, [
+			svgElement("rect", { width: "8.23", height: "25" }),
+			svgElement("rect", { width: "8.23", height: "25", x: "17" }),
+		]),
+	]);
+}
+
+export default createImage;

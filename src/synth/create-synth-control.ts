@@ -97,7 +97,7 @@ constructor(parentElement: string | HTMLElement, options?: SynthControlOptions) 
 	self.setTempo = function(tempo) {
 		const el = self.parent.querySelector(".abcjs-midi-current-tempo");
 		if (el)
-			el.innerHTML = String(Math.round(tempo));
+			el.textContent = String(Math.round(tempo));
 	};
 	self.resetAll = function() {
 		const pushedButtons = self.parent.querySelectorAll(".abcjs-pushed");
@@ -140,7 +140,7 @@ constructor(parentElement: string | HTMLElement, options?: SynthControlOptions) 
 			const minutes = Math.floor(totalSeconds / 60);
 			const seconds = Math.floor(totalSeconds % 60);
 			const secondsFormatted = seconds < 10 ? "0" + seconds : seconds;
-			clock.innerHTML = minutes + ":" + secondsFormatted;
+			clock.textContent = minutes + ":" + secondsFormatted;
 		}
 	};
 
@@ -166,39 +166,77 @@ function buildDom(parent: HTMLElement, options: SynthControlOptions) {
 	const hasWarp = !!options.warpHandler;
 	const hasClock = options.hasClock !== false;
 
-	let html = '<div class="abcjs-inline-audio">\n';
+	const root = document.createElement("div");
+	root.className = "abcjs-inline-audio";
+	root.append("\n");
+	const add = function (el: Element) {
+		root.append(el, "\n");
+	};
+	const button = function (className: string, title: string, aria: string, children: Node[]) {
+		const btn = document.createElement("button");
+		btn.setAttribute("type", "button");
+		btn.setAttribute("class", className);
+		btn.setAttribute("title", title);
+		btn.setAttribute("aria-label", aria);
+		btn.append(...children);
+		add(btn);
+	};
 	if (hasLoop) {
 		const repeatTitle = options.repeatTitle ? options.repeatTitle : "Click to toggle play once/repeat.";
 		const repeatAria = options.repeatAria ? options.repeatAria : repeatTitle;
-		html += '<button type="button" class="abcjs-midi-loop abcjs-btn" title="' + repeatTitle + '" aria-label="' + repeatAria + '">' + loopImage + '</button>\n';
+		button("abcjs-midi-loop abcjs-btn", repeatTitle, repeatAria, [loopImage()]);
 	}
 	if (hasRestart) {
 		const restartTitle = options.restartTitle ? options.restartTitle : "Click to go to beginning.";
 		const restartAria = options.restartAria ? options.restartAria : restartTitle;
-		html += '<button type="button" class="abcjs-midi-reset abcjs-btn" title="' + restartTitle + '" aria-label="' + restartAria + '">' + resetImage + '</button>\n';
+		button("abcjs-midi-reset abcjs-btn", restartTitle, restartAria, [resetImage()]);
 	}
 	if (hasPlay) {
 		const playTitle = options.playTitle ? options.playTitle : "Click to play/pause.";
 		const playAria = options.playAria ? options.playAria : playTitle;
-		html += '<button type="button" class="abcjs-midi-start abcjs-btn" title="' + playTitle + '" aria-label="' + playAria + '">' + playImage + pauseImage + loadingImage + '</button>\n';
+		button("abcjs-midi-start abcjs-btn", playTitle, playAria, [playImage(), pauseImage(), loadingImage()]);
 	}
 	if (hasProgress) {
 		const randomTitle = options.randomTitle ? options.randomTitle : "Click to change the playback position.";
 		const randomAria = options.randomAria ? options.randomAria : randomTitle;
-		html += '<button type="button" class="abcjs-midi-progress-background" title="' + randomTitle + '" aria-label="' + randomAria + '"><span class="abcjs-midi-progress-indicator"></span></button>\n';
+		const indicator = document.createElement("span");
+		indicator.className = "abcjs-midi-progress-indicator";
+		button("abcjs-midi-progress-background", randomTitle, randomAria, [indicator]);
 	}
 	if (hasClock) {
-		html += '<span class="abcjs-midi-clock"></span>\n';
+		const clock = document.createElement("span");
+		clock.className = "abcjs-midi-clock";
+		add(clock);
 	}
 	if (hasWarp) {
 		const warpTitle = options.warpTitle ? options.warpTitle : "Change the playback speed.";
 		const warpAria = options.warpAria ? options.warpAria : warpTitle;
 		const bpm = options.bpm ? options.bpm : "BPM";
-		html += '<span class="abcjs-tempo-wrapper"><label><input class="abcjs-midi-tempo" type="number" min="1" max="300" value="100" title="' + warpTitle + '" aria-label="' + warpAria + '">%</label><span>&nbsp;(<span class="abcjs-midi-current-tempo"></span> ' + bpm + ')</span></span>\n';
+		const wrapper = document.createElement("span");
+		wrapper.className = "abcjs-tempo-wrapper";
+		const label = document.createElement("label");
+		const input = document.createElement("input");
+		input.setAttribute("class", "abcjs-midi-tempo");
+		input.setAttribute("type", "number");
+		input.setAttribute("min", "1");
+		input.setAttribute("max", "300");
+		input.setAttribute("value", "100");
+		input.setAttribute("title", warpTitle);
+		input.setAttribute("aria-label", warpAria);
+		label.append(input, "%");
+		const current = document.createElement("span");
+		current.className = "abcjs-midi-current-tempo";
+		const rest = document.createElement("span");
+		rest.append("\u00a0(", current, " " + bpm + ")");
+		wrapper.append(label, rest);
+		add(wrapper);
 	}
-	html += '<div class="abcjs-css-warning" style="font-size: 12px;color:red;border: 1px solid red;text-align: center;width: 300px;margin-top: 4px;font-weight: bold;border-radius: 4px;">CSS required: load abcjs-audio.css</div>';
-	html += '</div>\n';
-	parent.innerHTML = html;
+	const warning = document.createElement("div");
+	warning.className = "abcjs-css-warning";
+	warning.setAttribute("style", "font-size: 12px;color:red;border: 1px solid red;text-align: center;width: 300px;margin-top: 4px;font-weight: bold;border-radius: 4px;");
+	warning.textContent = "CSS required: load abcjs-audio.css";
+	root.append(warning, "\n");
+	parent.replaceChildren(root, "\n");
 }
 
 function acResumerMiddleWare(next: Handler, ev: Event, playBtn: Element | null, afterResume: SynthControlOptions['afterResume'], isPromise?: boolean) {

@@ -15,6 +15,7 @@ For changes before the fork, see upstream's
   To get upstream's behaviour back, pass the URL of the font and:
   - FluidR3_GM or MusyngKite: `soundFontVolumeMultiplier: 3.0`.
   - The abcjs font: `soundFontVolumeMultiplier: 0.4` and `programOffsets: synth.abcjsSoundFontProgramOffsets` (new).
+- The DOM is built with DOM APIs instead of `innerHTML` (no markup is parsed any more). The resulting elements are the same.
 
 ### Added
 

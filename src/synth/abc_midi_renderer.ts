@@ -191,7 +191,7 @@ let rendererFactory: () => MidiRenderer;
 			const link = setAttributes(document.createElement('a'), {
 				href: data
 			});
-			link.innerHTML = "download midi";
+			link.textContent = "download midi";
 			parent.insertBefore(link, parent.firstChild);
 
 			if (noplayer) return;

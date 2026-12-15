@@ -1,5 +1,35 @@
 describe("Synth", function() {
 
+	// The tests never reach the network: requests under /no-soundfonts/ get a short silent WAV instead of a note.
+	const RealXHR = window.XMLHttpRequest;
+	function silentWav() {
+		const samples = 4410;
+		const buf = new ArrayBuffer(44 + samples * 2);
+		const v = new DataView(buf);
+		const str = function (o, t) { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+		str(0, "RIFF"); v.setUint32(4, 36 + samples * 2, true); str(8, "WAVEfmt ");
+		v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+		v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+		str(36, "data"); v.setUint32(40, samples * 2, true);
+		return buf;
+	}
+	function FakeXHR() {
+		const real = new RealXHR();
+		let fake = false;
+		const xhr = {};
+		xhr.open = function (method, url) { fake = String(url).indexOf("/no-soundfonts/") >= 0; return real.open.apply(real, arguments); };
+		xhr.send = function () {
+			if (!fake) return real.send.apply(real, arguments);
+			Object.defineProperty(xhr, "status", { value: 200 });
+			Object.defineProperty(xhr, "response", { value: silentWav() });
+			setTimeout(function () { xhr.onload(); }, 0);
+		};
+		Object.defineProperty(xhr, "responseType", { set: function (t) { real.responseType = t; }, get: function () { return real.responseType; } });
+		return xhr;
+	}
+	before(function () { window.XMLHttpRequest = FakeXHR; });
+	after(function () { window.XMLHttpRequest = RealXHR; });
+
 	var abcTwoRepeats = "M: 4/4\n" +
 		"|:C8|1D8::2E8||F8:|\n"
 
@@ -47,6 +77,7 @@ describe("Synth", function() {
 			displayWarp: true
 		});
 		synthController.setTune(tune[0], false, {
+			soundFontUrl: "/no-soundfonts/",
 		});
 		return synthController.play().then(function (response){
 			console.log(JSON.stringify(synthController.midiBuffer.flattened.tracks[0]))
@@ -83,6 +114,7 @@ describe("Synth", function() {
 		synthController.setTune(tune[0], false, {
 			// qpm: tempo,
 			// midiTranspose: currentTransposition,
+			soundFontUrl: "/no-soundfonts/",
 			drum: getDrumString(meter),
 			drumIntro: 2,
 			voicesOff: false,
