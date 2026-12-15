@@ -7,7 +7,7 @@ import pitchToNoteName from './pitch-to-note-name.ts';
 import instrumentIndexToName from './instrument-index-to-name.ts';
 import downloadBuffer from './download-buffer.ts';
 import placeNote from './place-note.ts';
-import soundsCache from './sounds-cache.ts';
+import { getSoundsCache } from './sounds-cache.ts';
 import type { LoadedNote } from './sounds-cache.ts';
 import type { AudioTrack, SynthOptions } from './abc_midi_flattener.ts';
 import type { NoteMapItem } from './create-note-map.ts';
@@ -216,6 +216,7 @@ constructor() {
 		self.onEnded = params.onEnded;
 		self.meterFraction = options.visualObj ? options.visualObj.getMeterFraction() : {den: 1} // If we are given a sequence instead of a regular visual obj, then don't do the swing
 
+		const soundsCache = getSoundsCache(self.soundFontUrl);
 		const allNotes: Record<string, Record<string, boolean>> = {};
 		const cached: string[] = [];
 		const errorNotes: string[] = [];
@@ -442,7 +443,7 @@ constructor() {
 					const fields = k.split(":") as [string, string, string, string, string, string, string?];
 					const cents = fields[6] !== undefined ? parseFloat(fields[6]) : 0;
 					const parts = {instrument: fields[0], pitch: parseInt(fields[1], 10), volume: parseInt(fields[2], 10), len: parseFloat(fields[3]), pan: parseFloat(fields[4]), tempoMultiplier: parseFloat(fields[5]), cents: cents};
-					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k] as number[], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, self.debugCallback));
+					allPromises.push(placeNote(audioBuffer, activeAudioContext().sampleRate, parts, uniqueSounds[k] as number[], self.soundFontVolumeMultiplier, self.programOffsets[parts.instrument], fadeTimeSec, self.noteEnd / 1000, getSoundsCache(self.soundFontUrl), self.debugCallback));
 				}
 				self.audioBuffers = [audioBuffer];
 

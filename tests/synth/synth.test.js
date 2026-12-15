@@ -30,6 +30,26 @@ describe("Synth", function() {
 	before(function () { window.XMLHttpRequest = FakeXHR; });
 	after(function () { window.XMLHttpRequest = RealXHR; });
 
+	it("loads the notes of a changed soundFontUrl instead of reusing the old font's", function() {
+		// abcjs #906: the decoded notes were cached by instrument and note only.
+		const init = function (url) {
+			const tune = abcjs.renderAbc("paper", "CDE|", {});
+			const synth = new abcjs.synth.CreateSynth();
+			return synth.init({ visualObj: tune[0], options: { soundFontUrl: url } });
+		};
+		return init("/no-soundfonts/font-a/").then(function (first) {
+			chai.assert.isAbove(first.loaded.length, 0);
+			return init("/no-soundfonts/font-a/").then(function (again) {
+				chai.assert.equal(again.loaded.length, 0);
+				chai.assert.equal(again.cached.length, first.loaded.length);
+				return init("/no-soundfonts/font-b/");
+			});
+		}).then(function (other) {
+			chai.assert.equal(other.cached.length, 0);
+			chai.assert.isAbove(other.loaded.length, 0);
+		});
+	});
+
 	var abcTwoRepeats = "M: 4/4\n" +
 		"|:C8|1D8::2E8||F8:|\n"
 

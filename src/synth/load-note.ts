@@ -2,10 +2,11 @@
 // url = the base url for the soundfont
 // instrument = the instrument name (e.g. "acoustic_grand_piano")
 // name = the pitch name (e.g. "A3")
-import soundsCache from './sounds-cache.ts';
+import { getSoundsCache } from './sounds-cache.ts';
 import type { LoadedNote } from './sounds-cache.ts';
 
 const getNote = function (url: string, instrument: string, name: string, audioContext: BaseAudioContext): Promise<LoadedNote> {
+	const soundsCache = getSoundsCache(url);
 	if (!soundsCache[instrument]) soundsCache[instrument] = {};
 	const instrumentCache = soundsCache[instrument];
 

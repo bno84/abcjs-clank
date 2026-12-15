@@ -1,8 +1,7 @@
-import soundsCache from './sounds-cache.ts';
 import pitchToNoteName from './pitch-to-note-name.ts';
 import centsToFactor from './cents-to-factor.ts';
 import type { DebugCallback } from './create-synth.ts';
-import type { LoadedNote } from './sounds-cache.ts';
+import type { LoadedNote, SoundsCache } from './sounds-cache.ts';
 
 /** One kind of sound to place: the same note, volume and length wherever it is repeated. */
 export interface SoundToPlace {
@@ -25,7 +24,7 @@ declare global {
 /** The old name of `stop` on a source node. */
 type LegacySource = AudioBufferSourceNode & { noteOff?: (when: number) => void };
 
-function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: SoundToPlace, startArray: number[], volumeMultiplier: number, ofsMs: number | undefined, fadeTimeSec: number, noteEndSec: number, debugCallback?: DebugCallback): Promise<void> {
+function placeNote(outputAudioBuffer: AudioBuffer, sampleRate: number, sound: SoundToPlace, startArray: number[], volumeMultiplier: number, ofsMs: number | undefined, fadeTimeSec: number, noteEndSec: number, soundsCache: SoundsCache, debugCallback?: DebugCallback): Promise<void> {
 	// sound contains { instrument, pitch, volume, len, pan, tempoMultiplier
 	// len is in whole notes. Multiply by tempoMultiplier to get seconds.
 	// ofsMs is an offset to subtract from the note to line up programs that have different length onsets.
