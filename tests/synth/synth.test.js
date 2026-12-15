@@ -105,12 +105,14 @@ describe("Synth", function() {
 
 		const promise1 = midiBuffer.init({
 			visualObj: tune[0],
-			millisecondsPerMeasure: tune[0].millisecondsPerMeasure()
+			millisecondsPerMeasure: tune[0].millisecondsPerMeasure(),
+			options: { soundFontUrl: "/no-soundfonts/" }
 		})
 
 		const promise2 = midiBuffer2.init({
 			visualObj: tune2[0],
-			millisecondsPerMeasure: tune2[0].millisecondsPerMeasure()
+			millisecondsPerMeasure: tune2[0].millisecondsPerMeasure(),
+			options: { soundFontUrl: "/no-soundfonts/" }
 		})
 		console.log("after init started", Date.now()-startTime)
 		Promise.allSettled([promise1, promise2]).then(function () {

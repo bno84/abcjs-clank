@@ -8163,6 +8163,7 @@ function play(visualObj) {
 	midiBuffer.init({
 		visualObj: visualObj,
 		options: {
+			soundFontUrl: "/no-soundfonts/"
 		}
 	}).then(function (response) {
 		console.log(response);

@@ -55,6 +55,9 @@ import abcjs from '@bno84/abcjs-clank';           // the abcjs object, as in ups
 import { renderAbc, synth } from '@bno84/abcjs-clank'; // or its members
 ```
 
+Playback needs a soundfont: pass `options.soundFontUrl` to `CreateSynth.init` (or `SynthController.load`). There is no default, so `init` rejects with `{ status: "NoSoundFont" }` without one.
+For the soundfonts from [midi-js-soundfonts](https://github.com/paulrosen/midi-js-soundfonts), also pass `soundFontVolumeMultiplier` (3.0 for FluidR3_GM and MusyngKite, 0.4 for abcjs plus `programOffsets: synth.abcjsSoundFontProgramOffsets`).
+
 The stylesheet for the synth controls is `@bno84/abcjs-clank/abcjs-audio.css`.
 The sources are the types: `index.ts` exports the public API, the tune model (`TuneObject`, `VoiceItem` and the rest of `src/data/model.ts`), the render and parse options, and the synth classes with their option types.
 

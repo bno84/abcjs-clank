@@ -7,7 +7,7 @@ import tuneMetrics from './src/api/tune-metrics.ts';
 import TimingCallbacks from './src/api/abc_timing_callbacks.ts';
 import glyphs from './src/write/creation/glyphs.ts';
 import type { Glyph } from './src/write/creation/glyphs.ts';
-import CreateSynth from './src/synth/create-synth.ts';
+import CreateSynth, { abcjsSoundFontProgramOffsets } from './src/synth/create-synth.ts';
 import instrumentIndexToName from './src/synth/instrument-index-to-name.ts';
 import pitchToNoteName from './src/synth/pitch-to-note-name.ts';
 import SynthSequence from './src/synth/synth-sequence.ts';
@@ -65,6 +65,7 @@ export type * from './src/synth/abc_midi_sequencer.ts';
 
 export const synth = {
 	CreateSynth: CreateSynth,
+	abcjsSoundFontProgramOffsets: abcjsSoundFontProgramOffsets,
 	instrumentIndexToName: instrumentIndexToName,
 	pitchToNoteName: pitchToNoteName,
 	SynthController: SynthController,

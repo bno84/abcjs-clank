@@ -16,10 +16,57 @@ import type { TuneObject } from './../data/abc_tune.ts';
 // TODO-PER: remove the midi tests from here: I don't think the object can be constructed unless it passes.
 const notSupportedMessage = "MIDI is not supported in this browser.";
 
-const originalSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/abcjs/";
-// These are the original soundfonts supplied. They will need a volume boost:
-const defaultSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/";
-const alternateSoundFontUrl = "https://paulrosen.github.io/midi-js-soundfonts/MusyngKite/";
+const noSoundFontMessage = "No soundFontUrl was given. Pass options.soundFontUrl to init: the library has no default soundfont.";
+
+/**
+ * The per-instrument volume offsets that suit the original "abcjs" soundfont from midi-js-soundfonts.
+ * Pass them as `programOffsets` together with `soundFontVolumeMultiplier: 0.4` when using that font.
+ */
+export const abcjsSoundFontProgramOffsets: Record<string, number> = {
+	"bright_acoustic_piano": 20,
+	"honkytonk_piano": 20,
+	"electric_piano_1": 30,
+	"electric_piano_2": 30,
+	"harpsichord": 40,
+	"clavinet": 20,
+	"celesta": 20,
+	"glockenspiel": 40,
+	"vibraphone": 30,
+	"marimba": 35,
+	"xylophone": 30,
+	"tubular_bells": 35,
+	"dulcimer": 30,
+	"drawbar_organ": 20,
+	"percussive_organ": 25,
+	"rock_organ": 20,
+	"church_organ": 40,
+	"reed_organ": 40,
+	"accordion": 40,
+	"harmonica": 40,
+	"acoustic_guitar_nylon": 20,
+	"acoustic_guitar_steel": 30,
+	"electric_guitar_jazz": 25,
+	"electric_guitar_clean": 15,
+	"electric_guitar_muted": 35,
+	"overdriven_guitar": 25,
+	"distortion_guitar": 20,
+	"guitar_harmonics": 30,
+	"electric_bass_finger": 15,
+	"electric_bass_pick": 30,
+	"fretless_bass": 40,
+	"violin": 105,
+	"viola": 50,
+	"cello": 40,
+	"contrabass": 60,
+	"trumpet": 10,
+	"trombone": 90,
+	"alto_sax": 20,
+	"tenor_sax": 20,
+	"clarinet": 20,
+	"flute": 50,
+	"banjo": 50,
+	"woodblock": 20,
+};
 
 /** What `init` takes. Either `visualObj` or `sequence` is needed. */
 export interface SynthInitOptions {
@@ -137,67 +184,14 @@ constructor() {
 			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- callers read the status and message
 			return Promise.reject({ status: "NotSupported", message: notSupportedMessage});
 		const params: SynthSoundOptions = options.options ? options.options : {};
-		self.soundFontUrl = params.soundFontUrl ? params.soundFontUrl : defaultSoundFontUrl;
+		if (!params.soundFontUrl)
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- callers read the status and message
+			return Promise.reject({ status: "NoSoundFont", message: noSoundFontMessage});
+		self.soundFontUrl = params.soundFontUrl;
 		if (self.soundFontUrl[self.soundFontUrl.length-1] !== '/')
 			self.soundFontUrl += '/';
-		if (params.soundFontVolumeMultiplier || params.soundFontVolumeMultiplier === 0)
-			self.soundFontVolumeMultiplier = params.soundFontVolumeMultiplier;
-		else if (self.soundFontUrl === defaultSoundFontUrl || self.soundFontUrl === alternateSoundFontUrl)
-			self.soundFontVolumeMultiplier = 3.0;
-		else if (self.soundFontUrl === originalSoundFontUrl)
-			self.soundFontVolumeMultiplier = 0.4;
-		else
-			self.soundFontVolumeMultiplier = 1.0;
-		if (params.programOffsets)
-			self.programOffsets = params.programOffsets;
-		else if (self.soundFontUrl === originalSoundFontUrl)
-			self.programOffsets = {
-				"bright_acoustic_piano": 20,
-				"honkytonk_piano": 20,
-				"electric_piano_1": 30,
-				"electric_piano_2": 30,
-				"harpsichord": 40,
-				"clavinet": 20,
-				"celesta": 20,
-				"glockenspiel": 40,
-				"vibraphone": 30,
-				"marimba": 35,
-				"xylophone": 30,
-				"tubular_bells": 35,
-				"dulcimer": 30,
-				"drawbar_organ": 20,
-				"percussive_organ": 25,
-				"rock_organ": 20,
-				"church_organ": 40,
-				"reed_organ": 40,
-				"accordion": 40,
-				"harmonica": 40,
-				"acoustic_guitar_nylon": 20,
-				"acoustic_guitar_steel": 30,
-				"electric_guitar_jazz": 25,
-				"electric_guitar_clean": 15,
-				"electric_guitar_muted": 35,
-				"overdriven_guitar": 25,
-				"distortion_guitar": 20,
-				"guitar_harmonics": 30,
-				"electric_bass_finger": 15,
-				"electric_bass_pick": 30,
-				"fretless_bass": 40,
-				"violin": 105,
-				"viola": 50,
-				"cello": 40,
-				"contrabass": 60,
-				"trumpet": 10,
-				"trombone": 90,
-				"alto_sax": 20,
-				"tenor_sax": 20,
-				"clarinet": 20,
-				"flute": 50,
-				"banjo": 50,
-				"woodblock": 20,
-			};
-		else
-			self.programOffsets = {};
+		self.soundFontVolumeMultiplier = params.soundFontVolumeMultiplier || params.soundFontVolumeMultiplier === 0 ? params.soundFontVolumeMultiplier : 1.0;
+		self.programOffsets = params.programOffsets ? params.programOffsets : {};
 		let p = params.fadeLength !== undefined ? parseInt(String(params.fadeLength),10) : NaN;
 		self.fadeLength = isNaN(p) ? 200 : p;
 		p = params.noteEnd !== undefined ? parseInt(String(params.noteEnd),10) : NaN;

@@ -6,6 +6,20 @@ abcjs-clank forked from abcjs 6.7.3 (commit `dfdc2234`, tag `clank-fork-point`).
 For changes before the fork, see upstream's
 [RELEASE.md at 6.7.3](https://github.com/paulrosen/abcjs/blob/v6.7.3/RELEASE.md).
 
+## Unreleased
+
+### Changed
+
+- **BREAKING:** the synth no longer has a default soundfont. `CreateSynth.init` rejects with `{ status: "NoSoundFont", message }` unless `options.soundFontUrl` is given, so the library never fetches from `paulrosen.github.io` by itself.
+  The volume multiplier now defaults to 1.0 and `programOffsets` to none for every URL.
+  To get upstream's behaviour back, pass the URL of the font and:
+  - FluidR3_GM or MusyngKite: `soundFontVolumeMultiplier: 3.0`.
+  - The abcjs font: `soundFontVolumeMultiplier: 0.4` and `programOffsets: synth.abcjsSoundFontProgramOffsets` (new).
+
+### Added
+
+- `synth.abcjsSoundFontProgramOffsets`: the instrument offsets of upstream's "abcjs" soundfont.
+
 ## 0.2.0 (2026-12-15)
 
 The library is now strict TypeScript, shipped as source.
